@@ -69,3 +69,29 @@ src/
   per-template custom rules if you outgrow the heuristic-by-label-name approach.
 - **Real photo estimation**: replace the body of `estimateMeasurementsFromPhotos` in
   `src/photoEstimation.ts` with a `fetch()` to your pose-estimation backend.
+
+## Planned features
+
+The measurement tool above is becoming one part of a larger personal style app that helps
+someone build a small, well-chosen capsule wardrobe. These are the features planned for it.
+
+- **Personal style profile**: learns the user's style rules and the colours that suit their
+  skin tone, and uses both when it suggests pieces.
+- **Wardrobe gap finder**: starts from the smallest workable capsule wardrobe and ranks the
+  staples by importance (a white Oxford shirt comes before a tweed blazer). Users can add the
+  items they already own, and the list builds out as each gap is filled.
+- **Seasonal and occasion ranking**: the order of priorities shifts with the time of year (a
+  coat moves up in November) and with events the user has coming up.
+- **Deal alerts**: looks for deals on the user's gap items when they open the app or on a
+  schedule, and sends a push notification when it finds one.
+- **Budget check**: only suggests or notifies about a piece when the user can afford it. The
+  budget comes from an amount the user sets, with an optional bank link for anyone who wants it.
+- **Fit and size filter**: uses the user's measurements and size so it only shows pieces that
+  will fit and are in stock in their size.
+- **Occasion planning**: occasions come from the user's calendar or are entered by hand ("Is
+  there an occasion you need to shop for?") with a date. The app works backwards from that date
+  and allows for delivery and tailoring time. For example, if made-to-measure takes up to three
+  weeks and a wedding is two weeks away, it skips made-to-measure and suggests off-the-rack plus
+  alterations instead.
+- **Retailer data**: product feeds and prices from affiliate networks such as Rakuten
+  Advertising, which also earn a commission. This approach still needs to be revisited.
