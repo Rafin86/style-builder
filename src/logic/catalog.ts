@@ -5,7 +5,9 @@ import type {
   OutfitCheck,
   Palette,
   Product,
-  Question,
+  LifeQuestion,
+  StyleOption,
+  SwipeOutfit,
   Source,
   SourceId,
   StyleTemplate,
@@ -187,42 +189,130 @@ export const PER_PIECE_CHOICES = [40, 75, 150, 300];
 export const MONTHLY_CHOICES = [50, 100, 200, 400];
 export const DEFAULT_BUDGET: Budget = { perPiece: 75, monthly: 100 };
 
-/** The "this or that" questions asked when level two unlocks. */
-export const QUESTIONS: Question[] = [
+/**
+ * Level two opens with one short "tell us about you" questionnaire: how you spend your days,
+ * then how you want to come across. The answers decide which outfits you swipe on and which
+ * styles are suggested first.
+ */
+export const ABOUT_QUESTIONS: LifeQuestion[] = [
   {
-    id: 'tie',
-    prompt: 'Bow tie or long tie?',
+    id: 'work',
+    prompt: 'What do you wear to work?',
     options: [
-      { id: 'bow', label: 'Bow tie', tags: ['classic', 'dandy'] },
-      { id: 'long', label: 'Long tie', tags: ['classic', 'smart'] },
-      { id: 'none', label: 'No tie', tags: ['casual', 'street'] },
+      { id: 'suit', label: 'Suit and tie', contexts: ['office-suit'], suggests: ['classic', 'formal', 'old-money'] },
+      { id: 'bizcas', label: 'Business casual', contexts: ['office-bizcas'], suggests: ['business-casual', 'smart-casual', 'preppy'] },
+      { id: 'casual', label: 'Casual or a uniform', contexts: ['work-casual'], suggests: ['minimalist', 'rugged', 'normcore'] },
+      { id: 'home', label: 'I work from home', contexts: ['work-casual', 'weekend'], suggests: ['minimalist', 'athleisure', 'smart-casual'] },
     ],
   },
   {
-    id: 'hold',
-    prompt: 'Belt or suspenders?',
+    id: 'weekends',
+    prompt: 'What are your weekends like?',
     options: [
-      { id: 'belt', label: 'Belt', tags: ['smart', 'casual'] },
-      { id: 'suspenders', label: 'Suspenders', tags: ['dandy', 'classic'] },
+      { id: 'errands', label: 'Errands and family', contexts: ['weekend'], suggests: ['smart-casual', 'minimalist'] },
+      { id: 'outdoors', label: 'Outdoors', contexts: ['outdoors'], suggests: ['rugged', 'military', 'western'] },
+      { id: 'active', label: 'Gym and sports', contexts: ['gym', 'weekend'], suggests: ['athleisure', 'streetwear'] },
+      { id: 'events', label: 'Church, family events', contexts: ['event'], suggests: ['classic', 'dandy'] },
     ],
   },
   {
-    id: 'trousers',
-    prompt: 'Jeans, chinos or slacks?',
+    id: 'nights',
+    prompt: 'What do your nights out look like?',
     options: [
-      { id: 'jeans', label: 'Jeans', tags: ['street', 'casual'] },
-      { id: 'chinos', label: 'Chinos', tags: ['smart', 'casual'] },
-      { id: 'slacks', label: 'Slacks', tags: ['classic', 'dandy'] },
+      { id: 'dates', label: 'Dinners and dates', contexts: ['date'], suggests: ['smart-casual', 'mediterranean'] },
+      { id: 'parties', label: 'Bars and parties', contexts: ['party'], suggests: ['streetwear', 'biker'] },
+      { id: 'culture', label: 'Shows, galleries, live music', contexts: ['culture'], suggests: ['dark-academia', 'hipster', 'bohemian'] },
+      { id: 'rarely', label: 'I mostly stay in', contexts: ['weekend'], suggests: ['normcore', 'minimalist'] },
     ],
   },
   {
-    id: 'dress',
-    prompt: 'Suit or business casual?',
+    id: 'goals',
+    prompt: 'How do you want to come across?',
+    pick: 2,
     options: [
-      { id: 'suit', label: 'Suit', tags: ['classic', 'dandy'] },
-      { id: 'bizcas', label: 'Business casual', tags: ['smart', 'casual'] },
+      { id: 'professional', label: 'More professional', contexts: ['office-suit', 'office-bizcas'], suggests: ['classic', 'business-casual', 'formal'] },
+      { id: 'approachable', label: 'Approachable', contexts: ['weekend'], suggests: ['smart-casual', 'minimalist', 'preppy'] },
+      { id: 'confident', label: 'Confident', contexts: ['party', 'event'], suggests: ['dandy', 'streetwear', 'biker'] },
+      { id: 'dates', label: 'Attractive on dates', contexts: ['date'], suggests: ['smart-casual', 'mediterranean', 'old-money'] },
+      { id: 'creative', label: 'Creative', contexts: ['culture'], suggests: ['bohemian', 'hipster', 'dark-academia'] },
+      { id: 'rugged', label: 'Rugged and capable', contexts: ['outdoors'], suggests: ['rugged', 'military', 'western'] },
     ],
   },
+];
+
+/**
+ * Real-world men's styles, from classic to street. High fashion and avant-garde are left out.
+ * Gathered from style guides at Suits Expert, Unfinished Man and others; descriptions are ours.
+ */
+export const STYLES: StyleOption[] = [
+  { id: 'classic', name: 'Classic', blurb: 'Tailored suits, crisp shirts, leather shoes. Timeless.', tags: ['classic', 'smart'] },
+  { id: 'formal', name: 'Formal', blurb: 'Dark suits and ties for work, black tie for big nights.', tags: ['classic'] },
+  { id: 'business-casual', name: 'Business casual', blurb: 'Chinos, button-downs, knits, loafers. No tie.', tags: ['smart', 'casual'] },
+  { id: 'smart-casual', name: 'Smart casual', blurb: 'A blazer with jeans, a good tee, clean boots.', tags: ['smart', 'casual'] },
+  { id: 'preppy', name: 'Preppy and Ivy', blurb: 'Navy blazers, oxfords, chinos, cable knits, loafers.', tags: ['smart', 'casual', 'classic'] },
+  { id: 'old-money', name: 'Old money', blurb: 'Quiet luxury: cashmere, wool trousers, no logos.', tags: ['classic', 'smart'] },
+  { id: 'mediterranean', name: 'Mediterranean', blurb: 'Relaxed Italian tailoring, linen, open collars.', tags: ['dandy', 'smart'] },
+  { id: 'dandy', name: 'Dandy', blurb: 'Three-piece suits, pocket squares, details that show.', tags: ['dandy', 'classic'] },
+  { id: 'minimalist', name: 'Minimalist', blurb: 'Neutral basics, clean lines, nothing extra.', tags: ['smart', 'casual'] },
+  { id: 'streetwear', name: 'Streetwear', blurb: 'Hoodies, cargos, statement sneakers, caps.', tags: ['street'] },
+  { id: 'skater', name: 'Skater', blurb: 'Loose jeans, graphic tees, skate shoes.', tags: ['street', 'casual'] },
+  { id: 'athleisure', name: 'Athleisure', blurb: 'Joggers, track jackets, good sneakers.', tags: ['street', 'casual'] },
+  { id: 'rugged', name: 'Rugged and workwear', blurb: 'Chore coats, flannel, raw denim, work boots.', tags: ['casual'] },
+  { id: 'western', name: 'Western', blurb: 'Pearl-snap shirts, denim, cowboy boots.', tags: ['casual'] },
+  { id: 'military', name: 'Military and utility', blurb: 'Field jackets, cargo trousers, combat boots.', tags: ['casual', 'street'] },
+  { id: 'biker', name: 'Biker and rocker', blurb: 'Leather jacket, black jeans, heavy boots.', tags: ['street'] },
+  { id: 'dark-academia', name: 'Dark academia', blurb: 'Tweed, turtlenecks, corduroy, old books energy.', tags: ['dandy', 'classic'] },
+  { id: 'nautical', name: 'Nautical', blurb: 'Breton stripes, navy and white, boat shoes.', tags: ['casual', 'smart'] },
+  { id: 'techwear', name: 'Techwear', blurb: 'Black technical shells, many pockets, high-tops.', tags: ['street'] },
+  { id: 'vintage', name: 'Vintage and retro', blurb: 'Rolled jeans, leather jackets, fifties to nineties.', tags: ['dandy', 'street'] },
+  { id: 'grunge', name: 'Grunge', blurb: 'Plaid flannel, band tees, worn-in denim.', tags: ['street', 'casual'] },
+  { id: 'bohemian', name: 'Bohemian and artsy', blurb: 'Loose linen, patterns, mixed textures.', tags: ['dandy', 'casual'] },
+  { id: 'hipster', name: 'Hipster', blurb: 'Denim shirts, desert boots, thrifted finds.', tags: ['dandy', 'street'] },
+  { id: 'normcore', name: 'Normcore', blurb: 'Plain on purpose: tee, jeans, simple sneakers.', tags: ['casual'] },
+];
+
+/** Most styles you can pick, so the swipe game stays short. */
+export const MAX_STYLE_PICKS = 3;
+
+/**
+ * Level two swipe game: whole outfits. Swipe right on the ones you'd wear,
+ * left on the ones you wouldn't, and the app learns your taste. Example outfits.
+ */
+export const SWIPE_OUTFITS: SwipeOutfit[] = [
+  { id: 'weekend', name: 'Weekend errands', pieces: ['White tee', 'Dark jeans', 'Brown belt', 'White leather sneakers'], styles: ['minimalist', 'normcore'], contexts: ['weekend', 'work-casual'], outfit: { tee: '#F3EAD8', bottom: '#24324D', shoes: '#EFE6D4', belt: '#5A3A25' } },
+  { id: 'coffee', name: 'Coffee meeting', pieces: ['Navy knit polo', 'Khaki chinos', 'Brown belt', 'Suede loafers'], styles: ['smart-casual', 'business-casual', 'old-money'], contexts: ['office-bizcas', 'date', 'weekend'], outfit: { tee: '#22304A', bottom: '#A88A64', shoes: '#7A5235', belt: '#5A3A25', watch: '#C9A86A' } },
+  { id: 'date-blazer', name: 'Dinner date', pieces: ['Navy blazer', 'White tee', 'Dark jeans', 'Chelsea boots', 'Watch'], styles: ['smart-casual', 'minimalist'], contexts: ['date', 'party'], outfit: { tee: '#F3EAD8', bottom: '#24324D', jacket: '#22304A', shoes: '#4A2E1E', belt: '#4A2E1E', watch: '#C9A86A' } },
+  { id: 'big-meeting', name: 'Big meeting', pieces: ['Charcoal suit', 'White dress shirt', 'Burgundy tie', 'Black oxfords'], styles: ['formal', 'classic'], contexts: ['office-suit', 'event'], outfit: { tee: '#F7F3EA', bottom: '#3A3C42', jacket: '#3A3C42', shoes: '#141414', belt: '#141414', watch: '#B8BCC2' } },
+  { id: 'office-knit', name: 'Office, business casual', pieces: ['Oxford shirt', 'Navy crewneck over it', 'Olive chinos', 'Chukka boots'], styles: ['business-casual', 'preppy'], contexts: ['office-bizcas'], outfit: { tee: '#3E4A5C', bottom: '#5E6B3A', shoes: '#7A5235', belt: '#6B4630' } },
+  { id: 'sunday-best', name: 'Sunday best', pieces: ['Grey sport jacket', 'Light blue shirt', 'Grey trousers', 'Brown brogues', 'Pocket square'], styles: ['classic', 'dandy'], contexts: ['event', 'office-suit'], outfit: { tee: '#B9CBE0', bottom: '#7B7D82', jacket: '#9A9CA1', shoes: '#4A2E1E', belt: '#4A2E1E', watch: '#C9A86A' } },
+  { id: 'night-out', name: 'Night out', pieces: ['Black bomber', 'Black tee', 'Black jeans', 'White sneakers'], styles: ['streetwear', 'minimalist'], contexts: ['party', 'weekend'], outfit: { tee: '#1E1E22', bottom: '#1E1E22', jacket: '#2E2E2E', shoes: '#EFE6D4', belt: '#141414' } },
+  { id: 'wedding-guest', name: 'Wedding guest', pieces: ['Navy double-breasted suit', 'White shirt', 'Suspenders', 'Dark brown oxfords'], styles: ['dandy', 'formal'], contexts: ['event'], outfit: { tee: '#F7F3EA', bottom: '#1E2A42', jacket: '#1E2A42', shoes: '#3B2A20', watch: '#C9A86A' } },
+  { id: 'game-day', name: 'Game day', pieces: ['Olive overshirt', 'Grey tee', 'Dark jeans', 'Leather boots'], styles: ['rugged', 'military'], contexts: ['weekend', 'outdoors'], outfit: { tee: '#7B7D82', bottom: '#24324D', jacket: '#5E6B3A', shoes: '#6B4630', belt: '#6B4630' } },
+  { id: 'gallery', name: 'Gallery opening', pieces: ['Black turtleneck', 'Charcoal trousers', 'Black loafers'], styles: ['minimalist', 'dark-academia'], contexts: ['culture', 'date'], outfit: { tee: '#141414', bottom: '#3A3C42', shoes: '#141414', belt: '#141414', watch: '#B8BCC2' } },
+  { id: 'black-tie', name: 'Black tie', pieces: ['Black tuxedo', 'White shirt', 'Black bow tie', 'Patent shoes'], styles: ['formal'], contexts: ['event'], outfit: { tee: '#F7F3EA', bottom: '#141414', jacket: '#141414', shoes: '#0E0E0E', watch: '#B8BCC2' } },
+  { id: 'ivy', name: 'Ivy classic', pieces: ['Navy blazer', 'Oxford shirt', 'Striped tie', 'Khakis', 'Penny loafers'], styles: ['preppy', 'classic', 'old-money'], contexts: ['office-bizcas', 'event'], outfit: { tee: '#B9CBE0', bottom: '#A88A64', jacket: '#22304A', shoes: '#5A3A25', belt: '#5A3A25', watch: '#C9A86A' } },
+  { id: 'rugby', name: 'Saturday rugby shirt', pieces: ['Striped rugby shirt', 'Wide chinos', 'Canvas belt', 'Boat shoes'], styles: ['preppy', 'nautical'], contexts: ['weekend', 'outdoors'], outfit: { tee: '#7A2E2E', bottom: '#D8C8A8', shoes: '#8A6040', belt: '#22304A' } },
+  { id: 'quiet-luxury', name: 'Quiet luxury', pieces: ['Cream cashmere crewneck', 'Grey wool trousers', 'Suede loafers', 'Steel watch'], styles: ['old-money', 'mediterranean'], contexts: ['date', 'office-bizcas'], outfit: { tee: '#E9DCC3', bottom: '#7B7D82', shoes: '#7A5235', belt: '#5A3A25', watch: '#B8BCC2' } },
+  { id: 'riviera', name: 'Summer evening', pieces: ['Linen shirt, open collar', 'White linen trousers', 'Suede loafers'], styles: ['mediterranean', 'nautical'], contexts: ['date', 'event'], outfit: { tee: '#B9CBE0', bottom: '#F3EAD8', shoes: '#9A7550', belt: '#9A7550', watch: '#C9A86A' } },
+  { id: 'italian-suit', name: 'Relaxed suit', pieces: ['Light grey unstructured suit', 'Open-collar shirt', 'Brown suede loafers'], styles: ['mediterranean', 'dandy'], contexts: ['event', 'date', 'office-suit'], outfit: { tee: '#F3EAD8', bottom: '#9A9CA1', jacket: '#9A9CA1', shoes: '#7A5235', belt: '#7A5235', watch: '#C9A86A' } },
+  { id: 'hoodie', name: 'Street layers', pieces: ['Oversized hoodie', 'Cargo pants', 'Chunky sneakers', 'Cap'], styles: ['streetwear', 'skater'], contexts: ['weekend', 'party'], outfit: { tee: '#4A4A50', bottom: '#5E6B3A', shoes: '#E0DED8' } },
+  { id: 'skate', name: 'Skate park', pieces: ['Graphic tee', 'Loose jeans', 'Skate shoes'], styles: ['skater', 'grunge'], contexts: ['weekend', 'outdoors'], outfit: { tee: '#C2A14A', bottom: '#3A5A80', shoes: '#1E1E22' } },
+  { id: 'track', name: 'Track and errands', pieces: ['Zip track jacket', 'Fitted tee', 'Tapered joggers', 'Running sneakers'], styles: ['athleisure', 'normcore'], contexts: ['gym', 'weekend'], outfit: { tee: '#F3EAD8', bottom: '#2E2E2E', jacket: '#22304A', shoes: '#B8BCC2' } },
+  { id: 'gym-run', name: 'Gym to coffee', pieces: ['Technical quarter-zip', 'Black joggers', 'White sneakers'], styles: ['athleisure', 'techwear'], contexts: ['gym', 'work-casual'], outfit: { tee: '#3E4A5C', bottom: '#1E1E22', shoes: '#EFE6D4' } },
+  { id: 'workwear', name: 'Workwear', pieces: ['Chore coat', 'Henley', 'Raw denim', 'Work boots'], styles: ['rugged', 'vintage'], contexts: ['work-casual', 'outdoors'], outfit: { tee: '#E9DCC3', bottom: '#1C2840', jacket: '#8A6A3A', shoes: '#6B4630', belt: '#5A3A25' } },
+  { id: 'flannel', name: 'Flannel and boots', pieces: ['Flannel shirt', 'White tee under it', 'Dark jeans', 'Leather boots'], styles: ['rugged', 'grunge', 'western'], contexts: ['outdoors', 'weekend'], outfit: { tee: '#8A2E2E', bottom: '#24324D', shoes: '#6B4630', belt: '#5A3A25' } },
+  { id: 'western', name: 'Western', pieces: ['Pearl-snap denim shirt', 'Bootcut jeans', 'Buckle belt', 'Cowboy boots'], styles: ['western'], contexts: ['outdoors', 'party'], outfit: { tee: '#6E8AAE', bottom: '#2B3956', shoes: '#8A5A35', belt: '#6B4630' } },
+  { id: 'field', name: 'Field jacket', pieces: ['Field jacket', 'Olive tee', 'Cargo trousers', 'Combat boots'], styles: ['military', 'techwear'], contexts: ['outdoors', 'work-casual'], outfit: { tee: '#5E6B3A', bottom: '#4A4A3A', jacket: '#6B6A45', shoes: '#2A2420', belt: '#2A2420' } },
+  { id: 'biker', name: 'Leather jacket', pieces: ['Black leather jacket', 'White tee', 'Black jeans', 'Engineer boots'], styles: ['biker', 'vintage', 'grunge'], contexts: ['party', 'date'], outfit: { tee: '#F3EAD8', bottom: '#1E1E22', jacket: '#141414', shoes: '#141414', belt: '#141414' } },
+  { id: 'tweed', name: 'Tweed and roll-neck', pieces: ['Tweed blazer', 'Roll-neck sweater', 'Corduroy trousers', 'Brown oxfords'], styles: ['dark-academia', 'classic'], contexts: ['culture', 'office-bizcas'], outfit: { tee: '#E9DCC3', bottom: '#5A3A25', jacket: '#7A6A50', shoes: '#4A2E1E', belt: '#4A2E1E', watch: '#C9A86A' } },
+  { id: 'breton', name: 'Breton stripes', pieces: ['Breton striped top', 'Navy chinos', 'White sneakers'], styles: ['nautical', 'minimalist'], contexts: ['weekend', 'date'], outfit: { tee: '#DCE3EE', bottom: '#22304A', shoes: '#EFE6D4', belt: '#5A3A25' } },
+  { id: 'tech-shell', name: 'All-black techwear', pieces: ['Black shell jacket', 'Black tech tee', 'Black cargo pants', 'High-top sneakers'], styles: ['techwear', 'streetwear'], contexts: ['party', 'work-casual'], outfit: { tee: '#1E1E22', bottom: '#1E1E22', jacket: '#0E0E0E', shoes: '#2E2E2E' } },
+  { id: 'rockabilly', name: 'Fifties cool', pieces: ['White tee, sleeves rolled', 'Cuffed jeans', 'Leather jacket', 'Canvas high-tops'], styles: ['vintage', 'biker'], contexts: ['party', 'culture'], outfit: { tee: '#F3EAD8', bottom: '#2B3956', jacket: '#3B2A20', shoes: '#1E1E22', belt: '#3B2A20' } },
+  { id: 'grunge', name: 'Grunge', pieces: ['Oversized plaid flannel', 'Band tee', 'Worn jeans', 'Combat boots'], styles: ['grunge'], contexts: ['culture', 'party'], outfit: { tee: '#2E2E2E', bottom: '#4A6080', jacket: '#6A3A30', shoes: '#141414' } },
+  { id: 'boho', name: 'Loose linen', pieces: ['Loose linen shirt', 'Patterned vest', 'Relaxed trousers', 'Suede boots'], styles: ['bohemian', 'hipster'], contexts: ['culture', 'date'], outfit: { tee: '#E9DCC3', bottom: '#8A7A60', jacket: '#6A4A3A', shoes: '#9A7550' } },
+  { id: 'hipster', name: 'Denim on chinos', pieces: ['Denim shirt', 'Slim chinos', 'Suede desert boots'], styles: ['hipster', 'smart-casual'], contexts: ['culture', 'work-casual'], outfit: { tee: '#5A7AA0', bottom: '#A88A64', shoes: '#B98A55', belt: '#5A3A25' } },
+  { id: 'normcore', name: 'Plain on purpose', pieces: ['Grey hoodie', 'Straight jeans', 'Plain sneakers'], styles: ['normcore', 'athleisure'], contexts: ['weekend', 'work-casual'], outfit: { tee: '#9A9CA1', bottom: '#3A5A80', shoes: '#E0DED8' } },
+  { id: 'artsy-cardigan', name: 'Cardigan and pattern', pieces: ['Chunky cardigan', 'Patterned shirt', 'Wide trousers', 'Loafers'], styles: ['bohemian', 'dark-academia'], contexts: ['culture', 'date'], outfit: { tee: '#C2A14A', bottom: '#5A3A25', jacket: '#7A5A40', shoes: '#3B2A20', belt: '#3B2A20' } },
 ];
 
 /**

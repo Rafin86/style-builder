@@ -1,5 +1,5 @@
-import { DAILY_AFFIRMATIONS, FOUR_OUTFITS, LEVEL_GROUPS, LEVEL_ONE, PRODUCTS, QUESTIONS, TEMPLATES } from './catalog';
-import type { Budget, LevelItem, OutfitCheck, Product, Slot, StoreAlert, StyleTemplate } from './types';
+import { ABOUT_QUESTIONS, DAILY_AFFIRMATIONS, FOUR_OUTFITS, LEVEL_GROUPS, LEVEL_ONE, PRODUCTS, STYLES, SWIPE_OUTFITS, TEMPLATES } from './catalog';
+import type { Budget, LevelItem, OutfitCheck, Product, Slot, StoreAlert, StyleOption, StyleTemplate, SwipeOutfit } from './types';
 
 /** Products for one level item, split into ones that fit the budget and ones hidden for cost. */
 export function productsFor(itemId: string, budget: Budget): { shown: Product[]; hidden: Product[] } {
@@ -67,13 +67,50 @@ export function pickStoreAlert(owned: Record<string, string>, budget: Budget): S
   return null;
 }
 
-/** Ranks style templates against the this-or-that answers (question id -> option id). */
-export function rankTemplates(answers: Record<string, string>): StyleTemplate[] {
+/** Answers to the "tell us about you" questionnaire: question id -> picked option ids. */
+export type About = Record<string, string[]>;
+
+function picked(about: About) {
+  return ABOUT_QUESTIONS.flatMap((q) => q.options.filter((o) => (about[q.id] ?? []).includes(o.id)));
+}
+
+/** All styles, the ones your answers point to first. */
+export function suggestedStyles(about: About): { style: StyleOption; suggested: boolean }[] {
   const counts = new Map<string, number>();
-  for (const q of QUESTIONS) {
-    const opt = q.options.find((o) => o.id === answers[q.id]);
-    for (const tag of opt?.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  }
+  for (const o of picked(about)) for (const id of o.suggests) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return STYLES.map((style, i) => ({ style, n: counts.get(style.id) ?? 0, i }))
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .map(({ style, n }) => ({ style, suggested: n > 0 }));
+}
+
+export const FEED_MIN = 6;
+export const FEED_MAX = 12;
+
+/**
+ * The whole outfits you swipe on: ones in the styles you picked, ordered so the parts of
+ * your life you told us about come first. Kept short so the game never drags.
+ */
+export function swipeFeed(about: About, styles: string[]): SwipeOutfit[] {
+  const contexts = new Set(picked(about).flatMap((o) => o.contexts));
+  const scored = SWIPE_OUTFITS.map((o, i) => {
+    const styleHits = o.styles.filter((s) => styles.includes(s)).length;
+    const contextHits = o.contexts.filter((c) => contexts.has(c)).length;
+    return { o, styleHits, score: styleHits * 3 + contextHits, i };
+  }).sort((a, b) => b.score - a.score || a.i - b.i);
+  const inStyle = scored.filter((x) => x.styleHits > 0);
+  const fill = scored.filter((x) => x.styleHits === 0 && x.score > 0);
+  const feed = [...inStyle, ...fill].slice(0, Math.max(FEED_MIN, Math.min(FEED_MAX, inStyle.length)));
+  return feed.map((x) => x.o);
+}
+
+/** Ranks the level two templates from the styles you picked and the outfits you swiped right on. */
+export function rankTemplates(styles: string[], likes: string[] = []): StyleTemplate[] {
+  const counts = new Map<string, number>();
+  const add = (styleId: string) => {
+    for (const tag of STYLES.find((s) => s.id === styleId)?.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  };
+  styles.forEach(add);
+  for (const id of likes) SWIPE_OUTFITS.find((o) => o.id === id)?.styles.forEach(add);
   const score = (t: StyleTemplate) => t.tags.reduce((s, tag) => s + (counts.get(tag) ?? 0), 0);
   return TEMPLATES.map((t, i) => ({ t, s: score(t), i }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
@@ -81,8 +118,8 @@ export function rankTemplates(answers: Record<string, string>): StyleTemplate[] 
 }
 
 /** Top three templates to show as cards. */
-export function templateChoices(answers: Record<string, string>): StyleTemplate[] {
-  return rankTemplates(answers).slice(0, 3);
+export function templateChoices(styles: string[], likes: string[] = []): StyleTemplate[] {
+  return rankTemplates(styles, likes).slice(0, 3);
 }
 
 export function formatMoney(n: number): string {

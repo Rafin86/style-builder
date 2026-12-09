@@ -89,10 +89,26 @@ export interface ClosetFinding {
   itemId?: string;
 }
 
-export interface Question {
+/** Where an outfit gets worn. "How do you spend your days" picks these. */
+export type Context = 'office-suit' | 'office-bizcas' | 'work-casual' | 'weekend' | 'outdoors' | 'gym' | 'date' | 'party' | 'culture' | 'event';
+
+/** One question in the "tell us about you" questionnaire at the start of level two. */
+export interface LifeQuestion {
   id: string;
   prompt: string;
-  options: { id: string; label: string; tags: string[] }[];
+  /** How many options can be picked; one when left out. */
+  pick?: number;
+  options: { id: string; label: string; contexts: Context[]; suggests: string[] }[];
+}
+
+/** A real-world men's style you can pick at level two (no high fashion). */
+export interface StyleOption {
+  id: string;
+  name: string;
+  /** One line on what it looks like. */
+  blurb: string;
+  /** Broad tags that match the level two templates. */
+  tags: string[];
 }
 
 export interface StyleTemplate {
@@ -113,4 +129,17 @@ export interface StoreAlert {
   itemId: string;
   product: Product;
   distanceMi: number;
+}
+
+/** A whole outfit shown in the level two swipe game. */
+export interface SwipeOutfit {
+  id: string;
+  name: string;
+  /** The pieces, in plain words. */
+  pieces: string[];
+  /** Style ids this outfit belongs to. */
+  styles: string[];
+  contexts: Context[];
+  /** Colour per slot; a slot left out is not part of the look. */
+  outfit: Partial<Record<Slot, string>>;
 }

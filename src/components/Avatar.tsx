@@ -5,7 +5,10 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Re
 import type { Move, Palette, Slot } from '@/logic/types';
 
 /** How one piece shows on him. */
-export type PieceState = { state: 'owned' | 'trying'; colour: string } | { state: 'ghost' };
+export type PieceState = { state: 'owned' | 'trying'; colour: string } | { state: 'ghost' } | { state: 'none' };
+
+/** True when the piece is actually worn (not an outline and not left off). */
+const worn = (p: PieceState) => p.state === 'owned' || p.state === 'trying';
 export type Outfit = Record<Slot, PieceState>;
 
 export interface AvatarHandle {
@@ -64,7 +67,11 @@ const ZONES: { slot: Slot; x: number; y: number; w: number; h: number }[] = [
 ];
 
 function pieceProps(p: PieceState, palette: Palette, basic: boolean) {
-  if (p.state !== 'ghost') {
+  if (p.state === 'none') {
+    // Not part of this look at all (for example no jacket): draw nothing.
+    return { fill: 'none', fillOpacity: 0, stroke: 'none', strokeOpacity: 0, strokeWidth: 0, strokeDasharray: undefined };
+  }
+  if (p.state === 'owned' || p.state === 'trying') {
     return { fill: p.colour, fillOpacity: 1, stroke: '#000', strokeOpacity: 0.25, strokeWidth: 1, strokeDasharray: undefined };
   }
   // Missing piece: translucent outline, so he is never undressed.
@@ -238,7 +245,8 @@ export const Avatar = forwardRef<AvatarHandle, Props>(function Avatar(
   const silhouette = palette.surfaceRaised;
   const rim = palette.textMuted;
   const jacket = outfit.jacket;
-  const jacketOn = jacket.state !== 'ghost';
+  const jacketOn = worn(jacket);
+  const jacketOpacity = jacketOn ? 1 : jacket.state === 'none' ? 0 : 0.04;
 
   const sleeves = (side: 'l' | 'r') => {
     const teeSleeve = side === 'l' ? LEFT_TEE_SLEEVE : RIGHT_TEE_SLEEVE;
@@ -246,7 +254,7 @@ export const Avatar = forwardRef<AvatarHandle, Props>(function Avatar(
     return (
       <>
         <Path d={teeSleeve} {...pieceProps(outfit.tee, palette, true)} />
-        <Path d={jacketSleeve} {...pieceProps(jacket, palette, false)} fillOpacity={jacketOn ? 1 : 0.04} />
+        <Path d={jacketSleeve} {...pieceProps(jacket, palette, false)} fillOpacity={jacketOpacity} />
       </>
     );
   };
@@ -268,7 +276,7 @@ export const Avatar = forwardRef<AvatarHandle, Props>(function Avatar(
           {side === 'l' && (
             <>
               <Path d={PATHS.watch} {...pieceProps(outfit.watch, palette, false)} />
-              {outfit.watch.state !== 'ghost' && <Circle cx={66} cy={186.5} r={3.2} fill="#C9A86A" />}
+              {worn(outfit.watch) && <Circle cx={66} cy={186.5} r={3.2} fill="#C9A86A" />}
             </>
           )}
         </Svg>
@@ -325,9 +333,9 @@ export const Avatar = forwardRef<AvatarHandle, Props>(function Avatar(
           <Path d="M90 87 Q100 96 110 87" fill="none" stroke={rim} strokeOpacity={0.5} />
           <G>
             <Path d={PATHS.belt} {...pieceProps(outfit.belt, palette, false)} />
-            {outfit.belt.state !== 'ghost' && <Rect x={96} y={194} width={8} height={10} fill="#C9A86A" />}
+            {worn(outfit.belt) && <Rect x={96} y={194} width={8} height={10} fill="#C9A86A" />}
           </G>
-          <Path d={PATHS.jacket} {...pieceProps(jacket, palette, false)} fillOpacity={jacketOn ? 1 : 0.04} />
+          <Path d={PATHS.jacket} {...pieceProps(jacket, palette, false)} fillOpacity={jacketOpacity} />
           {jacketOn && (
             <>
               <Path d="M94 90 L86 128 L97 140" fill="none" stroke="#000" strokeOpacity={0.35} />
