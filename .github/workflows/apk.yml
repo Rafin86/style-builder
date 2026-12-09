@@ -1,0 +1,93 @@
+# Builds the installable Android APK on EAS and attaches it to a GitHub release.
+# Runs on every push to the `apk` branch, or by hand from the Actions tab.
+#
+# One-time setup (repo owner):
+#   1. Create an Expo access token at expo.dev > Account settings > Access tokens.
+#   2. Add it to this repo as an Actions secret named EXPO_TOKEN.
+name: Build APK
+
+on:
+  push:
+    branches: [apk]
+    # Changes to this workflow alone don't start a new (billable) build.
+    paths-ignore: ['.github/**']
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: 'Optional: ID of an EAS build that already finished. Publishes it instead of building again.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check for the Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add an EXPO_TOKEN secret to this repo first (see the top of this file)."
+            exit 1
+          fi
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Tests
+        run: npm test
+
+      - name: Link the EAS project if app.json has none yet
+        run: |
+          if ! jq -e '.expo.extra.eas.projectId' app.json > /dev/null; then
+            eas init --non-interactive --force
+          fi
+
+      - name: Build the APK on EAS
+        if: ${{ inputs.build_id == '' }}
+        run: eas build --platform android --profile preview --non-interactive --wait --json > build.json
+
+      - name: Use the EAS build given by ID
+        if: ${{ inputs.build_id != '' }}
+        env:
+          BUILD_ID: ${{ inputs.build_id }}
+        run: |
+          eas build:view "$BUILD_ID" --json > one.json
+          test "$(jq -r '.status' one.json)" = "FINISHED"
+          jq -s '.' one.json > build.json
+
+      - name: Download the APK
+        run: |
+          URL=$(jq -r '.[0].artifacts.buildUrl' build.json)
+          VERSION=$(jq -r '.expo.version' app.json)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          curl -fsSL "$URL" -o "style-builder-$VERSION.apk"
+
+      - name: Publish a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "style-builder-$VERSION.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Style Builder $VERSION (build $GITHUB_RUN_NUMBER)" \
+            --notes "Android APK built by EAS from commit $GITHUB_SHA. Practice test version. Install on the phone and allow installs from unknown sources when Android asks."
