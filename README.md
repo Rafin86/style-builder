@@ -1,97 +1,87 @@
-# Bespoke Measure
+# Style Builder
 
-A tailor-facing measurement app built with Expo Router, runnable directly in **Expo Go** —
-no custom native build required.
+> "Your clothes are making an introduction before you even say a word."
 
-- **Approach 3 (guided manual + validation)** is the default flow: step through each
-  measurement point with a plausibility rules engine that flags outliers before saving.
-- **Approach 1 (photo-assisted)** is available as an optional method: capture two reference
-  photos plus a height reference, get prefilled estimates, then confirm or correct every
-  value in the same guided flow. Nothing saves without a human pass over the numbers.
-- Tailors can define **fully custom measurement templates** — add any category, choose
-  cm/in, set optional min/max plausibility bounds — and reuse them per garment style
-  (e.g. "Men's dress shirt", "Women's blazer").
+Style Builder helps a man build a small, well-chosen wardrobe one level at a time. It reads the
+colours that suit you, takes your measurements, and works out which pieces you are missing.
+It only suggests what fits your budget, and an avatar of you fills in, piece by piece, as you
+go.
 
-## Setup
+This branch is the **practice test version**. You walk through the whole experience on example
+data. Shopping, store search, location alerts and the colour and measurement photos are not live
+yet. Anything marked **Practice** in the app is example data.
 
-```bash
-npm install
-npx expo start
-```
+## Download
 
-Scan the QR code with the Expo Go app (iOS or Android). No EAS build, no dev client needed —
-everything here uses only Expo-Go-compatible packages (`expo-camera`, `expo-router`,
-AsyncStorage).
+- **Android:** get the latest APK from
+  [Releases](https://github.com/Rafin86/style-builder/releases/latest). Open it on the phone and
+  allow installs from unknown sources when Android asks.
+- **Expo Go (Android or iPhone):** check out the `preview` branch, run `npm install` and
+  `npx expo start`, then scan the QR code with Expo Go.
 
-## Why photo estimation is a stub
+## Branches
 
-On-device pose estimation (MediaPipe, TFLite, etc.) needs custom native modules that Expo Go's
-sandboxed runtime doesn't support — that requires a custom development build, which was
-explicitly out of scope here. So the architecture instead keeps photo *capture* on-device
-(`expo-camera`, fully Expo-Go-compatible) and treats the actual estimation math as a **server
-call** — see `src/photoEstimation.ts`. Right now that function simulates a response using rough
-population-average body ratios purely so the guided-confirmation UX works end-to-end. Swap in a
-real `fetch()` to a backend (e.g. the FastAPI + MediaPipe service from the architecture diagram)
-and nothing else in the app needs to change.
+| Branch    | What it holds                                                                        |
+| --------- | ------------------------------------------------------------------------------------ |
+| `main`    | Bespoke Measure, the earlier measurement tool. Left as it was.                       |
+| `preview` | Style Builder practice version, runs in Expo Go.                                     |
+| `apk`     | `preview` plus the GitHub Actions workflow that builds the APK and posts a release.  |
 
-## Project structure
+The APK workflow needs an Expo access token saved as an Actions secret named `EXPO_TOKEN`
+(repo Settings > Secrets and variables > Actions > New repository secret).
 
-```
-app/                      Expo Router screens (file-based routing)
-  index.tsx               Home dashboard
-  templates/               Template list, detail, and the custom-field builder
-  clients/                 Client list, detail with measurement history
-  measure/                 Method selection, guided stepper, photo capture
-src/
-  types.ts                Shared types
-  storage.ts              AsyncStorage data layer (templates, clients, sessions)
-  validation.ts           Plausibility rules engine (min/max + cross-field ratios)
-  photoEstimation.ts       Approach 1 stub — swap for a real backend call
-  data/defaultTemplates.ts Starter templates seeded on first launch
-  components/              FieldInput, ProgressBar
-```
+## What the practice version does
 
-## Data model notes
+1. **Colour reading:** the app starts in black and white. Take the white-paper photo (example
+   photo here) and the app washes into your palette, including "your white".
+2. **Measurements:** front and side photos (example numbers here).
+3. **Budget:** pick what you would spend on one piece and in a month. Pieces over that are never
+   suggested. A bank link, possibly through Plaid, is planned for later.
+4. **Closet:** film your closet, snap one piece, or tick what you own (example results here).
+5. **Level one, the foundation:** 15 staples, grouped into tops, bottoms, jackets, shoes and
+   extras. Tap a missing piece to see example products in your budget, try them on the avatar,
+   and mark one as yours. He does a small move each time a piece goes solid.
+6. **Four outfits:** Kevin Samuels' four basic outfits (casual, dressy casual, professional,
+   going out) fill in as you collect their pieces.
+7. **Nearby-store alert:** a practice notification for a missing piece in stock and in budget.
+8. **Level two:** a photo shoot, a few this-or-that questions, then three style templates. Pick
+   one and he walks off and back in dressed in that style.
+9. **Affirmations:** one each day on the home screen, and a bigger one when you finish a level.
 
-- Templates, clients, and measurement sessions are stored locally via AsyncStorage. This is
-  fine for a single tailor on a single device; for a multi-device or multi-tailor setup, swap
-  `src/storage.ts` for calls to a real backend — the function signatures are already shaped
-  like a CRUD API, so screens don't need to change.
-- Each measurement session records which fields (if any) had a plausibility warning the tailor
-  chose to override, so you have an audit trail if a garment ends up not fitting.
+## Where the pieces and styles come from
 
-## Extending
+The app's lists are summaries in our own words, drawn from these people's public videos and
+writing. Credit to them; none of their content is copied into the app.
 
-- **Custom templates**: `app/templates/create.tsx` is the field builder. Add a field, pick a
-  unit, optionally set min/max. Templates flagged `isCustom: true` are fully tailor-defined.
-- **Validation rules**: `src/validation.ts`'s `RATIO_RULES` array is where cross-field sanity
-  checks live (e.g. waist-to-chest ratio). Add more rules keyed on label keywords, or wire in
-  per-template custom rules if you outgrow the heuristic-by-label-name approach.
-- **Real photo estimation**: replace the body of `estimateMeasurementsFromPhotos` in
-  `src/photoEstimation.ts` with a `fetch()` to your pose-estimation backend.
+- **Level one staples:** Courtney Ryan, combined from "15 Men's Wardrobe Essentials",
+  "How To Build The Perfect Wardrobe With Less" and "How To Look More Put Together &
+  Expensive". Each piece in the app says which source names it.
+- **Level one rules and the four outfits:** Kevin Samuels, "4 Must Have Outfits" and
+  "5 Shoes Any Man Should Own" (menswear advice only).
+- **Level two templates:**
+  - Grown-Man Casual, from Courtney Ryan
+  - Fitted Modern, from Brock McGoff of The Modest Man
+  - Image Is Power, from Kevin Samuels
+  - Parisian Tailored, from Hugo Jacomet of Sartorial Talks
+  - Sartorialist Mix (advanced), from Scott Schuman of The Sartorialist
 
 ## Planned features
 
-The measurement tool above is becoming one part of a larger personal style app that helps
-someone build a small, well-chosen capsule wardrobe. These are the features planned for it.
+- Real colour and measurement reading from photos
+- Product search with retailer feeds, filtered by budget, size and colour
+- Deal and nearby-store alerts as push notifications
+- Seasonal and occasion ranking, working back from an event date to allow for tailoring
+- Optional bank link to set the budget from real numbers
+- Level two shopping and more levels after it
 
-- **Personal style profile**: learns the user's style rules and the colours that suit their
-  skin tone, and uses both when it suggests pieces.
-- **Wardrobe gap finder**: starts from the smallest workable capsule wardrobe and ranks the
-  staples by importance (a white Oxford shirt comes before a tweed blazer). Users can add the
-  items they already own, and the list builds out as each gap is filled.
-- **Seasonal and occasion ranking**: the order of priorities shifts with the time of year (a
-  coat moves up in November) and with events the user has coming up.
-- **Deal alerts**: looks for deals on the user's gap items when they open the app or on a
-  schedule, and sends a push notification when it finds one.
-- **Budget check**: only suggests or notifies about a piece when the user can afford it. The
-  budget comes from an amount the user sets, with an optional bank link for anyone who wants it.
-- **Fit and size filter**: uses the user's measurements and size so it only shows pieces that
-  will fit and are in stock in their size.
-- **Occasion planning**: occasions come from the user's calendar or are entered by hand ("Is
-  there an occasion you need to shop for?") with a date. The app works backwards from that date
-  and allows for delivery and tailoring time. For example, if made-to-measure takes up to three
-  weeks and a wedding is two weeks away, it skips made-to-measure and suggests off-the-rack plus
-  alterations instead.
-- **Retailer data**: product feeds and prices from affiliate networks such as Rakuten
-  Advertising, which also earn a commission. This approach still needs to be revisited.
+## Development
+
+```bash
+npm install
+npx expo start      # run in Expo Go
+npm test            # logic tests
+npm run typecheck
+npm run lint
+```
+
+Built with Expo SDK 58, Expo Router, Zustand and react-native-svg.
