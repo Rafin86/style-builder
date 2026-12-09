@@ -20,7 +20,17 @@ interface StyleState {
   owned: Record<string, string>;
   pendingWin: PendingWin | null;
   alert: StoreAlert | null;
-  levelTwo: { unlocked: boolean; answers: Record<string, string>; templateId: string | null };
+  levelTwo: {
+    unlocked: boolean;
+    /** "Tell us about you" answers: question id -> picked option ids. */
+    about: Record<string, string[]>;
+    /** Style ids picked (up to three). */
+    styles: string[];
+    /** Swipe game: outfits he'd wear, and ones he passed on. Together with the answers, his style preferences. */
+    likes: string[];
+    passes: string[];
+    templateId: string | null;
+  };
 
   setRevealed: (v: boolean) => void;
   finishOnboarding: () => void;
@@ -31,7 +41,10 @@ interface StyleState {
   clearWin: () => void;
   setAlert: (a: StoreAlert | null) => void;
   unlockLevelTwo: () => void;
-  answer: (questionId: string, optionId: string) => void;
+  setAbout: (questionId: string, optionIds: string[]) => void;
+  setStyles: (ids: string[]) => void;
+  swipe: (outfitId: string, like: boolean) => void;
+  resetSwipes: () => void;
   chooseTemplate: (id: string) => void;
   resetPractice: () => void;
 }
@@ -44,7 +57,7 @@ const initial = {
   owned: {} as Record<string, string>,
   pendingWin: null,
   alert: null,
-  levelTwo: { unlocked: false, answers: {}, templateId: null },
+  levelTwo: { unlocked: false, about: {}, styles: [], likes: [], passes: [], templateId: null },
 };
 
 export const useStyle = create<StyleState>()(
@@ -70,11 +83,19 @@ export const useStyle = create<StyleState>()(
       clearWin: () => set({ pendingWin: null }),
       setAlert: (a) => set({ alert: a }),
       unlockLevelTwo: () => set((s) => ({ levelTwo: { ...s.levelTwo, unlocked: true } })),
-      answer: (questionId, optionId) =>
-        set((s) => ({ levelTwo: { ...s.levelTwo, answers: { ...s.levelTwo.answers, [questionId]: optionId } } })),
+      setAbout: (questionId, optionIds) =>
+        set((s) => ({ levelTwo: { ...s.levelTwo, about: { ...s.levelTwo.about, [questionId]: optionIds } } })),
+      setStyles: (ids) => set((s) => ({ levelTwo: { ...s.levelTwo, styles: ids } })),
+      swipe: (outfitId, like) =>
+        set((s) => {
+          const likes = s.levelTwo.likes.filter((id) => id !== outfitId);
+          const passes = s.levelTwo.passes.filter((id) => id !== outfitId);
+          return { levelTwo: { ...s.levelTwo, likes: like ? [...likes, outfitId] : likes, passes: like ? passes : [...passes, outfitId] } };
+        }),
+      resetSwipes: () => set((s) => ({ levelTwo: { ...s.levelTwo, likes: [], passes: [] } })),
       chooseTemplate: (id) => set((s) => ({ levelTwo: { ...s.levelTwo, templateId: id } })),
       resetPractice: () => set({ ...initial }),
     }),
-    { name: 'style-builder-practice-v2', storage: createJSONStorage(() => AsyncStorage) },
+    { name: 'style-builder-practice-v3', storage: createJSONStorage(() => AsyncStorage) },
   ),
 );

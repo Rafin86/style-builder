@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { FOUR_OUTFITS, LEVEL_ONE, PRODUCTS, QUESTIONS, SOURCES, TEMPLATES } from './catalog';
+import { ABOUT_QUESTIONS, FOUR_OUTFITS, LEVEL_ONE, PRODUCTS, SOURCES, STYLES, SWIPE_OUTFITS, TEMPLATES } from './catalog';
 import {
   affirmationFor,
   levelGroups,
@@ -10,7 +10,11 @@ import {
   outfitStatus,
   pickStoreAlert,
   productsFor,
+  FEED_MAX,
+  FEED_MIN,
   rankTemplates,
+  suggestedStyles,
+  swipeFeed,
   templateChoices,
 } from './logic';
 
@@ -93,21 +97,21 @@ describe('store alert', () => {
 
 describe('style templates', () => {
   it('ranks a tailored style first for suit, long tie and slacks', () => {
-    const top = rankTemplates({ tie: 'long', hold: 'belt', trousers: 'slacks', dress: 'suit' })[0];
+    const top = rankTemplates(['classic', 'formal'])[0];
     assert.ok(['image-is-power', 'parisian-tailored'].includes(top.id), top.id);
   });
 
-  it('ranks a casual style first for jeans and no tie', () => {
-    const top = rankTemplates({ tie: 'none', hold: 'belt', trousers: 'jeans', dress: 'bizcas' })[0];
+  it('ranks a casual style first for smart casual and minimalist picks', () => {
+    const top = rankTemplates(['smart-casual', 'minimalist'])[0];
     assert.ok(['grown-casual', 'modern-fit'].includes(top.id), top.id);
   });
 
   it('always offers three distinct cards', () => {
-    for (const q of QUESTIONS) assert.ok(q.options.length >= 2);
-    const cards = templateChoices({});
+    for (const q of ABOUT_QUESTIONS) assert.ok(q.options.length >= 2);
+    const cards = templateChoices([]);
     assert.equal(cards.length, 3);
     assert.equal(new Set(cards.map((c) => c.id)).size, 3);
-    assert.equal(rankTemplates({}).length, TEMPLATES.length);
+    assert.equal(rankTemplates([]).length, TEMPLATES.length);
   });
 });
 
@@ -116,5 +120,45 @@ describe('affirmations', () => {
     const a = affirmationFor(new Date(2026, 11, 9, 7));
     assert.equal(affirmationFor(new Date(2026, 11, 9, 22)), a);
     assert.notEqual(affirmationFor(new Date(2026, 11, 10, 7)), a);
+  });
+});
+
+describe('level two questionnaire and swipe game', () => {
+  it('only uses real style and context ids', () => {
+    const styleIds = new Set(STYLES.map((s) => s.id));
+    assert.equal(styleIds.size, STYLES.length);
+    for (const q of ABOUT_QUESTIONS) for (const o of q.options) for (const id of o.suggests) assert.ok(styleIds.has(id), id);
+    for (const o of SWIPE_OUTFITS) {
+      assert.ok(o.styles.length > 0 && o.styles.every((id) => styleIds.has(id)), o.id);
+      assert.ok(o.outfit.tee && o.outfit.bottom && o.outfit.shoes, `${o.id} is a whole outfit`);
+    }
+    assert.equal(new Set(SWIPE_OUTFITS.map((o) => o.id)).size, SWIPE_OUTFITS.length);
+  });
+
+  it('has at least two outfits for every style', () => {
+    for (const s of STYLES) assert.ok(SWIPE_OUTFITS.filter((o) => o.styles.includes(s.id)).length >= 2, s.id);
+  });
+
+  it('suggests styles from the answers first', () => {
+    const list = suggestedStyles({ work: ['suit'] });
+    assert.equal(list.length, STYLES.length);
+    assert.ok(list[0].suggested);
+    assert.ok(['classic', 'formal', 'old-money'].includes(list[0].style.id));
+  });
+
+  it('keeps the feed short and in the picked styles first', () => {
+    for (const s of STYLES) {
+      const feed = swipeFeed({}, [s.id]);
+      assert.ok(feed.length >= 2 && feed.length <= FEED_MAX, `${s.id}: ${feed.length}`);
+      assert.ok(feed[0].styles.includes(s.id));
+    }
+    const three = swipeFeed({ nights: ['dates'] }, ['smart-casual', 'streetwear', 'rugged']);
+    assert.ok(three.length >= FEED_MIN && three.length <= FEED_MAX);
+    assert.equal(new Set(three.map((o) => o.id)).size, three.length);
+  });
+
+  it('lets swipes move the template ranking', () => {
+    const street = rankTemplates([], ['hoodie', 'night-out', 'tech-shell', 'biker'])[0];
+    assert.ok(['modern-fit', 'sartorialist-mix'].includes(street.id), street.id);
   });
 });
