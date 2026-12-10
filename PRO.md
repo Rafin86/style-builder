@@ -82,7 +82,10 @@ Where photos come from:
    `status` to `approved`.
 3. **Retailer product feeds** (later, your accounts). Affiliate networks license product photos for
    display and may pay a commission when someone buys. Each needs its own sign-up and terms.
-4. **Free-licence photos** (can start any time). Public-domain or Creative Commons photos, for
+4. **Example images** (in the app now). One AI-generated image per level one staple, made in Figma
+   for the app, so nothing shows as a plain colour tile. Each is labelled "Example image, not a real
+   product", and his own photo replaces it as soon as he takes one. Listed in `src/logic/starter.ts`.
+5. **Free-licence photos** (any time). Public-domain or Creative Commons photos, for
    example from Wikimedia Commons, each added with its source address and any credit its licence asks for.
 
 Scraping store sites for photos is left out on purpose: store photos are copyrighted and most

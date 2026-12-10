@@ -87,7 +87,7 @@ export default function Garments() {
 
       {shared.length > 0 && (
         <>
-          <Text style={{ color: p.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 1, marginTop: space.sm }}>SHARED LIBRARY</Text>
+          <Text style={{ color: p.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 1, marginTop: space.sm }}>LIBRARY</Text>
           <View style={styles.grid}>
             {shared.slice(0, 60).map((g) => (
               <View key={g.id} style={{ width: '31%', gap: 2 }}>

@@ -80,17 +80,10 @@ const garments = out
     addedAt: '2026-12-10T00:00:00.000Z',
   },`)
   .join('\n');
-const file = readFileSync(join(root, 'src/logic/starter.ts'), 'utf8').split('/** Bundled images')[0];
+const head = readFileSync(join(root, 'src/logic/starter.ts'), 'utf8').split('export const STARTER')[0];
+writeFileSync(join(root, 'src/logic/starter.ts'), `${head}export const STARTER: Garment[] = [\n${garments}\n];\n`);
 writeFileSync(
-  join(root, 'src/logic/starter.ts'),
-  `${file}/** Bundled images, by garment id. A starter garment's image is "starter:<id>". */
-export const STARTER_IMAGES: Record<string, number> = {
-${images}
-};
-
-export const STARTER: Garment[] = [
-${garments}
-];
-`,
+  join(root, 'src/components/starterImages.ts'),
+  `/** The bundled starter images (see src/logic/starter.ts). Kept apart so the plain logic can be tested without image files. */\n/** Bundled images, by garment id. A starter garment's image is "starter:<id>". */\nexport const STARTER_IMAGES: Record<string, number> = {\n${images}\n};\n`,
 );
 console.log(`Wrote ${out.length} starter photos.`);

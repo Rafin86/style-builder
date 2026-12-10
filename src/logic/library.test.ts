@@ -51,3 +51,18 @@ test('sharing goes to review first', () => {
   assert.equal(shareStatus('private', true, false), 'private');
   assert.match(newGarmentId(1, () => 0.5), /^g1/);
 });
+
+test('example images made for the app are allowed and labelled', async () => {
+  const { STARTER } = await import('./starter');
+  assert.equal(STARTER.length, 15);
+  for (const g of STARTER) {
+    assert.equal(libraryProblem(g), null, g.id);
+    assert.equal(creditLine(g), 'Example image, not a real product');
+  }
+  // His own photo still comes first.
+  const mineTee = { ...base, id: 'm', itemId: 'white-tee', source: 'mine' as const, license: 'Own photo' as const, status: 'private' as const };
+  assert.equal(photoFor('white-tee', [mineTee], STARTER)?.id, 'm');
+  assert.equal(photoFor('white-tee', [], STARTER)?.id, 'starter-white-tee');
+  // A downloaded photo can't pass itself off as made for the app.
+  assert.notEqual(libraryProblem({ ...STARTER[0], source: 'free' }), null);
+});

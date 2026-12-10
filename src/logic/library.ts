@@ -10,7 +10,8 @@
  */
 import type { Slot } from './types';
 
-export type GarmentSource = 'mine' | 'feed' | 'free';
+/** mine: taken in the app. feed: a retailer's product feed. free: a free-licence photo. generated: an example image made for the app. */
+export type GarmentSource = 'mine' | 'feed' | 'free' | 'generated';
 
 /** Private: only on this person's account. Pending: offered to the shared library, waiting for review. */
 export type GarmentStatus = 'private' | 'pending' | 'approved' | 'rejected';
@@ -39,7 +40,7 @@ export interface Garment {
   addedAt: string;
 }
 
-export const ALLOWED_LICENSES = ['Own photo', 'Public domain', 'CC0 1.0', 'CC BY 4.0', 'CC BY-SA 4.0', 'Retailer feed'] as const;
+export const ALLOWED_LICENSES = ['Own photo', 'Public domain', 'CC0 1.0', 'CC BY 4.0', 'CC BY-SA 4.0', 'Retailer feed', 'Made for the app'] as const;
 export type License = (typeof ALLOWED_LICENSES)[number];
 
 /** Licences that may only be shown with the author's name next to the photo. */
@@ -52,7 +53,8 @@ export function libraryProblem(g: Pick<Garment, 'name' | 'image' | 'source' | 'l
   if (!(ALLOWED_LICENSES as readonly string[]).includes(g.license)) return `licence "${g.license}" is not one the app may use`;
   if (g.source === 'mine' && g.license !== 'Own photo') return 'a photo taken in the app must be marked Own photo';
   if (g.source !== 'mine' && g.license === 'Own photo') return 'only photos taken in the app can be marked Own photo';
-  if (g.source !== 'mine' && !g.sourceUrl) return 'no source address recorded';
+  if ((g.source === 'generated') !== (g.license === 'Made for the app')) return 'example images made for the app, and only those, are marked Made for the app';
+  if (g.source !== 'mine' && g.source !== 'generated' && !g.sourceUrl) return 'no source address recorded';
   if (NEEDS_CREDIT.includes(g.license) && !g.credit) return 'this licence needs a credit line';
   if (g.source === 'feed' && g.license !== 'Retailer feed') return 'feed photos must be marked Retailer feed';
   return null;
@@ -60,6 +62,7 @@ export function libraryProblem(g: Pick<Garment, 'name' | 'image' | 'source' | 'l
 
 /** The credit line to show under a photo, or null when none is needed. */
 export function creditLine(g: Garment): string | null {
+  if (g.source === 'generated') return 'Example image, not a real product';
   if (g.source === 'mine' || !g.credit) return null;
   return `Photo: ${g.credit} (${g.license})`;
 }

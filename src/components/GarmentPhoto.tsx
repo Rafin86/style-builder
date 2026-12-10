@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 
 import { type Garment, creditLine, photoFor } from '@/logic/library';
-import { STARTER, STARTER_IMAGES } from '@/logic/starter';
+import { STARTER_IMAGES } from '@/components/starterImages';
+import { STARTER } from '@/logic/starter';
 import { library } from '@/services/library';
 import { useStyle } from '@/state/store';
 import { radius, usePalette } from '@/state/theme';
