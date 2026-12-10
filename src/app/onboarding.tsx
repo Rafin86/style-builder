@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Avatar, type AvatarHandle, outfitFrom } from '@/components/Avatar';
+import { WavingGreeter } from '@/components/WavingGreeter';
 import { Body, Button, Card, Chip, Practice, Screen, Title } from '@/components/ui';
 import { EXAMPLE_MEASUREMENTS, EXAMPLE_PALETTE, LEVEL_ONE, MONTHLY_CHOICES, PER_PIECE_CHOICES, TAGLINE } from '@/logic/catalog';
 import { formatMoney, levelGroups } from '@/logic/logic';
@@ -53,9 +54,15 @@ export default function Onboarding() {
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        {(step === 'welcome' || step === 'gotit') && (
+        {step === 'welcome' && (
           <View style={{ alignItems: 'center' }}>
-            <Avatar ref={avatar} palette={p} outfit={BASIC} size={avatarSize} walkInOnMount={step === 'welcome'} />
+            <WavingGreeter size={Math.min(width * 0.62, 240)} />
+          </View>
+        )}
+
+        {step === 'gotit' && (
+          <View style={{ alignItems: 'center' }}>
+            <Avatar ref={avatar} palette={p} outfit={BASIC} size={avatarSize} />
           </View>
         )}
 
@@ -63,7 +70,7 @@ export default function Onboarding() {
           <>
             <Text style={{ color: p.text, fontSize: font.lg, fontStyle: 'italic', lineHeight: 28 }}>&ldquo;{TAGLINE}&rdquo;</Text>
             <Title>Welcome.</Title>
-            <Body>This is you, before we know your colours. Let&apos;s take your picture.</Body>
+            <Body>Let&apos;s build your style one piece at a time. First, let&apos;s take your picture.</Body>
             <Body muted>This test version walks you through the whole experience on example data. Anything marked Practice isn&apos;t live yet.</Body>
             <Button label="Let's take your picture" onPress={() => setStep('colour')} />
           </>
