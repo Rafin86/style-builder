@@ -1,0 +1,4 @@
+{
+  "_about": "Starter garment photos. Each entry: the staple it stands for, a Wikimedia Commons file title, and how the app names it. scripts/starter-photos.mjs checks the licence at Commons before anything is saved. Pick only photos that show the garment alone, with no person.",
+  "photos": []
+}

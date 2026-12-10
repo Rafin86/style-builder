@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 
 import { type Garment, creditLine, photoFor } from '@/logic/library';
+import { STARTER, STARTER_IMAGES } from '@/logic/starter';
 import { library } from '@/services/library';
 import { useStyle } from '@/state/store';
 import { radius, usePalette } from '@/state/theme';
@@ -9,16 +10,22 @@ import { radius, usePalette } from '@/state/theme';
 let sharedCache: Garment[] | null = null;
 let sharedLoading: Promise<Garment[]> | null = null;
 
-/** Approved photos from the shared library, loaded once per app run (none until Supabase is connected). */
+/** Where to load a garment photo from: a bundled starter photo, or a file or web address. */
+export function garmentSource(g: Garment) {
+  const bundled = g.image.startsWith('starter:') ? STARTER_IMAGES[g.image.slice(8)] : undefined;
+  return bundled ?? { uri: g.image };
+}
+
+/** Approved photos from the shared library (none until Supabase is connected), then the bundled starter set. */
 export function useSharedLibrary(): Garment[] {
-  const [shared, setShared] = useState<Garment[]>(sharedCache ?? []);
+  const [shared, setShared] = useState<Garment[]>(sharedCache ?? STARTER);
   useEffect(() => {
     if (sharedCache) return;
     sharedLoading ??= library.listShared().catch(() => []);
     let live = true;
     sharedLoading.then((g) => {
-      sharedCache = g;
-      if (live) setShared(g);
+      sharedCache = [...g, ...STARTER];
+      if (live) setShared(sharedCache);
     });
     return () => {
       live = false;
@@ -38,7 +45,7 @@ export function useStaplePhoto(itemId: string): Garment | null {
 export function GarmentThumb({ garment, colour, size = 56, dashed }: { garment: Garment | null; colour?: string; size?: number; dashed?: boolean }) {
   const p = usePalette();
   if (garment) {
-    return <Image source={{ uri: garment.image }} style={{ width: size, height: size, borderRadius: radius.sm, backgroundColor: p.surfaceRaised }} accessibilityLabel={garment.name} />;
+    return <Image source={garmentSource(garment)} style={{ width: size, height: size, borderRadius: radius.sm, backgroundColor: p.surfaceRaised }} accessibilityLabel={garment.name} />;
   }
   return (
     <View

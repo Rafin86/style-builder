@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { PhotoCredit, useSharedLibrary } from '@/components/GarmentPhoto';
+import { PhotoCredit, garmentSource, useSharedLibrary } from '@/components/GarmentPhoto';
 import { Body, Button, Card, Screen, Title } from '@/components/ui';
 import type { Garment } from '@/logic/library';
 import { itemById } from '@/logic/logic';
@@ -91,7 +91,7 @@ export default function Garments() {
           <View style={styles.grid}>
             {shared.slice(0, 60).map((g) => (
               <View key={g.id} style={{ width: '31%', gap: 2 }}>
-                <Image source={{ uri: g.image }} style={styles.tile} accessibilityLabel={g.name} />
+                <Image source={garmentSource(g)} style={styles.tile} accessibilityLabel={g.name} />
                 <Text numberOfLines={1} style={{ color: p.text, fontSize: 12 }}>
                   {g.name}
                 </Text>
