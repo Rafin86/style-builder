@@ -15,7 +15,8 @@ const STILLS: Record<Shot, { sharp: number; soft: number }> = {
 };
 
 /** How dark the shade over the still gets, so text on top reads clearly. */
-const SHADE = 0.74;
+// 0.86 keeps grey muted text at about 4.8:1 against the brightest still.
+const SHADE = 0.86;
 
 /**
  * The level's video still, edge to edge behind every screen. When a video has
@@ -29,10 +30,12 @@ export function Backdrop({ shot }: { shot: Shot }) {
   const [now, setNow] = useState<Shot>(shot);
   const [before, setBefore] = useState<Shot | null>(null);
 
-  // A new level: the new still fades in over the old one.
+  // A new level: the new still fades in over the old one. When a video has just
+  // ended on this very frame, switch at once so nothing shows through.
   if (shot !== now) {
-    swap.setValue(0);
-    setBefore(now);
+    const instant = arriving(arrivedAt);
+    swap.setValue(instant ? 1 : 0);
+    setBefore(instant ? null : now);
     setNow(shot);
   }
   useEffect(() => {

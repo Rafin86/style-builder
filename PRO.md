@@ -9,8 +9,9 @@ branches are untouched.
 Same base: React Native with Expo, the catwalk opening and Bizz's four level-up
 celebrations. There is no drawn figure: each video stops on its last frame, which
 stays as the background (softened and darkened so text reads clearly) while the
-screen's options fade in. Level one's screens sit on Foundation's last frame,
-level two's on Range's, onboarding on the opening catwalk's. Added on top:
+screen's options fade in. The background is always the last video he saw: the
+opening catwalk until level one is done, then Foundation, then Range once he
+picks a style. (Matches the regular app's preview branch.) Added on top:
 
 | Feature | Where | Works now | Needs to go live |
 |---|---|---|---|

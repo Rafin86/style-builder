@@ -1,6 +1,6 @@
 {
   "name": "style-builder-pro",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "main": "expo-router/entry",
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.13.5",
@@ -46,7 +46,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/logic/logic.test.ts src/logic/pro.test.ts src/logic/library.test.ts",
+    "test": "tsx --test src/logic/logic.test.ts src/logic/pro.test.ts src/logic/library.test.ts src/logic/backdrops.test.ts",
     "build:apk": "eas build --platform android --profile preview"
   },
   "private": true

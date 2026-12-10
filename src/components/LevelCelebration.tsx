@@ -2,6 +2,7 @@ import { Modal } from 'react-native';
 
 import { FullScreenVideo } from '@/components/FullScreenVideo';
 import { LEVEL_CELEBRATIONS, type Level } from '@/logic/celebrations';
+import { LEVEL_SHOT } from '@/logic/backdrops';
 import { useBackdrop } from '@/state/backdrop';
 
 interface Props {
@@ -18,11 +19,11 @@ interface Props {
  */
 export function LevelCelebration({ level, onDone }: Props) {
   const done = () => {
-    useBackdrop.getState().arrive();
+    if (level !== null) useBackdrop.getState().arrive(LEVEL_SHOT[level]);
     onDone();
   };
   return (
-    <Modal visible={level !== null} animationType="fade" statusBarTranslucent onRequestClose={done}>
+    <Modal visible={level !== null} animationType="none" statusBarTranslucent onRequestClose={done}>
       {level !== null && (
         <FullScreenVideo
           key={level}

@@ -31,7 +31,7 @@ export default function Index() {
         onDone={() => {
           openingPlayed = true;
           // The last frame stays as the background and the next screen fades in over it.
-          useBackdrop.getState().arrive();
+          useBackdrop.getState().arrive('opening');
           setOpening(false);
         }}
       />
