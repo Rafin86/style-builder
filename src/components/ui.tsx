@@ -1,19 +1,40 @@
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Backdrop } from '@/components/Backdrop';
+import { useBackdropStill } from '@/state/backdrop';
 import { font, radius, space, usePalette } from '@/state/theme';
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+/**
+ * Every screen sits on the last frame of the last video he saw, blurred and darkened.
+ * The words and buttons fade in over it, and stay hidden while a video is playing on top.
+ */
+export function Screen({ children, scroll = true, background, hidden = false }: { children: ReactNode; scroll?: boolean; background?: number; hidden?: boolean }) {
   const p = usePalette();
+  const still = useBackdropStill();
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (hidden) {
+      fade.setValue(0);
+      return;
+    }
+    Animated.timing(fade, { toValue: 1, duration: 600, useNativeDriver: true }).start();
+  }, [hidden, fade]);
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: p.base }} edges={['top', 'bottom']}>
-      {scroll ? (
-        <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: space.xxl }}>{children}</ScrollView>
-      ) : (
-        <View style={{ flex: 1, padding: space.lg, gap: space.md }}>{children}</View>
-      )}
-    </SafeAreaView>
+    <View style={{ flex: 1, backgroundColor: p.base }}>
+      <Backdrop source={background ?? still} />
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+        <Animated.View style={{ flex: 1, opacity: fade }} pointerEvents={hidden ? 'none' : 'auto'}>
+          {scroll ? (
+            <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: space.xxl }}>{children}</ScrollView>
+          ) : (
+            <View style={{ flex: 1, padding: space.lg, gap: space.md }}>{children}</View>
+          )}
+        </Animated.View>
+      </SafeAreaView>
+    </View>
   );
 }
 

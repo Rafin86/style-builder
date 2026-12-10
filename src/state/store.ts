@@ -10,6 +10,15 @@ export interface PendingWin {
   itemId: string;
 }
 
+export interface Photos {
+  selfie: string | null;
+  front: string | null;
+  side: string | null;
+  closetVideo: string | null;
+  /** Level one item id -> photo of his own piece. */
+  items: Record<string, string>;
+}
+
 interface StyleState {
   /** The colour palette has been read and washed into the app. */
   revealed: boolean;
@@ -20,6 +29,8 @@ interface StyleState {
   owned: Record<string, string>;
   pendingWin: PendingWin | null;
   alert: StoreAlert | null;
+  /** Photos and video he took, kept on his phone: his picture, the two measurement shots, his closet, and one per piece. */
+  photos: Photos;
   levelTwo: {
     unlocked: boolean;
     /** "Tell us about you" answers: question id -> picked option ids. */
@@ -39,6 +50,8 @@ interface StyleState {
   setOwned: (itemId: string, colour: string, celebrate: boolean) => void;
   unsetOwned: (itemId: string) => void;
   clearWin: () => void;
+  setPhoto: (which: 'selfie' | 'front' | 'side' | 'closetVideo', uri: string | null) => void;
+  setItemPhoto: (itemId: string, uri: string) => void;
   setAlert: (a: StoreAlert | null) => void;
   unlockLevelTwo: () => void;
   setAbout: (questionId: string, optionIds: string[]) => void;
@@ -57,6 +70,7 @@ const initial = {
   owned: {} as Record<string, string>,
   pendingWin: null,
   alert: null,
+  photos: { selfie: null, front: null, side: null, closetVideo: null, items: {} } as Photos,
   levelTwo: { unlocked: false, about: {}, styles: [], likes: [], passes: [], templateId: null },
 };
 
@@ -80,6 +94,8 @@ export const useStyle = create<StyleState>()(
           delete owned[itemId];
           return { owned };
         }),
+      setPhoto: (which, uri) => set((s) => ({ photos: { ...s.photos, [which]: uri } })),
+      setItemPhoto: (itemId, uri) => set((s) => ({ photos: { ...s.photos, items: { ...s.photos.items, [itemId]: uri } } })),
       clearWin: () => set({ pendingWin: null }),
       setAlert: (a) => set({ alert: a }),
       unlockLevelTwo: () => set((s) => ({ levelTwo: { ...s.levelTwo, unlocked: true } })),

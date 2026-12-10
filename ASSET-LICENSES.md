@@ -9,14 +9,14 @@
   modify and distribute, commercial use included. Credit isn't required, but it's encouraged,
   and any redistribution of the file itself carries the same license.
 
-## assets/videos/opening-catwalk.mp4 and assets/images/opening-final-pose.jpg
+## assets/videos/opening-catwalk.mp4 and assets/images/still-opening.jpg
 
-- **What:** the opening video that plays when the app opens, and its last frame on the welcome screen.
+- **What:** the opening video that plays when the app opens, and its last frame, the screen background until level one is done.
 - **By:** Bizz, Daniel's assistant in Meta's Muse, at Daniel's direction (the small copy).
 - **License:** not yet checked. Read Meta's terms for Muse output before the app is published.
 
-## assets/videos/celebrate-*.mp4
+## assets/videos/celebrate-*.mp4 and assets/images/still-{foundation,range,elevate,signature}.jpg
 
-- **What:** the four level-up celebration videos (Foundation, Range, Elevate, Signature).
+- **What:** the four level-up celebration videos (Foundation, Range, Elevate, Signature), and each one's last frame, used as the screen background once that level is done.
 - **By:** Bizz, Daniel's assistant in Meta's Muse, at Daniel's direction. These are the small copies.
 - **License:** not yet checked. Read Meta's terms for Muse output before the app is published.

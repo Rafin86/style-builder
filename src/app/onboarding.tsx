@@ -1,23 +1,21 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar, type AvatarHandle, outfitFrom } from '@/components/Avatar';
+import { PhotoSlot } from '@/components/PhotoSlot';
 import { Body, Button, Card, Chip, Practice, Screen, Title } from '@/components/ui';
-import { EXAMPLE_MEASUREMENTS, EXAMPLE_PALETTE, LEVEL_ONE, MONTHLY_CHOICES, PER_PIECE_CHOICES, TAGLINE } from '@/logic/catalog';
+import { EXAMPLE_MEASUREMENTS, EXAMPLE_PALETTE, MONTHLY_CHOICES, PER_PIECE_CHOICES, TAGLINE } from '@/logic/catalog';
 import { formatMoney, levelGroups } from '@/logic/logic';
 import { useStyle } from '@/state/store';
 import { font, space, usePalette } from '@/state/theme';
 
 type Step = 'welcome' | 'colour' | 'reading' | 'measure' | 'gotit' | 'budget' | 'start';
 
-const BASIC = outfitFrom({}, LEVEL_ONE);
-
 export default function Onboarding() {
   const p = usePalette();
-  const { width } = useWindowDimensions();
   const [step, setStep] = useState<Step>('welcome');
-  const avatar = useRef<AvatarHandle>(null);
+  const photos = useStyle((s) => s.photos);
+  const setPhoto = useStyle((s) => s.setPhoto);
   const budget = useStyle((s) => s.budget);
   const setBudget = useStyle((s) => s.setBudget);
   const setRevealed = useStyle((s) => s.setRevealed);
@@ -44,32 +42,13 @@ export default function Onboarding() {
         180,
         swatchIn.map((v) => Animated.spring(v, { toValue: 1, useNativeDriver: true, friction: 5 })),
       ).start();
-      avatar.current?.walkIn();
     });
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const avatarSize = Math.min(width * 0.42, 170);
 
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        {step === 'welcome' && (
-          <View style={{ alignItems: 'center' }}>
-            {/* Where the opening catwalk video ends: him standing in the spotlight, facing you. */}
-            <Image
-              source={require('../../assets/images/opening-final-pose.jpg')}
-              style={{ width: Math.min(width * 0.62, 240), height: Math.min(width * 0.62, 240) * (854 / 480), borderRadius: 16 }}
-              accessibilityLabel="A man in a suit standing in the spotlight"
-            />
-          </View>
-        )}
-
-        {step === 'gotit' && (
-          <View style={{ alignItems: 'center' }}>
-            <Avatar ref={avatar} palette={p} outfit={BASIC} size={avatarSize} />
-          </View>
-        )}
-
+        {/* The background is the last frame of the opening video: him in the spotlight, facing you. */}
         {step === 'welcome' && (
           <>
             <Text style={{ color: p.text, fontSize: font.lg, fontStyle: 'italic', lineHeight: 28 }}>&ldquo;{TAGLINE}&rdquo;</Text>
@@ -87,11 +66,16 @@ export default function Onboarding() {
               <PaperTip />
               <Body>Stand near a window in daylight. Hold a plain white sheet of paper under your chin, so the app can tell what true white looks like in your light.</Body>
             </Card>
+            <PhotoSlot title="Your picture" hint="Face the window, paper under your chin." uri={photos.selfie} front onPhoto={(uri) => setPhoto('selfie', uri)} />
             <Card>
               <Practice />
-              <Body muted>The camera reading isn&apos;t live yet. You&apos;ll use an example photo and get an example palette.</Body>
+              <Body muted>
+                {photos.selfie
+                  ? 'Your picture is saved on your phone. Reading your colours from it isn’t built yet, so the palette you see next is an example.'
+                  : 'Reading your colours from a photo isn’t built yet. You can skip the picture for now and see an example palette.'}
+              </Body>
             </Card>
-            <Button label="Use the example photo" onPress={() => setStep('reading')} />
+            <Button label={photos.selfie ? 'Use this picture' : 'Skip for now'} kind={photos.selfie ? 'primary' : 'secondary'} onPress={() => setStep('reading')} />
           </>
         )}
 
@@ -105,7 +89,9 @@ export default function Onboarding() {
         {step === 'measure' && (
           <>
             <Title>Now let&apos;s take a couple for your measurements.</Title>
-            <Body muted>One from the front, one from the side, standing straight with arms slightly out.</Body>
+            <Body muted>One from the front, one from the side, standing straight with arms slightly out. It&apos;s easiest if someone else holds the phone.</Body>
+            <PhotoSlot title="Front" uri={photos.front} onPhoto={(uri) => setPhoto('front', uri)} />
+            <PhotoSlot title="Side" uri={photos.side} onPhoto={(uri) => setPhoto('side', uri)} />
             <Card>
               <Practice />
               {EXAMPLE_MEASUREMENTS.map((m) => (
@@ -114,9 +100,12 @@ export default function Onboarding() {
                   <Body>{m.value}</Body>
                 </View>
               ))}
-              <Body muted>Example numbers. The measuring tool from Bespoke Measure will fill these in later.</Body>
+              <Body muted>Example numbers. Your photos are saved; the measuring tool from Bespoke Measure will read them later.</Body>
             </Card>
-            <Button label="Use the example measurements" onPress={() => {
+            <Button
+              label={photos.front && photos.side ? 'Continue' : 'Skip the photos for now'}
+              kind={photos.front && photos.side ? 'primary' : 'secondary'}
+              onPress={() => {
                 setWashing(true);
                 setStep('gotit');
               }}

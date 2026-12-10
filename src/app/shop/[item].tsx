@@ -1,11 +1,11 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar, outfitFrom } from '@/components/Avatar';
+import { PieceIcon } from '@/components/PieceIcon';
 import { Body, Button, Card, Practice, Screen, Title } from '@/components/ui';
-import { LEVEL_ONE, SOURCES } from '@/logic/catalog';
+import { SOURCES } from '@/logic/catalog';
 import { formatMoney, itemById, productsFor } from '@/logic/logic';
 import type { Product } from '@/logic/types';
 import { useStyle } from '@/state/store';
@@ -61,10 +61,8 @@ function ProductCard({ product, selected, highlighted, onPress }: { product: Pro
 
 export default function Shop() {
   const p = usePalette();
-  const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ item: string; product?: string }>();
   const item = itemById(params.item ?? '');
-  const owned = useStyle((s) => s.owned);
   const budget = useStyle((s) => s.budget);
   const setOwned = useStyle((s) => s.setOwned);
   const [picked, setPicked] = useState<string | null>(params.product ?? null);
@@ -82,7 +80,6 @@ export default function Shop() {
   // The alert's product goes first so it is the one he is wearing when the screen opens.
   const ordered = params.product ? [...shown].sort((a, b) => (a.id === params.product ? -1 : b.id === params.product ? 1 : 0)) : shown;
   const choice = ordered.find((x) => x.id === picked) ?? null;
-  const outfit = outfitFrom(owned, LEVEL_ONE, choice ? { slot: item.slot, colour: choice.colour } : null);
   const authors = [...new Set(item.sources.map((s) => SOURCES[s].author))].join(' and ');
 
   return (
@@ -93,8 +90,8 @@ export default function Shop() {
       <Text style={{ color: p.textMuted, fontSize: 12 }}>On the staples list from {authors}</Text>
 
       <View style={{ alignItems: 'center' }}>
-        <Avatar palette={p} outfit={outfit} size={Math.min(width * 0.36, 150)} pulseSlot={choice ? null : item.slot} />
-        <Text style={{ color: p.textMuted, fontSize: font.sm }}>{choice ? `Trying on: ${choice.name}` : 'Tap a card to try it on'}</Text>
+        <PieceIcon key={choice?.id ?? 'none'} slot={item.slot} colour={choice ? choice.colour : p.surfaceRaised} outline={p.textMuted} size={96} />
+        <Text style={{ color: p.textMuted, fontSize: font.sm }}>{choice ? `Picked: ${choice.name}` : 'Tap a card to see it in its colour'}</Text>
       </View>
 
       {ordered.length > 0 ? (
