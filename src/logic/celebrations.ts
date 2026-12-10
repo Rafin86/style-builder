@@ -19,7 +19,7 @@ export const LEVEL_CELEBRATIONS: Record<Level, { name: string; outfit: string; v
   },
   3: {
     name: 'Elevate',
-    outfit: 'Navy suit with a tie, pocket square, watch, loafers (Bizz is redoing this video with the tie back in)',
+    outfit: 'Navy suit with a tie, pocket square, watch, loafers. The tie only comes off at Signature',
     video: require('../../assets/videos/celebrate-elevate.mp4'),
   },
   4: {

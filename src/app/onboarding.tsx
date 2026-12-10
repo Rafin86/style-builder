@@ -1,9 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Avatar, type AvatarHandle, outfitFrom } from '@/components/Avatar';
-import { WavingGreeter } from '@/components/WavingGreeter';
 import { Body, Button, Card, Chip, Practice, Screen, Title } from '@/components/ui';
 import { EXAMPLE_MEASUREMENTS, EXAMPLE_PALETTE, LEVEL_ONE, MONTHLY_CHOICES, PER_PIECE_CHOICES, TAGLINE } from '@/logic/catalog';
 import { formatMoney, levelGroups } from '@/logic/logic';
@@ -56,7 +55,12 @@ export default function Onboarding() {
       <Screen>
         {step === 'welcome' && (
           <View style={{ alignItems: 'center' }}>
-            <WavingGreeter size={Math.min(width * 0.62, 240)} />
+            {/* Where the opening catwalk video ends: him standing in the spotlight, facing you. */}
+            <Image
+              source={require('../../assets/images/opening-final-pose.jpg')}
+              style={{ width: Math.min(width * 0.62, 240), height: Math.min(width * 0.62, 240) * (854 / 480), borderRadius: 16 }}
+              accessibilityLabel="A man in a suit standing in the spotlight"
+            />
           </View>
         )}
 
