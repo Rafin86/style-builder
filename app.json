@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Style Builder",
+    "name": "Style Builder Pro",
     "slug": "style-builder",
-    "version": "0.1.2",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "stylebuilder",
+    "scheme": "stylebuilderpro",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#17120E",
     "android": {
-      "package": "com.rafin86.stylebuilder",
+      "package": "com.rafin86.stylebuilder.pro",
       "adaptiveIcon": {
         "backgroundColor": "#17120E",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -20,7 +20,7 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.rafin86.stylebuilder"
+      "bundleIdentifier": "com.rafin86.stylebuilder.pro"
     },
     "web": {
       "output": "single",
@@ -34,6 +34,14 @@
           "backgroundColor": "#17120E",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 140
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Style Builder Pro reads the photo you pick to find your colours, rate an outfit or read a clothing tag.",
+          "cameraPermission": "Style Builder Pro uses the camera for your colour selfie, outfit photos and clothing tags.",
+          "microphonePermission": false
         }
       ]
     ],

@@ -6,6 +6,8 @@ import { useStyle } from './store';
 /** The app's colours: greys until the palette is revealed, then the person's palette. */
 export function usePalette(): Palette {
   const revealed = useStyle((s) => s.revealed);
+  const read = useStyle((s) => s.palette);
+  if (read) return read;
   return revealed ? EXAMPLE_PALETTE : MONO;
 }
 

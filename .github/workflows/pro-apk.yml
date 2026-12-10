@@ -1,14 +1,18 @@
-# Builds the installable Android APK on EAS and attaches it to a GitHub release.
-# Runs on every push to the `apk` branch, or by hand from the Actions tab.
+# Builds the installable Android APK of Style Builder Pro (the upgraded alternative)
+# on EAS and attaches it to its own GitHub release. Tags start with "pro-v" so they
+# never mix with the regular Style Builder releases. Same EXPO_TOKEN secret.
+# Online features (optional, see PRO.md): add EXPO_PUBLIC_SUPABASE_URL and
+# EXPO_PUBLIC_SUPABASE_ANON_KEY as EAS environment variables on expo.dev.
+# Runs on every push to the `style-builder-pro` branch, or by hand from the Actions tab.
 #
 # One-time setup (repo owner):
 #   1. Create an Expo access token at expo.dev > Account settings > Access tokens.
 #   2. Add it to this repo as an Actions secret named EXPO_TOKEN.
-name: Build APK
+name: Build Style Builder Pro APK
 
 on:
   push:
-    branches: [apk]
+    branches: [style-builder-pro]
     # Changes to this workflow alone don't start a new (billable) build.
     paths-ignore: ['.github/**']
   workflow_dispatch:
@@ -22,7 +26,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: apk-build
+  group: pro-apk-build
   cancel-in-progress: false
 
 jobs:
@@ -80,14 +84,14 @@ jobs:
           URL=$(jq -r '.[0].artifacts.buildUrl' build.json)
           VERSION=$(jq -r '.expo.version' app.json)
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          curl -fsSL "$URL" -o "style-builder-$VERSION.apk"
+          curl -fsSL "$URL" -o "style-builder-pro-$VERSION.apk"
 
       - name: Publish a GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "style-builder-$VERSION.apk" \
+          TAG="pro-v${VERSION}-build${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "style-builder-pro-$VERSION.apk" \
             --target "$GITHUB_SHA" \
-            --title "Style Builder $VERSION (build $GITHUB_RUN_NUMBER)" \
-            --notes "Android APK built by EAS from commit $GITHUB_SHA. Practice test version. Install on the phone and allow installs from unknown sources when Android asks."
+            --title "Style Builder Pro $VERSION (build $GITHUB_RUN_NUMBER)" \
+            --notes "Android APK built by EAS from commit $GITHUB_SHA. Style Builder Pro, the upgraded alternative version. Installs beside the regular Style Builder. Install on the phone and allow installs from unknown sources when Android asks."

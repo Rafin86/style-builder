@@ -225,6 +225,14 @@ export default function Home() {
           </>
         )}
 
+        <Card>
+          <Text style={[styles.groupLabel, { color: p.accent, marginTop: 0 }]}>PRO</Text>
+          <Body muted>Try colours on him, use the AI photo tools, and keep your progress across phones.</Body>
+          <Button label="Colour studio" onPress={() => router.push('/studio')} />
+          <Button label="Style lab: AI photo tools" kind="secondary" onPress={() => router.push('/lab')} />
+          <Button label="Your account" kind="secondary" onPress={() => router.push('/account')} />
+        </Card>
+
         <Button label="Add what you already have" kind="secondary" onPress={() => router.push('/closet')} />
         <Button
           label="Start the practice over"
@@ -244,7 +252,7 @@ export default function Home() {
               setBanner(null);
               openShop(banner.itemId, banner.product.id);
             }}>
-            <Text style={{ color: p.textMuted, fontSize: 12 }}>STYLE BUILDER · PRACTICE · now</Text>
+            <Text style={{ color: p.textMuted, fontSize: 12 }}>STYLE BUILDER PRO · PRACTICE · now</Text>
             <Text style={{ color: p.text, fontSize: font.md, fontWeight: '700' }}>{itemById(banner.itemId)?.name} nearby</Text>
             <Text style={{ color: p.text }}>
               In stock at {banner.product.store}, {banner.distanceMi} mi away, {formatMoney(banner.product.price)}. Fits your budget.

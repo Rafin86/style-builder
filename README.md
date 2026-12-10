@@ -1,3 +1,5 @@
+> **This is the `style-builder-pro` branch: Style Builder Pro, the upgraded alternative.** What's new and how to connect its online services: [PRO.md](PRO.md).
+
 # Style Builder
 
 > "Your clothes are making an introduction before you even say a word."

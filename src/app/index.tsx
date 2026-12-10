@@ -26,7 +26,7 @@ export default function Index() {
     return (
       <FullScreenVideo
         source={OPENING}
-        label="Style Builder. A man in a suit walks onto the catwalk."
+        label="Style Builder Pro. A man in a suit walks onto the catwalk."
         onDone={() => {
           openingPlayed = true;
           setOpening(false);

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { DEFAULT_BUDGET } from '@/logic/catalog';
-import type { Budget, StoreAlert } from '@/logic/types';
+import type { Budget, Palette, Slot, StoreAlert } from '@/logic/types';
 
 /** A move queued for the avatar on the next home screen visit (a small win). */
 export interface PendingWin {
@@ -32,7 +32,16 @@ interface StyleState {
     templateId: string | null;
   };
 
+  /** Pro: palette read from a photo (AI or sample). Null means the built-in example. */
+  palette: Palette | null;
+  /** Pro: colours picked in the colour studio, per slot. */
+  outfitColours: Partial<Record<Slot, string>>;
+
   setRevealed: (v: boolean) => void;
+  setPalette: (p: Palette | null) => void;
+  setOutfitColour: (slot: Slot, hex: string | null) => void;
+  /** Replaces saved progress with a copy from the cloud. */
+  restore: (data: Record<string, unknown>) => void;
   finishOnboarding: () => void;
   finishCloset: () => void;
   setBudget: (b: Budget) => void;
@@ -58,6 +67,8 @@ const initial = {
   pendingWin: null,
   alert: null,
   levelTwo: { unlocked: false, about: {}, styles: [], likes: [], passes: [], templateId: null },
+  palette: null as Palette | null,
+  outfitColours: {} as Partial<Record<Slot, string>>,
 };
 
 export const useStyle = create<StyleState>()(
@@ -65,6 +76,20 @@ export const useStyle = create<StyleState>()(
     (set) => ({
       ...initial,
       setRevealed: (v) => set({ revealed: v }),
+      setPalette: (palette) => set((s) => ({ palette, revealed: palette ? true : s.revealed })),
+      setOutfitColour: (slot, hex) =>
+        set((s) => {
+          const outfitColours = { ...s.outfitColours };
+          if (hex) outfitColours[slot] = hex;
+          else delete outfitColours[slot];
+          return { outfitColours };
+        }),
+      restore: (data) =>
+        set(() => {
+          const keep: Record<string, unknown> = {};
+          for (const k of Object.keys(initial)) if (k in data) keep[k] = data[k];
+          return keep as Partial<typeof initial>;
+        }),
       finishOnboarding: () => set({ onboarded: true }),
       finishCloset: () => set({ closetDone: true }),
       setBudget: (b) => set({ budget: b }),
@@ -96,6 +121,6 @@ export const useStyle = create<StyleState>()(
       chooseTemplate: (id) => set((s) => ({ levelTwo: { ...s.levelTwo, templateId: id } })),
       resetPractice: () => set({ ...initial }),
     }),
-    { name: 'style-builder-practice-v3', storage: createJSONStorage(() => AsyncStorage) },
+    { name: 'style-builder-pro-v1', storage: createJSONStorage(() => AsyncStorage) },
   ),
 );
