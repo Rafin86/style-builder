@@ -16,11 +16,12 @@ interface Props {
  */
 export function LevelCelebration({ level, onDone }: Props) {
   return (
-    <Modal visible={level !== null} animationType="fade" statusBarTranslucent onRequestClose={onDone}>
+    <Modal visible={level !== null} animationType="none" statusBarTranslucent onRequestClose={onDone}>
       {level !== null && (
         <FullScreenVideo
           key={level}
           source={LEVEL_CELEBRATIONS[level].video}
+          still={LEVEL_CELEBRATIONS[level].still}
           label={`Level ${level}, ${LEVEL_CELEBRATIONS[level].name}, complete`}
           onDone={onDone}
         />

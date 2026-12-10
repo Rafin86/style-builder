@@ -1,23 +1,21 @@
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Avatar, type AvatarHandle, outfitFrom } from '@/components/Avatar';
 import { Body, Button, Card, Practice, Screen, Title } from '@/components/ui';
-import { LEVEL_ONE, LEVEL_ONE_RULES, MOVE_CAPTION, SOURCES, TEMPLATES } from '@/logic/catalog';
+import { LEVEL_ONE_RULES, MOVE_CAPTION, SOURCES, TEMPLATES } from '@/logic/catalog';
 import { affirmationFor, formatMoney, itemById, levelGroups, levelProgress, outfitStatus, pickStoreAlert } from '@/logic/logic';
-import type { Slot, SourceId, StoreAlert } from '@/logic/types';
+import type { SourceId, StoreAlert } from '@/logic/types';
 import { useStyle } from '@/state/store';
 import { font, radius, space, usePalette } from '@/state/theme';
 
 export default function Home() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const avatar = useRef<AvatarHandle>(null);
   const owned = useStyle((s) => s.owned);
+  const photos = useStyle((s) => s.photos);
   const budget = useStyle((s) => s.budget);
   const pendingWin = useStyle((s) => s.pendingWin);
   const clearWin = useStyle((s) => s.clearWin);
@@ -27,25 +25,18 @@ export default function Home() {
   const resetPractice = useStyle((s) => s.resetPractice);
 
   const [caption, setCaption] = useState<string | null>(null);
-  const [highlight, setHighlight] = useState<Slot | null>(null);
   const [banner, setBanner] = useState<StoreAlert | null>(null);
   const bannerY = useRef(new Animated.Value(-160)).current;
 
   const progress = levelProgress(owned);
   const template = TEMPLATES.find((t) => t.id === levelTwo.templateId);
-  const outfit = template
-    ? (Object.fromEntries(Object.entries(template.outfit).map(([slot, colour]) => [slot, { state: 'owned', colour }])) as ReturnType<typeof outfitFrom>)
-    : outfitFrom(owned, LEVEL_ONE);
 
-  const celebrate = useCallback(async (itemId: string) => {
+  const celebrate = useCallback((itemId: string) => {
     const item = itemById(itemId);
     if (!item) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setHighlight(item.slot);
     setCaption(`${item.name}: ${MOVE_CAPTION[item.move]}`);
-    await avatar.current?.doMove(item.move);
-    setHighlight(null);
-    setTimeout(() => setCaption(null), 1200);
+    setTimeout(() => setCaption(null), 2600);
   }, []);
 
   // A piece just went solid: he shows it off.
@@ -73,19 +64,6 @@ export default function Home() {
 
   const openShop = (itemId: string, productId?: string) =>
     router.push({ pathname: '/shop/[item]', params: productId ? { item: itemId, product: productId } : { item: itemId } });
-
-  const onSlotPress = (slot: Slot) => {
-    if (template) return;
-    // A solid piece shows off the last one he owns there; a see-through one opens the first missing piece.
-    const inSlot = LEVEL_ONE.filter((i) => i.slot === slot);
-    const ownedHere = inSlot.filter((i) => owned[i.id]);
-    if (ownedHere.length > 0) {
-      celebrate(ownedHere[ownedHere.length - 1].id);
-      return;
-    }
-    const target = (alert && inSlot.find((i) => i.id === alert.itemId)) || inSlot[0];
-    if (target) openShop(target.id, alert?.itemId === target.id ? alert.product.id : undefined);
-  };
 
   const practiceAlert = () => {
     const a = pickStoreAlert(owned, budget);
@@ -115,18 +93,11 @@ export default function Home() {
           )}
         </View>
 
-        <View style={{ alignItems: 'center' }}>
-          <Avatar
-            ref={avatar}
-            palette={p}
-            outfit={outfit}
-            size={Math.min(width * 0.5, 200)}
-            idle
-            pulseSlot={highlight ?? alertItem?.slot ?? null}
-            onSlotPress={onSlotPress}
-          />
-          <Text style={{ color: p.textMuted, minHeight: 20, fontSize: font.sm }}>{caption ?? (template ? '' : 'Tap a see-through piece to shop for it')}</Text>
-        </View>
+        {caption && (
+          <Card style={{ borderColor: p.accent }}>
+            <Body>{caption}</Body>
+          </Card>
+        )}
 
         {alert && alertItem && (
           <Card style={{ borderColor: p.accent }}>
@@ -185,7 +156,11 @@ export default function Home() {
                   return (
                     <Pressable key={i.id} onPress={() => (have ? celebrate(i.id) : openShop(i.id))}>
                       <View style={[styles.item, { backgroundColor: p.surface, borderColor: alert?.itemId === i.id ? p.accent : p.surfaceRaised }]}>
-                        <View style={[styles.swatch, have ? { backgroundColor: owned[i.id] } : { borderColor: p.textMuted, borderStyle: 'dashed', borderWidth: 1.5 }]} />
+                        {photos.items[i.id] ? (
+                          <Image source={{ uri: photos.items[i.id] }} style={styles.thumb} accessibilityLabel={`Your photo of the ${i.name}`} />
+                        ) : (
+                          <View style={[styles.swatch, have ? { backgroundColor: owned[i.id] } : { borderColor: p.textMuted, borderStyle: 'dashed', borderWidth: 1.5 }]} />
+                        )}
                         <View style={{ flex: 1 }}>
                           <Body>{i.name}</Body>
                           <Body muted>{have ? 'You have this' : 'Missing: tap to shop'}</Body>
@@ -268,6 +243,7 @@ const styles = StyleSheet.create({
   fill: { height: 8, borderRadius: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, borderWidth: 1.5 },
   swatch: { width: 28, height: 28, borderRadius: 14 },
+  thumb: { width: 44, height: 44, borderRadius: radius.sm },
   groupLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 1, marginTop: space.sm },
   outfitRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 4 },
   banner: { position: 'absolute', left: 12, right: 12, borderRadius: radius.md, borderWidth: 1.5, padding: space.md, gap: 2 },

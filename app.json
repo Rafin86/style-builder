@@ -35,6 +35,14 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 140
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Style Builder uses the camera for your picture, your measurement photos and photos of your clothes.",
+          "microphonePermission": "Style Builder records sound when you film your closet.",
+          "photosPermission": "Style Builder lets you choose photos of yourself and your clothes that you already have."
+        }
       ]
     ],
     "experiments": {
