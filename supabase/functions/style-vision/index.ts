@@ -68,6 +68,28 @@ const TASKS = {
       },
     },
   },
+  piece: {
+    prompt:
+      'This is a photo of one piece of clothing a man owns. Say what it is in plain words and its main colour, with a hex code. ' +
+      'Context lists level one staples as "id: name". If the piece is one of them, give that id as itemId, otherwise null. ' +
+      'bucket is "keep" if it is a staple in wearable shape, "later" if it is a good piece that is not a staple, ' +
+      '"not-right" if it is worn out or hard to style. reason is one short, kind sentence about the piece, never the person. ' +
+      'showsPerson is true if any part of a person is visible (face, body, hands).',
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['name', 'colourName', 'colourHex', 'itemId', 'bucket', 'reason', 'showsPerson'],
+      properties: {
+        name: { type: 'string' },
+        colourName: { type: ['string', 'null'] },
+        colourHex: { type: ['string', 'null'] },
+        itemId: { type: ['string', 'null'] },
+        bucket: { type: 'string', enum: ['keep', 'not-right', 'later'] },
+        reason: { type: 'string' },
+        showsPerson: { type: 'boolean' },
+      },
+    },
+  },
 } as const;
 
 type Task = keyof typeof TASKS;
@@ -87,7 +109,8 @@ Deno.serve(async (req) => {
   if (!(task in TASKS) || typeof body.image !== 'string' || body.image.length > 7_000_000) return json({ error: 'Bad request' }, 400);
   const mediaType = body.mediaType === 'image/png' ? 'image/png' : 'image/jpeg';
   const spec = TASKS[task];
-  const context = typeof body.context === 'string' ? body.context.slice(0, 200) : '';
+  // The piece task sends the staples list, so it gets more room.
+  const context = typeof body.context === 'string' ? body.context.slice(0, task === 'piece' ? 2000 : 200) : '';
 
   try {
     const response = await client.beta.messages.create({

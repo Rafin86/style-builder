@@ -40,11 +40,26 @@ export interface TagReading {
   colourHex: string | null;
 }
 
+/** One piece of clothing from a photo, matched to a level one staple where it fits. */
+export interface PieceReading {
+  name: string;
+  colourName: string | null;
+  colourHex: string | null;
+  /** The staple's id from the list sent with the photo, or null. */
+  itemId: string | null;
+  bucket: 'keep' | 'not-right' | 'later';
+  reason: string;
+  /** True if any part of a person shows: face, body or hands. */
+  showsPerson: boolean;
+}
+
 export interface VisionService {
   mode: 'sample' | 'ai';
   readPalette(photo: Photo): Promise<PaletteReading>;
   rateOutfit(photo: Photo, context: string): Promise<OutfitRating>;
   readTag(photo: Photo): Promise<TagReading>;
+  /** staples: "id: name" for each level one piece, so the answer can name the one it matches. */
+  readPiece(photo: Photo, staples: string): Promise<PieceReading>;
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -91,9 +106,21 @@ export const sampleVision: VisionService = {
       colourHex: '#A9C4E2',
     };
   },
+  readPiece: async () => {
+    await wait(900);
+    return {
+      name: 'Navy crewneck sweater',
+      colourName: 'Navy',
+      colourHex: '#22304A',
+      itemId: 'crew-sweater',
+      bucket: 'keep',
+      reason: 'Plain knit in a good neutral for you',
+      showsPerson: false,
+    };
+  },
 };
 
-async function callVision<T>(task: 'palette' | 'rate' | 'tag', photo: Photo, context?: string): Promise<T> {
+async function callVision<T>(task: 'palette' | 'rate' | 'tag' | 'piece', photo: Photo, context?: string): Promise<T> {
   const { data, error } = await supabase()!.functions.invoke('style-vision', {
     body: { task, image: photo.base64, mediaType: photo.mediaType, context: context ?? '' },
   });
@@ -108,6 +135,7 @@ export const aiVision: VisionService = {
   readPalette: (photo) => callVision<PaletteReading>('palette', photo),
   rateOutfit: (photo, context) => callVision<OutfitRating>('rate', photo, context),
   readTag: (photo) => callVision<TagReading>('tag', photo),
+  readPiece: (photo, staples) => callVision<PieceReading>('piece', photo, staples),
 };
 
 export const vision: VisionService = isOnline ? aiVision : sampleVision;

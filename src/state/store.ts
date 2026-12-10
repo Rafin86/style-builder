@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { DEFAULT_BUDGET } from '@/logic/catalog';
+import { type Garment, shareStatus } from '@/logic/library';
 import type { Budget, Palette, Slot, StoreAlert } from '@/logic/types';
 
 /** A move queued for the avatar on the next home screen visit (a small win). */
@@ -36,10 +37,16 @@ interface StyleState {
   palette: Palette | null;
   /** Pro: colours picked in the colour studio, per slot. */
   outfitColours: Partial<Record<Slot, string>>;
+  /** Pro: his own garment photos, newest first. */
+  garments: Garment[];
 
   setRevealed: (v: boolean) => void;
   setPalette: (p: Palette | null) => void;
   setOutfitColour: (slot: Slot, hex: string | null) => void;
+  addGarment: (g: Garment) => void;
+  removeGarment: (id: string) => void;
+  /** Offer a photo to the shared library (it waits for review) or keep it private. */
+  shareGarment: (id: string, share: boolean) => void;
   /** Replaces saved progress with a copy from the cloud. */
   restore: (data: Record<string, unknown>) => void;
   finishOnboarding: () => void;
@@ -69,6 +76,7 @@ const initial = {
   levelTwo: { unlocked: false, about: {}, styles: [], likes: [], passes: [], templateId: null },
   palette: null as Palette | null,
   outfitColours: {} as Partial<Record<Slot, string>>,
+  garments: [] as Garment[],
 };
 
 export const useStyle = create<StyleState>()(
@@ -84,6 +92,10 @@ export const useStyle = create<StyleState>()(
           else delete outfitColours[slot];
           return { outfitColours };
         }),
+      addGarment: (g) => set((s) => ({ garments: [g, ...s.garments.filter((x) => x.id !== g.id)] })),
+      removeGarment: (id) => set((s) => ({ garments: s.garments.filter((g) => g.id !== id) })),
+      shareGarment: (id, share) =>
+        set((s) => ({ garments: s.garments.map((g) => (g.id === id ? { ...g, status: shareStatus(g.status, share, g.garmentOnly) } : g)) })),
       restore: (data) =>
         set(() => {
           const keep: Record<string, unknown> = {};
@@ -119,7 +131,8 @@ export const useStyle = create<StyleState>()(
         }),
       resetSwipes: () => set((s) => ({ levelTwo: { ...s.levelTwo, likes: [], passes: [] } })),
       chooseTemplate: (id) => set((s) => ({ levelTwo: { ...s.levelTwo, templateId: id } })),
-      resetPractice: () => set({ ...initial }),
+      // Starting the practice over keeps his garment photos: they are real.
+      resetPractice: () => set((s) => ({ ...initial, garments: s.garments })),
     }),
     { name: 'style-builder-pro-v1', storage: createJSONStorage(() => AsyncStorage) },
   ),

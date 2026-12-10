@@ -3,11 +3,10 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Text, View, useWindowDimensions } from 'react-native';
 
-import { Avatar, type AvatarHandle, type Outfit, type PieceState, outfitFrom } from '@/components/Avatar';
 import { LevelCelebration } from '@/components/LevelCelebration';
 import { Body, Button, Card, Chip, Practice, Screen, Title } from '@/components/ui';
 import type { Level } from '@/logic/celebrations';
-import { ABOUT_QUESTIONS, LEVEL_AFFIRMATIONS, LEVEL_ONE, MAX_STYLE_PICKS, SOURCES, STYLES } from '@/logic/catalog';
+import { ABOUT_QUESTIONS, LEVEL_AFFIRMATIONS, MAX_STYLE_PICKS, SOURCES, STYLES } from '@/logic/catalog';
 import { suggestedStyles, swipeFeed, templateChoices } from '@/logic/logic';
 import type { Slot, StyleTemplate, SwipeOutfit } from '@/logic/types';
 import { useStyle } from '@/state/store';
@@ -17,13 +16,17 @@ type Step = 'shoot' | 'about' | 'swipe' | 'cards' | 'reveal';
 
 const SLOTS: Slot[] = ['tee', 'bottom', 'jacket', 'shoes', 'belt', 'watch'];
 
-function wearing(colours: Partial<Record<Slot, string>>): Outfit {
-  return Object.fromEntries(
-    SLOTS.map((slot): [Slot, PieceState] => [slot, colours[slot] ? { state: 'owned', colour: colours[slot] } : { state: 'none' }]),
-  ) as Outfit;
+/** An outfit's colours, one dot per piece, in head-to-toe order. */
+function Swatches({ colours, size = 22 }: { colours: Partial<Record<Slot, string>>; size?: number }) {
+  const p = usePalette();
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
+      {SLOTS.filter((s) => colours[s]).map((s) => (
+        <View key={s} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colours[s], borderWidth: 1, borderColor: p.surfaceRaised }} />
+      ))}
+    </View>
+  );
 }
-
-const templateOutfit = (t: StyleTemplate) => wearing(t.outfit);
 
 /** The swipe game asks one thing of every outfit, in Daniel's words. */
 const SWIPE_PROMPT = 'Would you wear this?';
@@ -31,8 +34,6 @@ const SWIPE_PROMPT = 'Would you wear this?';
 export default function LevelUp() {
   const p = usePalette();
   const { width } = useWindowDimensions();
-  const avatar = useRef<AvatarHandle>(null);
-  const owned = useStyle((s) => s.owned);
   const levelTwo = useStyle((s) => s.levelTwo);
   const unlockLevelTwo = useStyle((s) => s.unlockLevelTwo);
   const setAbout = useStyle((s) => s.setAbout);
@@ -44,18 +45,15 @@ export default function LevelUp() {
   const [step, setStep] = useState<Step>(levelTwo.unlocked ? 'about' : 'shoot');
   const [page, setPage] = useState(0);
   const [swipeIndex, setSwipeIndex] = useState(0);
-  const [outfit, setOutfit] = useState<Outfit>(outfitFrom(owned, LEVEL_ONE));
   const [chosen, setChosen] = useState<StyleTemplate | null>(null);
   // The level-up video plays first; level one's when he arrives here, level two's when he picks his first style.
   const [celebrating, setCelebrating] = useState<Level | null>(levelTwo.unlocked ? null : 1);
   const dressAfterVideo = useRef<StyleTemplate | null>(null);
 
-  // Level one is done: a quick photo shoot to mark it.
+  // Level one is done: a buzz as its screen settles in over the video's last frame.
   useEffect(() => {
     if (step !== 'shoot' || celebrating) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    const id = setTimeout(() => avatar.current?.photoShoot(), 400);
-    return () => clearTimeout(id);
   }, [step, celebrating]);
 
   const feed = useMemo(() => swipeFeed(levelTwo.about, levelTwo.styles), [levelTwo.about, levelTwo.styles]);
@@ -89,11 +87,8 @@ export default function LevelUp() {
   };
 
   const dress = async (t: StyleTemplate) => {
-    await avatar.current?.walkOff();
-    setOutfit(templateOutfit(t));
     chooseTemplate(t.id);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    await avatar.current?.walkIn();
   };
 
   const celebrationDone = () => {
@@ -108,11 +103,6 @@ export default function LevelUp() {
   return (
     <Screen>
       <LevelCelebration level={celebrating} onDone={celebrationDone} />
-      {step !== 'swipe' && (
-        <View style={{ alignItems: 'center' }}>
-          <Avatar ref={avatar} palette={p} outfit={outfit} size={Math.min(width * (step === 'cards' || step === 'about' ? 0.26 : 0.42), 170)} />
-        </View>
-      )}
 
       {step === 'shoot' && (
         <>
@@ -230,7 +220,7 @@ export default function LevelUp() {
           <Title>Three styles that fit you</Title>
           <Body muted>
             From your answers and the {liked} outfit{liked === 1 ? '' : 's'} you said you&apos;d wear. Each one is drawn from someone whose style you
-            follow. Pick one to dress him in it.
+            follow. Pick the one that feels most like you.
           </Body>
           {cards.map((t) => (
             <Card key={t.id} onPress={() => pick(t)}>
@@ -238,10 +228,8 @@ export default function LevelUp() {
               <Text style={{ color: p.textMuted, fontSize: 12 }}>From {SOURCES[t.source].author}</Text>
               <Body>{t.summary}</Body>
               <Body muted>• {t.principles[0]}</Body>
-              <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
-                {Object.values(t.outfit).map((c, i) => (
-                  <View key={i} style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: c, borderWidth: 1, borderColor: p.surfaceRaised }} />
-                ))}
+              <View style={{ alignItems: 'flex-start', marginTop: 4 }}>
+                <Swatches colours={t.outfit} size={18} />
               </View>
             </Card>
           ))}
@@ -262,6 +250,7 @@ export default function LevelUp() {
           <Text style={{ color: p.accent, fontSize: font.xl, fontWeight: '800' }}>{LEVEL_AFFIRMATIONS[2].title}</Text>
           <Body>{LEVEL_AFFIRMATIONS[2].line}</Body>
           <Title>{chosen.name}</Title>
+          <Swatches colours={chosen.outfit} />
           <Body>{chosen.summary}</Body>
           {chosen.principles.map((r) => (
             <Body key={r} muted>
@@ -270,7 +259,7 @@ export default function LevelUp() {
           ))}
           <Card>
             <Practice text="Coming later" />
-            <Body muted>Building the level two outfits from what you own comes in a later version. For now he wears an example of the look.</Body>
+            <Body muted>Building the level two outfits from what you own comes in a later version. The colours above are an example of the look.</Body>
           </Card>
           <Button label="Done" onPress={() => router.replace('/home')} />
         </>
@@ -320,7 +309,7 @@ function SwipeCard({ outfit, width, onDone }: { outfit: SwipeOutfit; width: numb
             <Animated.Text style={{ opacity: yes, color: p.accent, fontWeight: '800' }}>YES</Animated.Text>
           </View>
           <Text style={{ color: p.accent, fontSize: font.xl, fontWeight: '800' }}>{SWIPE_PROMPT}</Text>
-          <Avatar palette={p} outfit={wearing(outfit.outfit)} size={Math.min(width * 0.34, 140)} />
+          <Swatches colours={outfit.outfit} size={30} />
           <Text style={{ color: p.text, fontSize: font.lg, fontWeight: '700' }}>{outfit.name}</Text>
           <Body center muted>
             {outfit.pieces.join(' · ')}

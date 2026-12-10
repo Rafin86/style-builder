@@ -7,12 +7,18 @@ its own releases (tags start with `pro-v`). The `preview`, `apk` and `main`
 branches are untouched.
 
 Same base: React Native with Expo, the catwalk opening and Bizz's four level-up
-celebrations. Added on top:
+celebrations. There is no drawn figure: each video stops on its last frame, which
+stays as the background (softened and darkened so text reads clearly) while the
+screen's options fade in. Level one's screens sit on Foundation's last frame,
+level two's on Range's, onboarding on the opening catwalk's. Added on top:
 
 | Feature | Where | Works now | Needs to go live |
 |---|---|---|---|
-| Colour studio: pick a colour for each piece and see it on him straight away | Home > Pro > Colour studio | Yes | Nothing |
-| Your colours from a selfie | Home > Pro > Style lab | Sample answer | AI service (below) |
+| Colour studio: pick a colour for each piece and see the outfit's colours head to toe | Home > Pro > Colour studio | Yes | Nothing |
+| Your colours from a selfie, with the front camera | Onboarding, and Home > Pro > Style lab | Camera yes, reading is a sample | AI service (below) |
+| Photograph single pieces; each photo goes in your garment library | Closet > Photograph single pieces | Yes; you pick which staple it is | AI service names the piece and colour for you |
+| Garment library: your photos show in place of colour tiles | Home > Pro > Your garment library | Yes, on the phone | Supabase for backup and the shared library |
+| Offer a photo to the shared library (reviewed before anyone sees it) | Garment library | Marked on the phone | Supabase |
 | Rate my outfit from a photo | Style lab | Sample answer | AI service |
 | Read a clothing tag | Style lab | Sample answer | AI service |
 | "Use these colours" re-colours the whole app with the palette | Style lab | Yes (sample palette) | Real palette needs the AI service |
@@ -28,9 +34,13 @@ to the real thing with no code change.
 - `src/services/account.ts`: `AccountService` with a phone version and a Supabase version.
 - `src/services/vision.ts`: `VisionService` with a sample version and an AI version.
 - `src/state/sync.ts`: saves progress two seconds after each change; restores your saved copy after sign-in.
-- `src/components/Figure.tsx`: the dressable figure behind one interface (SVG today, Rive later).
-- `src/app/studio.tsx`, `src/app/lab.tsx`, `src/app/account.tsx`: the three new screens.
-- `supabase/schema.sql`: the one table, with row level security so each person sees only their own row.
+- `src/components/Backdrop.tsx`, `src/logic/backdrops.ts`, `src/state/backdrop.ts`: the video stills behind every screen and the hand-over when a video ends.
+- `src/services/camera.ts`: taking or picking a photo, with plain messages when camera access is off.
+- `src/logic/library.ts`: garment library rules: allowed licences, credit, which photo shows for a staple, review before sharing.
+- `src/services/library.ts`: `LibraryService`, phone version and Supabase version.
+- `src/app/studio.tsx`, `src/app/lab.tsx`, `src/app/account.tsx`, `src/app/garments.tsx`: the new screens.
+- `supabase/schema.sql`: the progress table, with row level security so each person sees only their own row.
+- `supabase/garments.sql`: the garment library table and its two storage buckets.
 - `supabase/functions/style-vision/index.ts`: the server function that calls the AI. The AI key lives only there.
 
 ## Connecting Supabase (accounts and cloud saving)
@@ -38,7 +48,7 @@ to the real thing with no code change.
 These steps are yours, because the account is in your name. Supabase has a free plan.
 
 1. Make a project at supabase.com.
-2. SQL Editor > New query > paste `supabase/schema.sql` > Run.
+2. SQL Editor > New query > paste `supabase/schema.sql` > Run. Then the same for `supabase/garments.sql`.
 3. Authentication > Emails > Magic Link template: add `{{ .Token }}` so the email shows the six-digit code.
 4. Project Settings > API: copy the Project URL and the anon (public) key.
 5. On expo.dev, project `style-builder` > Environment variables, environment **preview**:
@@ -55,20 +65,30 @@ These steps are yours, because the account is in your name. Supabase has a free 
 3. Edge Functions > Secrets: add `ANTHROPIC_API_KEY` with your key.
 4. Supabase (steps above) must be connected too: only signed-in people can call the function.
 
-## Moving the figure to Rive
+## The garment library
 
-Not done yet, and here is why. There is no free, ready-made Rive man in a suit with
-separate recolourable pieces; the community and marketplace files are character
-creators in other styles. A Rive figure has to be drawn and rigged in the Rive editor
-(a visual tool), which can't be done from code.
+The goal: real photos of real clothes everywhere the app used to show drawn shapes.
+Every photo records where it came from and its licence, and the app refuses one whose
+licence isn't on this list: own photo, public domain, CC0, CC BY, CC BY-SA, retailer feed.
 
-What the file needs, so it drops into `Figure.tsx` with no screen changes:
+Where photos come from:
 
-- One artboard, `Figure`, the same slim suited silhouette as now.
-- Separate shapes for shirt, trousers, jacket, shoes, belt and watch.
-- A view model with one colour property per piece (`tee`, `bottom`, `jacket`, `shoes`, `belt`, `watch`) and a visible/hidden switch for each.
-- A state machine `Main` with triggers `walkIn`, `walkOff`, `pose`, `shine`, `collar`, `pockets`.
+1. **Your own camera** (works now). Closet > Photograph single pieces. Each photo stays private
+   unless you offer it to the shared library. A photo that shows a person never can be shared.
+2. **The shared library** (needs Supabase). Photos people offered, after review, plus catalogue
+   photos. Review is manual for now: in the Supabase dashboard, check the photo shows only the
+   garment, copy it into the public `library` bucket, put that address in `public_url` and set
+   `status` to `approved`.
+3. **Retailer product feeds** (later, your accounts). Affiliate networks license product photos for
+   display and may pay a commission when someone buys. Each needs its own sign-up and terms.
+4. **Free-licence photos** (can start any time). Public-domain or Creative Commons photos, for
+   example from Wikimedia Commons, each added with its source address and any credit its licence asks for.
 
-Ways to get it: draw it yourself in Rive, ask Bizz for a layered SVG to import, or hire a Rive animator.
-Check Rive's current plan terms for exporting files for an app before paying anything.
-Until then the SVG figure already re-colours every piece live, which the colour studio uses.
+Scraping store sites for photos is left out on purpose: store photos are copyrighted and most
+sites' terms forbid copying them.
+
+## The figure
+
+The drawn figure is gone from every screen, at Daniel's request (Dec 10): the videos carry the
+look and real garment photos carry the clothes. A Rive figure is held out too. If one is wanted
+later, it needs drawing and rigging in the Rive editor, with one colour property per piece.

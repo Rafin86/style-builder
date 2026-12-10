@@ -1,10 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Figure, type FigureHandle, studioOutfit } from '@/components/Figure';
-import { Body, Button, Chip, Screen, Title } from '@/components/ui';
+import { Body, Button, Screen, Title } from '@/components/ui';
 import { colourOptions } from '@/logic/pro';
 import type { Slot } from '@/logic/types';
 import { useStyle } from '@/state/store';
@@ -28,11 +27,9 @@ const DEFAULTS: Record<Slot, string> = {
   watch: '#B8BCC2',
 };
 
-/** Colour studio: pick a colour for each piece and watch it change on him straight away. */
+/** Colour studio: pick a colour for each piece and see the whole outfit's colours together, head to toe. */
 export default function Studio() {
   const p = usePalette();
-  const { width } = useWindowDimensions();
-  const figure = useRef<FigureHandle>(null);
   const colours = useStyle((s) => s.outfitColours);
   const setColour = useStyle((s) => s.setOutfitColour);
   const [slot, setSlot] = useState<Slot>('jacket');
@@ -46,23 +43,32 @@ export default function Studio() {
     }
     setOff((o) => ({ ...o, [slot]: false }));
     setColour(slot, hex);
-    figure.current?.doMove(slot === 'shoes' ? 'shine' : slot === 'watch' ? 'watch' : slot === 'belt' ? 'belt' : 'shoulders');
   };
 
-  const current = off[slot] ? null : colours[slot] ?? DEFAULTS[slot];
+  const colourOf = (s: Slot) => (off[s] ? null : colours[s] ?? DEFAULTS[s]);
+  const current = colourOf(slot);
 
   return (
     <Screen>
       <Title>Colour studio</Title>
-      <Body muted>Tap a piece on him or pick one below, then choose a colour. Your palette comes first.</Body>
-      <View style={{ alignItems: 'center' }}>
-        <Figure ref={figure} palette={p} outfit={studioOutfit(colours, DEFAULTS, off)} size={Math.min(width * 0.45, 190)} pulseSlot={slot} onSlotPress={setSlot} />
+      <Body muted>Tap a piece, then choose its colour. Your palette comes first.</Body>
+      <View style={[styles.outfit, { borderColor: p.surfaceRaised }]}>
+        {SLOTS.map((s) => {
+          const c = colourOf(s.slot);
+          const on = s.slot === slot;
+          return (
+            <Pressable
+              key={s.slot}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => setSlot(s.slot)}
+              style={[styles.piece, { borderColor: on ? p.accent : 'transparent' }]}>
+              <View style={[styles.bar, c ? { backgroundColor: c, borderColor: p.surfaceRaised } : { borderColor: p.textMuted, borderStyle: 'dashed' }]} />
+              <Text style={{ color: on ? p.accent : p.text, fontSize: font.md, fontWeight: on ? '700' : '400', width: 84 }}>{s.label}</Text>
+            </Pressable>
+          );
+        })}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-        {SLOTS.map((s) => (
-          <Chip key={s.slot} label={s.label} selected={s.slot === slot} onPress={() => setSlot(s.slot)} />
-        ))}
-      </ScrollView>
       <View style={styles.grid}>
         {colourOptions(slot, p).map((c) => {
           const selected = current?.toUpperCase() === c.hex.toUpperCase();
@@ -86,6 +92,9 @@ export default function Studio() {
 }
 
 const styles = StyleSheet.create({
+  outfit: { borderWidth: 1, borderRadius: radius.md, padding: space.sm, gap: 4 },
+  piece: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 2, borderRadius: radius.sm, padding: 4 },
+  bar: { flex: 1, height: 30, borderRadius: radius.sm, borderWidth: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   cell: { width: 72, alignItems: 'center', gap: 4 },
   dot: { width: 48, height: 48, borderRadius: radius.lg, borderWidth: 3 },

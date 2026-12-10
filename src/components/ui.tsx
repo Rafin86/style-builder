@@ -1,18 +1,37 @@
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ARRIVAL, arriving, useBackdrop } from '@/state/backdrop';
 import { font, radius, space, usePalette } from '@/state/theme';
 
+/** A colour with some see-through, so the level's still shows faintly behind cards. */
+export function seeThrough(hex: string, alpha: number): string {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  return `${hex}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`;
+}
+
+/**
+ * Every screen sits on the level's video still (see Backdrop). When a video has
+ * just ended, the screen's options fade in after the frame has settled.
+ */
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
-  const p = usePalette();
+  const arrivedAt = useBackdrop((s) => s.arrivedAt);
+  const shown = useRef(new Animated.Value(arriving(arrivedAt) ? 0 : 1)).current;
+  useEffect(() => {
+    if (!arriving(arrivedAt)) return;
+    shown.setValue(0);
+    Animated.timing(shown, { toValue: 1, delay: ARRIVAL.contentDelay, duration: ARRIVAL.content, useNativeDriver: true }).start();
+  }, [arrivedAt, shown]);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: p.base }} edges={['top', 'bottom']}>
-      {scroll ? (
-        <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: space.xxl }}>{children}</ScrollView>
-      ) : (
-        <View style={{ flex: 1, padding: space.lg, gap: space.md }}>{children}</View>
-      )}
+    <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
+      <Animated.View style={{ flex: 1, opacity: shown }}>
+        {scroll ? (
+          <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: space.xxl }}>{children}</ScrollView>
+        ) : (
+          <View style={{ flex: 1, padding: space.lg, gap: space.md }}>{children}</View>
+        )}
+      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -64,7 +83,7 @@ export function Button({
 
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   const p = usePalette();
-  const inner = <View style={[styles.card, { backgroundColor: p.surface, borderColor: p.surfaceRaised }, style]}>{children}</View>;
+  const inner = <View style={[styles.card, { backgroundColor: seeThrough(p.surface, 0.88), borderColor: p.surfaceRaised }, style]}>{children}</View>;
   if (!onPress) return inner;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
@@ -90,7 +109,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, { borderColor: selected ? p.accent : p.surfaceRaised, backgroundColor: selected ? p.accent : p.surface }]}>
+      style={[styles.chip, { borderColor: selected ? p.accent : p.surfaceRaised, backgroundColor: selected ? p.accent : seeThrough(p.surface, 0.88) }]}>
       <Text style={{ color: selected ? p.base : p.text, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );

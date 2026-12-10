@@ -1,23 +1,28 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Image, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar, type AvatarHandle, outfitFrom } from '@/components/Avatar';
 import { Body, Button, Card, Chip, Practice, Screen, Title } from '@/components/ui';
-import { EXAMPLE_MEASUREMENTS, EXAMPLE_PALETTE, LEVEL_ONE, MONTHLY_CHOICES, PER_PIECE_CHOICES, TAGLINE } from '@/logic/catalog';
+import { EXAMPLE_MEASUREMENTS, EXAMPLE_PALETTE, MONTHLY_CHOICES, PER_PIECE_CHOICES, TAGLINE } from '@/logic/catalog';
 import { formatMoney, levelGroups } from '@/logic/logic';
+import { paletteFromReading } from '@/logic/pro';
+import { getPhoto } from '@/services/camera';
+import { OFFLINE_NOTE } from '@/services/config';
+import { vision } from '@/services/vision';
 import { useStyle } from '@/state/store';
 import { font, space, usePalette } from '@/state/theme';
 
 type Step = 'welcome' | 'colour' | 'reading' | 'measure' | 'gotit' | 'budget' | 'start';
 
-const BASIC = outfitFrom({}, LEVEL_ONE);
-
 export default function Onboarding() {
   const p = usePalette();
-  const { width } = useWindowDimensions();
   const [step, setStep] = useState<Step>('welcome');
-  const avatar = useRef<AvatarHandle>(null);
+  const [selfie, setSelfie] = useState<string | null>(null);
+  const [cameraNote, setCameraNote] = useState<string | null>(null);
+  const [why, setWhy] = useState<string | null>(null);
+  const saved = useStyle((s) => s.palette);
+  const setPalette = useStyle((s) => s.setPalette);
+  const shown = saved ?? EXAMPLE_PALETTE;
   const budget = useStyle((s) => s.budget);
   const setBudget = useStyle((s) => s.setBudget);
   const setRevealed = useStyle((s) => s.setRevealed);
@@ -25,14 +30,38 @@ export default function Onboarding() {
 
   // The wash: the palette's colour floods in over the greys.
   const wash = useRef(new Animated.Value(0)).current;
-  const swatchIn = useRef(EXAMPLE_PALETTE.swatches.map(() => new Animated.Value(0))).current;
+  const swatchIn = useRef(Array.from({ length: 8 }, () => new Animated.Value(0))).current;
   const [washing, setWashing] = useState(false);
 
+  // The example photo: a short pause, then the example palette.
   useEffect(() => {
-    if (step !== 'reading') return;
+    if (step !== 'reading' || selfie) return;
     const id = setTimeout(() => setStep('measure'), 1800);
     return () => clearTimeout(id);
-  }, [step]);
+  }, [step, selfie]);
+
+  /** His own selfie: the front camera, then the palette reading (sample answers until the AI is connected). */
+  const takeSelfie = async (camera: boolean) => {
+    setCameraNote(null);
+    const got = await getPhoto({ camera, selfie: true });
+    if (!got) return;
+    if ('error' in got) {
+      setCameraNote(got.error);
+      return;
+    }
+    setSelfie(got.photo.uri);
+    setStep('reading');
+    try {
+      const r = await vision.readPalette(got.photo);
+      setPalette(paletteFromReading(r));
+      setWhy(vision.mode === 'sample' ? OFFLINE_NOTE : r.why);
+      setStep('measure');
+    } catch (e) {
+      setSelfie(null);
+      setCameraNote(e instanceof Error ? e.message : 'The reading did not work. Try again.');
+      setStep('colour');
+    }
+  };
 
   useEffect(() => {
     if (step !== 'gotit') return;
@@ -44,34 +73,16 @@ export default function Onboarding() {
         180,
         swatchIn.map((v) => Animated.spring(v, { toValue: 1, useNativeDriver: true, friction: 5 })),
       ).start();
-      avatar.current?.walkIn();
     });
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const avatarSize = Math.min(width * 0.42, 170);
 
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        {step === 'welcome' && (
-          <View style={{ alignItems: 'center' }}>
-            {/* Where the opening catwalk video ends: him standing in the spotlight, facing you. */}
-            <Image
-              source={require('../../assets/images/opening-final-pose.jpg')}
-              style={{ width: Math.min(width * 0.62, 240), height: Math.min(width * 0.62, 240) * (854 / 480), borderRadius: 16 }}
-              accessibilityLabel="A man in a suit standing in the spotlight"
-            />
-          </View>
-        )}
-
-        {step === 'gotit' && (
-          <View style={{ alignItems: 'center' }}>
-            <Avatar ref={avatar} palette={p} outfit={BASIC} size={avatarSize} />
-          </View>
-        )}
-
+        {/* The opening video's last frame sits behind this screen (see Backdrop). */}
         {step === 'welcome' && (
           <>
+            <View style={{ height: 180 }} />
             <Text style={{ color: p.text, fontSize: font.lg, fontStyle: 'italic', lineHeight: 28 }}>&ldquo;{TAGLINE}&rdquo;</Text>
             <Title>Welcome.</Title>
             <Body>Let&apos;s build your style one piece at a time. First, let&apos;s take your picture.</Body>
@@ -87,16 +98,28 @@ export default function Onboarding() {
               <PaperTip />
               <Body>Stand near a window in daylight. Hold a plain white sheet of paper under your chin, so the app can tell what true white looks like in your light.</Body>
             </Card>
-            <Card>
-              <Practice />
-              <Body muted>The camera reading isn&apos;t live yet. You&apos;ll use an example photo and get an example palette.</Body>
-            </Card>
-            <Button label="Use the example photo" onPress={() => setStep('reading')} />
+            <Button label="Take my picture" onPress={() => takeSelfie(true)} />
+            <Button label="Pick a photo instead" kind="secondary" onPress={() => takeSelfie(false)} />
+            {cameraNote && <Body muted>{cameraNote}</Body>}
+            {vision.mode === 'sample' && (
+              <Card>
+                <Practice />
+                <Body muted>The colour reading runs on sample answers until the AI service is connected. Your photo stays on this phone.</Body>
+              </Card>
+            )}
+            <Button label="Use the example photo" kind="secondary" onPress={() => {
+                setSelfie(null);
+                setPalette(null);
+                setWhy(null);
+                setStep('reading');
+              }}
+            />
           </>
         )}
 
         {step === 'reading' && (
-          <View style={{ alignItems: 'center', gap: space.lg, paddingTop: 120 }}>
+          <View style={{ alignItems: 'center', gap: space.lg, paddingTop: 80 }}>
+            {selfie && <Image source={{ uri: selfie }} style={{ width: 160, height: 160, borderRadius: 80 }} />}
             <ActivityIndicator color={p.text} size="large" />
             <Body center>Reading your colours against the white paper…</Body>
           </View>
@@ -129,16 +152,17 @@ export default function Onboarding() {
             <Title>Alright, we&apos;ve got what we need.</Title>
             {!washing && (
               <>
-                <Body>Your palette: {EXAMPLE_PALETTE.season}.</Body>
+                <Body>Your palette: {shown.season || shown.name}.</Body>
+                {why && <Body muted>{why}</Body>}
                 <View style={styles.swatches}>
-                  {EXAMPLE_PALETTE.swatches.map((s, i) => (
+                  {shown.swatches.slice(0, 8).map((s, i) => (
                     <Animated.View key={s.hex} style={[styles.swatch, { transform: [{ scale: swatchIn[i] }] }]}>
                       <View style={[styles.dot, { backgroundColor: s.hex, borderColor: p.textMuted }]} />
                       <Text style={{ color: p.textMuted, fontSize: font.sm, textAlign: 'center' }}>{s.name}</Text>
                     </Animated.View>
                   ))}
                 </View>
-                <Body muted>The whole app now wears your colours. Even the whites changed to your warm ivory.</Body>
+                <Body muted>The whole app now wears your colours, whites included.</Body>
                 <Button label="Continue" onPress={() => setStep('budget')} />
               </>
             )}
@@ -198,10 +222,10 @@ export default function Onboarding() {
       </Screen>
 
       {washing && (
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: EXAMPLE_PALETTE.accent, opacity: wash.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.55, 0] }) }]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: shown.accent, opacity: wash.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.55, 0] }) }]} />
       )}
       {washing && (
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: EXAMPLE_PALETTE.base, opacity: wash }]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: shown.base, opacity: wash.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.85, 0] }) }]} />
       )}
     </View>
   );

@@ -1,6 +1,6 @@
 {
   "name": "style-builder-pro",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "main": "expo-router/entry",
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.13.5",
@@ -8,6 +8,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
+    "expo-file-system": "~58.0.17",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-image-picker": "~58.0.10",
@@ -45,7 +46,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/logic/logic.test.ts src/logic/pro.test.ts",
+    "test": "tsx --test src/logic/logic.test.ts src/logic/pro.test.ts src/logic/library.test.ts",
     "build:apk": "eas build --platform android --profile preview"
   },
   "private": true

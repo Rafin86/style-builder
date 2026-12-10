@@ -1,17 +1,25 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Backdrop } from '@/components/Backdrop';
+import { shotFor } from '@/logic/backdrops';
+import { useStyle } from '@/state/store';
 import { useAutoSave } from '@/state/sync';
-import { usePalette } from '@/state/theme';
 
 export default function RootLayout() {
-  const p = usePalette();
   useAutoSave();
+  const pathname = usePathname();
+  const onboarded = useStyle((s) => s.onboarded);
+  const levelTwoUnlocked = useStyle((s) => s.levelTwo.unlocked);
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.base }, animation: 'fade' }} />
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <Backdrop shot={shotFor(pathname, { onboarded, levelTwoUnlocked })} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' }, animation: 'fade' }} />
+      </View>
     </SafeAreaProvider>
   );
 }

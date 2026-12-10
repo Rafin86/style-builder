@@ -1,12 +1,12 @@
-import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 
 import { Body, Button, Card, Practice, Screen, Title } from '@/components/ui';
 import { paletteFromReading } from '@/logic/pro';
+import { getPhoto } from '@/services/camera';
 import { OFFLINE_NOTE } from '@/services/config';
-import { type OutfitRating, type PaletteReading, type Photo, type TagReading, vision } from '@/services/vision';
+import { type OutfitRating, type PaletteReading, type TagReading, vision } from '@/services/vision';
 import { useStyle } from '@/state/store';
 import { font, radius, space, usePalette } from '@/state/theme';
 
@@ -18,16 +18,6 @@ const TOOLS: { id: Tool; title: string; blurb: string; camera: string }[] = [
   { id: 'rate', title: 'Rate my outfit', blurb: 'A full-length photo of what you have on. A score, what works, and one step up.', camera: 'Take a photo' },
   { id: 'tag', title: 'Read a clothing tag', blurb: 'A close photo of the label. Fabric, size and care, ready to add to your closet.', camera: 'Photograph the tag' },
 ];
-
-async function getPhoto(fromCamera: boolean): Promise<Photo | null> {
-  const perm = fromCamera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) return null;
-  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true, allowsEditing: false };
-  const res = fromCamera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-  const a = res.canceled ? null : res.assets[0];
-  if (!a?.base64) return null;
-  return { uri: a.uri, base64: a.base64, mediaType: a.mimeType === 'image/png' ? 'image/png' : 'image/jpeg' };
-}
 
 /** Style lab: the three AI photo tools. Sample answers until the AI service is connected. */
 export default function Lab() {
@@ -43,8 +33,13 @@ export default function Lab() {
   const run = async (tool: Tool, fromCamera: boolean) => {
     setError(null);
     setApplied(false);
-    const shot = await getPhoto(fromCamera);
-    if (!shot) return;
+    const got = await getPhoto({ camera: fromCamera, selfie: tool === 'palette' });
+    if (!got) return;
+    if ('error' in got) {
+      setError(got.error);
+      return;
+    }
+    const shot = got.photo;
     setPhoto(shot.uri);
     setResult(null);
     setBusy(tool);
