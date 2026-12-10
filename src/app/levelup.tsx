@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Text, View, useWindowDimensions } from 'react-native';
 
 import { Avatar, type AvatarHandle, type Outfit, type PieceState, outfitFrom } from '@/components/Avatar';
+import { LevelCelebration } from '@/components/LevelCelebration';
 import { Body, Button, Card, Chip, Practice, Screen, Title } from '@/components/ui';
+import type { Level } from '@/logic/celebrations';
 import { ABOUT_QUESTIONS, LEVEL_AFFIRMATIONS, LEVEL_ONE, MAX_STYLE_PICKS, SOURCES, STYLES } from '@/logic/catalog';
 import { suggestedStyles, swipeFeed, templateChoices } from '@/logic/logic';
 import type { Slot, StyleTemplate, SwipeOutfit } from '@/logic/types';
@@ -44,14 +46,17 @@ export default function LevelUp() {
   const [swipeIndex, setSwipeIndex] = useState(0);
   const [outfit, setOutfit] = useState<Outfit>(outfitFrom(owned, LEVEL_ONE));
   const [chosen, setChosen] = useState<StyleTemplate | null>(null);
+  // The level-up video plays first; level one's when he arrives here, level two's when he picks his first style.
+  const [celebrating, setCelebrating] = useState<Level | null>(levelTwo.unlocked ? null : 1);
+  const dressAfterVideo = useRef<StyleTemplate | null>(null);
 
   // Level one is done: a quick photo shoot to mark it.
   useEffect(() => {
-    if (step !== 'shoot') return;
+    if (step !== 'shoot' || celebrating) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const id = setTimeout(() => avatar.current?.photoShoot(), 400);
     return () => clearTimeout(id);
-  }, [step]);
+  }, [step, celebrating]);
 
   const feed = useMemo(() => swipeFeed(levelTwo.about, levelTwo.styles), [levelTwo.about, levelTwo.styles]);
   const cards = templateChoices(levelTwo.styles, levelTwo.likes);
@@ -74,6 +79,16 @@ export default function LevelUp() {
   const pick = async (t: StyleTemplate) => {
     setChosen(t);
     setStep('reveal');
+    if (!levelTwo.templateId) {
+      // First style picked: level two is done, so its celebration plays before he's dressed.
+      dressAfterVideo.current = t;
+      setCelebrating(2);
+      return;
+    }
+    await dress(t);
+  };
+
+  const dress = async (t: StyleTemplate) => {
     await avatar.current?.walkOff();
     setOutfit(templateOutfit(t));
     chooseTemplate(t.id);
@@ -81,10 +96,18 @@ export default function LevelUp() {
     await avatar.current?.walkIn();
   };
 
+  const celebrationDone = () => {
+    setCelebrating(null);
+    const t = dressAfterVideo.current;
+    dressAfterVideo.current = null;
+    if (t) dress(t);
+  };
+
   const liked = levelTwo.likes.length;
 
   return (
     <Screen>
+      <LevelCelebration level={celebrating} onDone={celebrationDone} />
       {step !== 'swipe' && (
         <View style={{ alignItems: 'center' }}>
           <Avatar ref={avatar} palette={p} outfit={outfit} size={Math.min(width * (step === 'cards' || step === 'about' ? 0.26 : 0.42), 170)} />
