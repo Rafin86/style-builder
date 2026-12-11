@@ -24,7 +24,7 @@
 ## assets/images/figures/*.png
 
 - **What:** the cutout figures: the plain cutout, four outfit cutouts and the four level figures, each piece traced with a dotted outline.
-- **By:** Bizz, Daniel's assistant in Meta's Muse, at Daniel's direction. Copied unchanged from his Google Drive folder style-builder-cutouts on Dec 11, 2026.
+- **By:** Bizz, Daniel's assistant in Meta's Muse, at Daniel's direction. Copied unchanged from his Google Drive folder style-builder-cutouts on Dec 11, 2026. One change: level-1-foundation.png had no shoes, so on Dec 11, at Daniel's request, white sneakers were painted in, shaped from the shoes in the sport jacket cutout (script paint_sneakers.py in Daniel's project files). The original in Drive is untouched.
 - **License:** not yet checked. Read Meta's terms for Muse output before the app is published.
 
 ## assets/images/zones/zone-*.png
