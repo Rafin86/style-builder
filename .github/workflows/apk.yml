@@ -17,6 +17,11 @@ on:
         description: 'Optional: ID of an EAS build that already finished. Publishes it instead of building again.'
         required: false
         default: ''
+      local:
+        description: 'Build on this GitHub runner instead of EAS servers (free; use when the EAS monthly builds are used up).'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -46,6 +51,13 @@ jobs:
             exit 1
           fi
 
+      - name: Java for a build on this runner
+        if: ${{ inputs.local }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
@@ -63,7 +75,7 @@ jobs:
           fi
 
       - name: Build the APK on EAS
-        if: ${{ inputs.build_id == '' }}
+        if: ${{ inputs.build_id == '' && !inputs.local }}
         run: eas build --platform android --profile preview --non-interactive --wait --json > build.json
 
       - name: Use the EAS build given by ID
@@ -75,7 +87,15 @@ jobs:
           test "$(jq -r '.status' one.json)" = "FINISHED"
           jq -s '.' one.json > build.json
 
+      - name: Build the APK on this runner
+        if: ${{ inputs.local }}
+        run: |
+          VERSION=$(jq -r '.expo.version' app.json)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          eas build --local --platform android --profile preview --non-interactive --output "style-builder-$VERSION.apk"
+
       - name: Download the APK
+        if: ${{ !inputs.local }}
         run: |
           URL=$(jq -r '.[0].artifacts.buildUrl' build.json)
           VERSION=$(jq -r '.expo.version' app.json)
@@ -90,4 +110,4 @@ jobs:
           gh release create "$TAG" "style-builder-$VERSION.apk" \
             --target "$GITHUB_SHA" \
             --title "Style Builder $VERSION (build $GITHUB_RUN_NUMBER)" \
-            --notes "Android APK built by EAS from commit $GITHUB_SHA. Practice test version. Install on the phone and allow installs from unknown sources when Android asks."
+            --notes "Android APK built with EAS from commit $GITHUB_SHA. Practice test version. Install on the phone and allow installs from unknown sources when Android asks."
