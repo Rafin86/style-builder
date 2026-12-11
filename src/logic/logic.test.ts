@@ -17,6 +17,7 @@ import {
   swipeFeed,
   templateChoices,
 } from './logic';
+import * as pieces from './pieces';
 
 describe('budget filter', () => {
   it('never shows a product above the per-piece budget', () => {
@@ -160,5 +161,63 @@ describe('level two questionnaire and swipe game', () => {
   it('lets swipes move the template ranking', () => {
     const street = rankTemplates([], ['hoodie', 'night-out', 'tech-shell', 'biker'])[0];
     assert.ok(['modern-fit', 'sartorialist-mix'].includes(street.id), street.id);
+  });
+});
+
+describe('levels and the roller', () => {
+
+  it('counts everything up to a level, so Range has fourteen pieces like the design doc', () => {
+    assert.equal(pieces.piecesThrough(1, 'smart').length, 10);
+    assert.equal(pieces.piecesThrough(2, 'smart').length, 14);
+  });
+
+  it('gives every piece a single level and a unique id in every lane', () => {
+    for (const lane of ['sartorial', 'smart', 'rugged', 'street'] as const) {
+      const ids = pieces.allPieces(lane).map((p) => p.id);
+      assert.equal(new Set(ids).size, ids.length);
+      assert.ok(pieces.levelPieces(4, lane).length > 0);
+    }
+  });
+
+  it('marks owned pieces, one next piece on the level he is on, and the rest locked', () => {
+    const list = pieces.piecesThrough(2, 'smart');
+    const owned = { 'white-tee': '#fff', 'crew-sweater': '#000' };
+    const st = pieces.statusesFor(list, owned, 1);
+    assert.deepEqual(st.slice(0, 3), ['owned', 'owned', 'next']);
+    assert.equal(st.filter((s) => s === 'next').length, 1);
+    assert.ok(st.slice(10).every((s) => s === 'locked'));
+  });
+
+  it('reads the lane from his first style', () => {
+    assert.equal(pieces.laneFor(['biker', 'classic']), 'rugged');
+    assert.equal(pieces.laneFor([]), 'smart');
+  });
+
+  it('opens level three only after a style is picked and Range is owned', () => {
+    const all: Record<string, string> = {};
+    for (const p of pieces.piecesThrough(2, 'smart')) all[p.id] = p.colour;
+    assert.equal(pieces.reachedLevel(all, 'smart', true, false), 2);
+    assert.equal(pieces.reachedLevel(all, 'smart', true, true), 3);
+    assert.equal(pieces.reachedLevel({}, 'smart', false, false), 1);
+  });
+
+  it('picks a budget piece within budget and an upgrade above it', () => {
+    const picks = pieces.picksFor('white-tee', { perPiece: 40, monthly: 100 });
+    assert.equal(picks.budget?.price, 36);
+    assert.equal(picks.upgrade?.price, 220);
+  });
+
+  it('only builds outfits from owned pieces, and none without shoes', () => {
+    const owned = { 'white-tee': 'x', 'dark-jeans': 'x' };
+    assert.equal(pieces.outfitsFrom(owned).length, 0);
+    const more = { ...owned, 'white-sneakers': 'x', 'brown-belt': 'x' };
+    const outfits = pieces.outfitsFrom(more);
+    assert.ok(outfits.length > 0);
+    assert.ok(outfits.every((o) => o.pieceIds.every((id) => more[id as keyof typeof more])));
+    assert.ok(pieces.outfitsFrom(more, 'work').every((o) => o.occasions.includes('work')));
+  });
+
+  it('has example picks for every piece in every lane', () => {
+    for (const lane of ['sartorial', 'smart', 'rugged', 'street'] as const) for (const p of pieces.allPieces(lane)) assert.ok(pieces.picksFor(p.id, { perPiece: 1000, monthly: 100 }).budget, p.id);
   });
 });
