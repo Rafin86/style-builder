@@ -2,9 +2,11 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native';
 
+import { Figure } from '@/components/Figure';
 import { PhotoSlot } from '@/components/PhotoSlot';
 import { Body, Button, Card, Chip, Practice, Screen, Title } from '@/components/ui';
 import { EXAMPLE_MEASUREMENTS, EXAMPLE_PALETTE, MONTHLY_CHOICES, PER_PIECE_CHOICES, TAGLINE } from '@/logic/catalog';
+import { BASE_FIGURE } from '@/logic/figures';
 import { formatMoney, levelGroups } from '@/logic/logic';
 import { useStyle } from '@/state/store';
 import { font, space, usePalette } from '@/state/theme';
@@ -52,6 +54,7 @@ export default function Onboarding() {
         {step === 'welcome' && (
           <>
             <Text style={{ color: p.text, fontSize: font.lg, fontStyle: 'italic', lineHeight: 28 }}>&ldquo;{TAGLINE}&rdquo;</Text>
+            <Figure source={BASE_FIGURE} height={260} />
             <Title>Welcome.</Title>
             <Body>Let&apos;s build your style one piece at a time. First, let&apos;s take your picture.</Body>
             <Body muted>This test version walks you through the whole experience on example data. Anything marked Practice isn&apos;t live yet.</Body>

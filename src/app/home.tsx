@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Figure } from '@/components/Figure';
 import { Body, Button, Card, Practice, Screen, Title } from '@/components/ui';
 import { LEVEL_ONE_RULES, MOVE_CAPTION, SOURCES, TEMPLATES } from '@/logic/catalog';
 import { affirmationFor, formatMoney, itemById, levelGroups, levelProgress, outfitStatus, pickStoreAlert } from '@/logic/logic';
+import { LEVEL_FIGURES } from '@/logic/figures';
 import type { SourceId, StoreAlert } from '@/logic/types';
 import { useStyle } from '@/state/store';
 import { font, radius, space, usePalette } from '@/state/theme';
@@ -81,6 +83,8 @@ export default function Home() {
         <Text style={{ color: p.accent, fontSize: font.md, fontStyle: 'italic' }}>{affirmationFor(new Date())}</Text>
         <View style={styles.header}>
           <Title>{template ? `Level 2 · ${template.name}` : 'Level 1 · The foundation'}</Title>
+          {/* The figure for the level he is on, dressed like that level's celebration video. */}
+          <Figure source={LEVEL_FIGURES[template ? 2 : 1]} height={240} />
           {!template && (
             <>
               <View style={[styles.track, { backgroundColor: p.surfaceRaised }]}>

@@ -3,11 +3,13 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Text, View, useWindowDimensions } from 'react-native';
 
+import { Figure } from '@/components/Figure';
 import { PieceIcon } from '@/components/PieceIcon';
 import { LevelCelebration } from '@/components/LevelCelebration';
 import { Body, Button, Card, Chip, Practice, Screen, Title } from '@/components/ui';
 import type { Level } from '@/logic/celebrations';
 import { stillFor } from '@/logic/celebrations';
+import { LEVEL_FIGURES, figureForSwipe, figureForTemplate } from '@/logic/figures';
 import { ABOUT_QUESTIONS, LEVEL_AFFIRMATIONS, MAX_STYLE_PICKS, SOURCES, STYLES } from '@/logic/catalog';
 import { suggestedStyles, swipeFeed, templateChoices } from '@/logic/logic';
 import type { Slot, StyleTemplate, SwipeOutfit } from '@/logic/types';
@@ -98,6 +100,7 @@ export default function LevelUp() {
 
       {step === 'shoot' && (
         <>
+          <Figure source={LEVEL_FIGURES[1]} height={260} />
           <Text style={{ color: p.accent, fontSize: font.hero, fontWeight: '800', lineHeight: 40 }}>{LEVEL_AFFIRMATIONS[1].title}</Text>
           <Text style={{ color: p.text, fontSize: font.lg, lineHeight: 28 }}>{LEVEL_AFFIRMATIONS[1].line}</Text>
           <Body muted>All your staples are in. That is a full foundation wardrobe.</Body>
@@ -214,8 +217,11 @@ export default function LevelUp() {
             From your answers and the {liked} outfit{liked === 1 ? '' : 's'} you said you&apos;d wear. Each one is drawn from someone whose style you
             follow. Pick the one that feels most like you.
           </Body>
-          {cards.map((t) => (
+          {cards.map((t) => {
+            const figure = figureForTemplate(t.id);
+            return (
             <Card key={t.id} onPress={() => pick(t)}>
+              {figure && <Figure source={figure} height={180} />}
               <Text style={{ color: p.text, fontSize: font.lg, fontWeight: '700' }}>{t.name}</Text>
               <Text style={{ color: p.textMuted, fontSize: 12 }}>From {SOURCES[t.source].author}</Text>
               <Body>{t.summary}</Body>
@@ -226,7 +232,8 @@ export default function LevelUp() {
                 ))}
               </View>
             </Card>
-          ))}
+            );
+          })}
           <Button label="Swipe again" kind="secondary" onPress={startSwipes} />
           <Button
             label="Change my answers"
@@ -241,6 +248,7 @@ export default function LevelUp() {
 
       {step === 'reveal' && chosen && (
         <>
+          <Figure source={figureForTemplate(chosen.id) ?? LEVEL_FIGURES[2]} height={260} />
           <Text style={{ color: p.accent, fontSize: font.xl, fontWeight: '800' }}>{LEVEL_AFFIRMATIONS[2].title}</Text>
           <Body>{LEVEL_AFFIRMATIONS[2].line}</Body>
           <Title>{chosen.name}</Title>
@@ -264,6 +272,7 @@ export default function LevelUp() {
 /** One whole outfit. Drag right for yes, left for no, or use the buttons. */
 function SwipeCard({ outfit, width, onDone }: { outfit: SwipeOutfit; width: number; onDone: (like: boolean) => void }) {
   const p = usePalette();
+  const figure = figureForSwipe(outfit.id);
   const x = useRef(new Animated.Value(0)).current;
   const done = useRef(false);
 
@@ -302,11 +311,15 @@ function SwipeCard({ outfit, width, onDone }: { outfit: SwipeOutfit; width: numb
             <Animated.Text style={{ opacity: yes, color: p.accent, fontWeight: '800' }}>YES</Animated.Text>
           </View>
           <Text style={{ color: p.accent, fontSize: font.xl, fontWeight: '800' }}>{SWIPE_PROMPT}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.md, paddingVertical: space.sm }}>
-            {SLOTS.filter((slot) => outfit.outfit[slot]).map((slot) => (
-              <PieceIcon key={slot} slot={slot} colour={outfit.outfit[slot] as string} outline={p.textMuted} size={56} />
-            ))}
-          </View>
+          {figure ? (
+            <Figure source={figure} height={240} style={{ marginVertical: space.sm }} />
+          ) : (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.md, paddingVertical: space.sm }}>
+              {SLOTS.filter((slot) => outfit.outfit[slot]).map((slot) => (
+                <PieceIcon key={slot} slot={slot} colour={outfit.outfit[slot] as string} outline={p.textMuted} size={56} />
+              ))}
+            </View>
+          )}
           <Text style={{ color: p.text, fontSize: font.lg, fontWeight: '700' }}>{outfit.name}</Text>
           <Body center muted>
             {outfit.pieces.join(' · ')}

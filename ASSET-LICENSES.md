@@ -20,3 +20,10 @@
 - **What:** the four level-up celebration videos (Foundation, Range, Elevate, Signature), and each one's last frame, used as the screen background once that level is done.
 - **By:** Bizz, Daniel's assistant in Meta's Muse, at Daniel's direction. These are the small copies.
 - **License:** not yet checked. Read Meta's terms for Muse output before the app is published.
+
+## assets/images/figures/*.png
+
+The cutout figures (cutout-base, the four outfit cutouts and the four level figures) were made for
+Daniel by Bizz, his assistant, and saved to his Google Drive folder style-builder-cutouts on
+Dec 11, 2026. They were copied into the app unchanged. As with the videos, check the terms of the
+tool Bizz used for AI-made images before the app is published.
