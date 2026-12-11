@@ -23,7 +23,6 @@
 
 ## assets/images/figures/*.png
 
-The cutout figures (cutout-base, the four outfit cutouts and the four level figures) were made for
-Daniel by Bizz, his assistant, and saved to his Google Drive folder style-builder-cutouts on
-Dec 11, 2026. They were copied into the app unchanged. As with the videos, check the terms of the
-tool Bizz used for AI-made images before the app is published.
+- **What:** the cutout figures: the plain cutout, four outfit cutouts and the four level figures, each piece traced with a dotted outline.
+- **By:** Bizz, Daniel's assistant in Meta's Muse, at Daniel's direction. Copied unchanged from his Google Drive folder style-builder-cutouts on Dec 11, 2026.
+- **License:** not yet checked. Read Meta's terms for Muse output before the app is published.
