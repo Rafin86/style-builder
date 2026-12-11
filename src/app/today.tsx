@@ -1,8 +1,9 @@
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { OutfitPicker } from '@/components/OutfitPicker';
 import { TabScreen } from '@/components/TabScreen';
-import { Body, Card, Title } from '@/components/ui';
+import { Body, Button, Card, Title } from '@/components/ui';
 import { affirmationFor } from '@/logic/logic';
 import { OCCASIONS } from '@/logic/pieces';
 import { useStyle } from '@/state/store';
@@ -23,6 +24,9 @@ export default function Today() {
       <Text style={{ color: p.textMuted, fontSize: font.md }}>{now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
       <Text style={{ color: p.accent, fontSize: font.md, fontStyle: 'italic' }}>{affirmationFor(now)}</Text>
       {wornToday && <Body>You&apos;re wearing {wornToday.name.toLowerCase()} today.</Body>}
+      <Button label="Design today's outfit" onPress={() => router.push('/build')} />
+      <Button label="Browse pieces in your level" kind="secondary" onPress={() => router.push('/taste')} />
+      <Text style={[styles.label, { color: p.textMuted, marginTop: space.sm }]}>OR WEAR A READY OUTFIT</Text>
       {/* A different starting outfit each day. */}
       <OutfitPicker startAt={day} />
 
@@ -32,6 +36,7 @@ export default function Today() {
           {wearLog.slice(0, 5).map((w) => (
             <View key={w.at} style={styles.row}>
               <Text style={{ color: p.text, flex: 1, fontWeight: '600' }}>{w.name}</Text>
+              {w.match !== undefined && <Text style={{ color: p.accent, fontWeight: '700' }}>{w.match}%</Text>}
               <Text style={{ color: p.textMuted }}>
                 {w.occasion ? `${OCCASIONS.find((o) => o.id === w.occasion)?.label} · ` : ''}
                 {new Date(w.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}

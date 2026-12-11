@@ -1,5 +1,8 @@
+import { useMemo } from 'react';
+
 import type { Level } from '@/logic/celebrations';
 import { laneFor, reachedLevel, type Lane } from '@/logic/pieces';
+import { styleIq, type StyleIq } from '@/logic/styleiq';
 
 import { useStyle } from './store';
 
@@ -15,4 +18,11 @@ export function useReachedLevel(): Level {
   const levelTwo = useStyle((s) => s.levelTwo);
   const lane = useLane();
   return reachedLevel(owned, lane, levelTwo.unlocked, Boolean(levelTwo.templateId));
+}
+
+/** His Style IQ and title, from the outfits he has logged. */
+export function useStyleIq(): StyleIq {
+  const wearLog = useStyle((s) => s.wearLog);
+  const owned = useStyle((s) => s.owned);
+  return useMemo(() => styleIq(wearLog, owned), [wearLog, owned]);
 }
