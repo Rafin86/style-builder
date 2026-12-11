@@ -26,3 +26,9 @@
 - **What:** the cutout figures: the plain cutout, four outfit cutouts and the four level figures, each piece traced with a dotted outline.
 - **By:** Bizz, Daniel's assistant in Meta's Muse, at Daniel's direction. Copied unchanged from his Google Drive folder style-builder-cutouts on Dec 11, 2026.
 - **License:** not yet checked. Read Meta's terms for Muse output before the app is published.
+
+## assets/images/zones/zone-*.png
+
+- **What:** one glow mask per piece area (top, jacket, trousers, shoes, belt, watch, tie, pocket square, sunglasses), lined up with the figures so the Figure screen can light up the piece the roller is on.
+- **By:** made in this repo from the colours of Bizz's sport jacket cutout, plus simple drawn shapes for the belt, watch, tie, pocket square and sunglasses. The script is make_zones.py in Daniel's project files.
+- **License:** follows the figures above, since the shapes come from them.

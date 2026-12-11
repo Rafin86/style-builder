@@ -1,254 +1,214 @@
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Figure } from '@/components/Figure';
-import { Body, Button, Card, Practice, Screen, Title } from '@/components/ui';
-import { LEVEL_ONE_RULES, MOVE_CAPTION, SOURCES, TEMPLATES } from '@/logic/catalog';
-import { affirmationFor, formatMoney, itemById, levelGroups, levelProgress, outfitStatus, pickStoreAlert } from '@/logic/logic';
+import { Backdrop } from '@/components/Backdrop';
+import { BottomNav } from '@/components/BottomNav';
+import { FigureStage } from '@/components/FigureStage';
+import { LevelCelebration } from '@/components/LevelCelebration';
+import { Roller, type RollerItem } from '@/components/Roller';
+import { MOVE_CAPTION } from '@/logic/catalog';
+import { LEVEL_CELEBRATIONS, type Level } from '@/logic/celebrations';
 import { LEVEL_FIGURES } from '@/logic/figures';
-import type { SourceId, StoreAlert } from '@/logic/types';
+import { itemById } from '@/logic/logic';
+import { LANE_NAMES, levelCount, piecesThrough, statusesFor } from '@/logic/pieces';
+import { useBackdropStill } from '@/state/backdrop';
+import { useLane, useReachedLevel } from '@/state/progress';
 import { useStyle } from '@/state/store';
 import { font, radius, space, usePalette } from '@/state/theme';
 
-export default function Home() {
+const LEVELS: Level[] = [1, 2, 3, 4];
+
+/** Used for the glow on the figure before his palette is read (the grey accent is too faint on the figures). */
+const MONO_HIGHLIGHT = '#E8B04A';
+
+/**
+ * The Figure screen: his cutout fills the top of the screen as the background layer, with the
+ * level and piece count over it, and the piece roller floating over the bottom. Turning the
+ * roller lights up that piece on the figure; tapping the centre card opens it.
+ */
+export default function FigureScreen() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
+  const still = useBackdropStill();
   const owned = useStyle((s) => s.owned);
-  const photos = useStyle((s) => s.photos);
-  const budget = useStyle((s) => s.budget);
+  const revealed = useStyle((s) => s.revealed);
+  const levelTwo = useStyle((s) => s.levelTwo);
+  const celebrated = useStyle((s) => s.celebrated);
+  const markCelebrated = useStyle((s) => s.markCelebrated);
   const pendingWin = useStyle((s) => s.pendingWin);
   const clearWin = useStyle((s) => s.clearWin);
-  const alert = useStyle((s) => s.alert);
-  const setAlert = useStyle((s) => s.setAlert);
-  const levelTwo = useStyle((s) => s.levelTwo);
-  const resetPractice = useStyle((s) => s.resetPractice);
+  const lane = useLane();
+  const reached = useReachedLevel();
 
+  const [level, setLevel] = useState<Level>(reached);
+  // Follow him up when he reaches a new level.
+  const [seenReached, setSeenReached] = useState<Level>(reached);
+  if (seenReached !== reached) {
+    setSeenReached(reached);
+    setLevel(reached);
+  }
+
+  const pieces = useMemo(() => piecesThrough(level, lane), [level, lane]);
+  const statuses = useMemo(() => statusesFor(pieces, owned, reached), [pieces, owned, reached]);
+  // Start on the next piece, or on the level's own first piece when there is none.
+  const startAt = Math.max(0, statuses.indexOf('next') >= 0 ? statuses.indexOf('next') : pieces.findIndex((x) => x.level === level));
+  const [focus, setFocus] = useState(startAt);
+  const [focusLevel, setFocusLevel] = useState<Level>(level);
+  if (focusLevel !== level) {
+    setFocusLevel(level);
+    setFocus(startAt);
+  }
+
+  const count = levelCount(level, lane, owned);
+  const items: RollerItem[] = pieces.map((x, i) => ({ id: x.id, name: x.name, zone: x.zone, colour: x.colour, status: statuses[i] }));
+  const focused = pieces[Math.min(focus, pieces.length - 1)];
+
+  const [stage, setStage] = useState({ w: 0, h: 0 });
+  const headerH = 92;
+  const rollerH = stage.h * 0.3;
+  const figTop = insets.top + headerH;
+  const figH = Math.max(0, stage.h - rollerH + 28 - figTop);
+
+  // Levels three and four play their celebration here, the first time everything through them is owned.
+  const [celebrating, setCelebrating] = useState<Level | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      for (const l of [3, 4] as Level[]) {
+        if (!celebrated.includes(l) && levelTwo.templateId && piecesThrough(l, lane).every((x) => owned[x.id])) {
+          setCelebrating(l);
+          return;
+        }
+      }
+    }, [celebrated, levelTwo.templateId, lane, owned]),
+  );
+
+  // A piece he just bought: a short line about it.
   const [caption, setCaption] = useState<string | null>(null);
-  const [banner, setBanner] = useState<StoreAlert | null>(null);
-  const bannerY = useRef(new Animated.Value(-160)).current;
-
-  const progress = levelProgress(owned);
-  const template = TEMPLATES.find((t) => t.id === levelTwo.templateId);
-
-  const celebrate = useCallback((itemId: string) => {
-    const item = itemById(itemId);
-    if (!item) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setCaption(`${item.name}: ${MOVE_CAPTION[item.move]}`);
-    setTimeout(() => setCaption(null), 2600);
-  }, []);
-
-  // A piece just went solid: he shows it off.
   useFocusEffect(
     useCallback(() => {
       if (!pendingWin) return;
-      const id = setTimeout(() => {
-        celebrate(pendingWin.itemId);
-        clearWin();
-      }, 500);
+      const item = itemById(pendingWin.itemId);
+      clearWin();
+      if (!item) return;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setCaption(`${item.name}: ${MOVE_CAPTION[item.move]}`);
+      const id = setTimeout(() => setCaption(null), 2600);
       return () => clearTimeout(id);
-    }, [pendingWin, celebrate, clearWin]),
+    }, [pendingWin, clearWin]),
   );
 
-  useEffect(() => {
-    if (!banner) return;
-    Animated.spring(bannerY, { toValue: 0, useNativeDriver: true }).start();
-    const id = setTimeout(() => {
-      Animated.timing(bannerY, { toValue: -160, duration: 300, useNativeDriver: true }).start();
-      setAlert(banner);
-      setBanner(null);
-    }, 4200);
-    return () => clearTimeout(id);
-  }, [banner]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const openShop = (itemId: string, productId?: string) =>
-    router.push({ pathname: '/shop/[item]', params: productId ? { item: itemId, product: productId } : { item: itemId } });
-
-  const practiceAlert = () => {
-    const a = pickStoreAlert(owned, budget);
-    if (!a) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-    setBanner(a);
+  const step = (dir: -1 | 1) => {
+    const next = LEVELS[LEVELS.indexOf(level) + dir];
+    if (!next) return;
+    Haptics.selectionAsync().catch(() => {});
+    setLevel(next);
   };
 
-  const alertItem = alert ? itemById(alert.itemId) : undefined;
-  const canAlert = !template && Boolean(pickStoreAlert(owned, budget));
+  const levelOneDone = piecesThrough(1, lane).every((x) => owned[x.id]);
+  const action =
+    !levelTwo.unlocked && levelOneDone
+      ? { label: 'Level up', go: () => router.push('/levelup') }
+      : levelTwo.unlocked && !levelTwo.templateId
+        ? { label: 'Pick your style', go: () => router.push('/levelup') }
+        : null;
 
   return (
-    <View style={{ flex: 1 }}>
-      <Screen>
-        <Text style={{ color: p.accent, fontSize: font.md, fontStyle: 'italic' }}>{affirmationFor(new Date())}</Text>
-        <View style={styles.header}>
-          <Title>{template ? `Level 2 · ${template.name}` : 'Level 1 · The foundation'}</Title>
-          {/* The figure for the level he is on, dressed like that level's celebration video. */}
-          <Figure source={LEVEL_FIGURES[template ? 2 : 1]} height={240} />
-          {!template && (
-            <>
-              <View style={[styles.track, { backgroundColor: p.surfaceRaised }]}>
-                <View style={[styles.fill, { backgroundColor: p.accent, width: `${(progress.owned / progress.total) * 100}%` }]} />
-              </View>
-              <Body muted>
-                {progress.owned} of {progress.total} pieces · budget {formatMoney(budget.perPiece)} a piece
-              </Body>
-            </>
-          )}
-        </View>
-
-        {caption && (
-          <Card style={{ borderColor: p.accent }}>
-            <Body>{caption}</Body>
-          </Card>
-        )}
-
-        {alert && alertItem && (
-          <Card style={{ borderColor: p.accent }}>
-            <Practice text="Practice alert" />
-            <Body>
-              {alertItem.name} in stock at {alert.product.store}, {alert.distanceMi} mi away
-            </Body>
-            <Body muted>
-              {alert.product.name}, {formatMoney(alert.product.price)}, within your budget.
-            </Body>
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
-              <View style={{ flex: 1 }}>
-                <Button label="Show me" onPress={() => openShop(alert.itemId, alert.product.id)} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Button label="Dismiss" kind="secondary" onPress={() => setAlert(null)} />
-              </View>
+    <View style={{ flex: 1, backgroundColor: p.base }}>
+      <Backdrop source={still} />
+      <View style={{ flex: 1 }} onLayout={(e) => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+        {stage.h > 0 && (
+          <>
+            <View style={{ position: 'absolute', top: figTop, left: 0 }}>
+              <FigureStage
+                source={LEVEL_FIGURES[level]}
+                figureKey={`level-${level}`}
+                width={stage.w}
+                height={figH}
+                zone={focused?.zone ?? null}
+                highlight={revealed ? p.accent : MONO_HIGHLIGHT}
+              />
             </View>
-          </Card>
-        )}
 
-        {template ? (
-          <>
-            <Card>
-              <Body>{template.summary}</Body>
-              <Text style={{ color: p.textMuted, fontSize: 12 }}>Drawn from {SOURCES[template.source].author}</Text>
-              {template.principles.map((r) => (
-                <Body key={r} muted>
-                  • {r}
-                </Body>
-              ))}
-              <Body>Pieces this style builds toward:</Body>
-              {template.keyPieces.map((k) => (
-                <Body key={k}>• {k}</Body>
-              ))}
-            </Card>
-            <Body muted>Level two shopping arrives in a later version. You can switch styles any time.</Body>
-            <Button label="Switch style" kind="secondary" onPress={() => router.push('/levelup')} />
-          </>
-        ) : (
-          <>
-            <Card>
-              <Body>The level one rules</Body>
-              {LEVEL_ONE_RULES.map((r) => (
-                <Body key={r.rule} muted>
-                  • {r.rule}
-                </Body>
-              ))}
-            </Card>
-
-            {levelGroups().map(({ group, items }) => (
-              <View key={group} style={{ gap: space.sm }}>
-                <Text style={[styles.groupLabel, { color: p.textMuted }]}>{group.toUpperCase()}</Text>
-                {items.map((i) => {
-                  const have = Boolean(owned[i.id]);
-                  return (
-                    <Pressable key={i.id} onPress={() => (have ? celebrate(i.id) : openShop(i.id))}>
-                      <View style={[styles.item, { backgroundColor: p.surface, borderColor: alert?.itemId === i.id ? p.accent : p.surfaceRaised }]}>
-                        {photos.items[i.id] ? (
-                          <Image source={{ uri: photos.items[i.id] }} style={styles.thumb} accessibilityLabel={`Your photo of the ${i.name}`} />
-                        ) : (
-                          <View style={[styles.swatch, have ? { backgroundColor: owned[i.id] } : { borderColor: p.textMuted, borderStyle: 'dashed', borderWidth: 1.5 }]} />
-                        )}
-                        <View style={{ flex: 1 }}>
-                          <Body>{i.name}</Body>
-                          <Body muted>{have ? 'You have this' : 'Missing: tap to shop'}</Body>
-                          <Text style={{ color: p.textMuted, fontSize: 12 }}>From {authors(i.sources)}</Text>
-                        </View>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ))}
-
-            <Card>
-              <Body>Kevin Samuels&apos; four basic outfits</Body>
-              <Body muted>Every man needs these four, whatever his budget. Each one fills in as you collect its pieces.</Body>
-              {outfitStatus(owned).map(({ outfit: o, have, total, complete }) => (
-                <View key={o.id} style={styles.outfitRow}>
-                  <View style={{ flex: 1 }}>
-                    <Body>{o.name}</Body>
-                    <Text style={{ color: p.textMuted, fontSize: 12 }}>{o.when}</Text>
-                  </View>
-                  <Text style={{ color: complete ? p.accent : p.textMuted, fontWeight: '700' }}>{complete ? 'Ready' : `${have} of ${total}`}</Text>
+            <View style={[styles.header, { top: insets.top + space.sm }]}>
+              <View style={styles.titleRow}>
+                <Arrow dir="‹" disabled={level === 1} onPress={() => step(-1)} label="Previous level" />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.title, { color: p.text }]} numberOfLines={1} adjustsFontSizeToFit>
+                    Level {level} · {LEVEL_CELEBRATIONS[level].name}
+                    <Text style={{ color: p.textMuted, fontWeight: '600' }}>
+                      {' '}
+                      — {count.owned} of {count.total} pieces
+                    </Text>
+                  </Text>
                 </View>
-              ))}
-            </Card>
+                <Arrow dir="›" disabled={level === 4} onPress={() => step(1)} label="Next level" />
+              </View>
+              <View style={[styles.track, { backgroundColor: p.surfaceRaised }]}>
+                <View style={[styles.fill, { backgroundColor: p.accent, width: `${count.total ? (count.owned / count.total) * 100 : 0}%` }]} />
+              </View>
+              <View style={styles.subRow}>
+                <Text style={{ color: p.textMuted, fontSize: font.sm }}>
+                  {level > reached ? `Opens after level ${level - 1}` : level === 4 ? LANE_NAMES[lane] : level < reached ? 'Done' : 'You are here'}
+                </Text>
+                {action && level === reached && (
+                  <Pressable accessibilityRole="button" onPress={action.go} style={[styles.pill, { backgroundColor: p.accent }]}>
+                    <Text style={{ color: p.base, fontWeight: '700', fontSize: font.sm }}>{action.label}</Text>
+                  </Pressable>
+                )}
+              </View>
+              {caption && (
+                <View style={[styles.caption, { backgroundColor: p.surfaceRaised, borderColor: p.accent }]}>
+                  <Text style={{ color: p.text }}>{caption}</Text>
+                </View>
+              )}
+            </View>
 
-            {progress.complete ? (
-              <Button label="Unlock level two" onPress={() => router.push('/levelup')} />
-            ) : (
-              <Card>
-                <Practice />
-                <Body>Nearby-store alert</Body>
-                <Body muted>Pretend you just walked past a store that has a missing piece in stock and in budget.</Body>
-                <Button label="Try a practice store alert" kind="secondary" disabled={!canAlert || Boolean(banner)} onPress={practiceAlert} />
-              </Card>
-            )}
+            <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
+              <Roller
+                key={`roller-${level}-${lane}`}
+                items={items}
+                initialIndex={startAt}
+                width={stage.w}
+                height={rollerH}
+                onFocus={setFocus}
+                onOpen={(i) => router.push({ pathname: '/piece/[id]', params: { id: pieces[i].id } })}
+              />
+            </View>
           </>
         )}
-
-        <Button label="Add what you already have" kind="secondary" onPress={() => router.push('/closet')} />
-        <Button
-          label="Start the practice over"
-          kind="secondary"
-          onPress={() => {
-            resetPractice();
-            router.replace('/onboarding');
-          }}
-        />
-      </Screen>
-
-      {banner && (
-        <Animated.View style={[styles.banner, { top: insets.top + 8, backgroundColor: p.surfaceRaised, borderColor: p.accent, transform: [{ translateY: bannerY }] }]}>
-          <Pressable
-            onPress={() => {
-              setAlert(banner);
-              setBanner(null);
-              openShop(banner.itemId, banner.product.id);
-            }}>
-            <Text style={{ color: p.textMuted, fontSize: 12 }}>STYLE BUILDER · PRACTICE · now</Text>
-            <Text style={{ color: p.text, fontSize: font.md, fontWeight: '700' }}>{itemById(banner.itemId)?.name} nearby</Text>
-            <Text style={{ color: p.text }}>
-              In stock at {banner.product.store}, {banner.distanceMi} mi away, {formatMoney(banner.product.price)}. Fits your budget.
-            </Text>
-          </Pressable>
-        </Animated.View>
-      )}
+      </View>
+      <BottomNav active="figure" />
+      <LevelCelebration
+        level={celebrating}
+        onDone={() => {
+          if (celebrating) markCelebrated(celebrating);
+          setCelebrating(null);
+        }}
+      />
     </View>
   );
 }
 
-/** "Courtney Ryan and Kevin Samuels" from a list of sources, without repeats. */
-function authors(ids: SourceId[]): string {
-  const names = [...new Set(ids.map((id) => SOURCES[id].author))];
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+function Arrow({ dir, disabled, onPress, label }: { dir: string; disabled: boolean; onPress: () => void; label: string }) {
+  const p = usePalette();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} hitSlop={10} style={[styles.arrow, { opacity: disabled ? 0.25 : 1 }]}>
+      <Text style={{ color: p.text, fontSize: 30, lineHeight: 32 }}>{dir}</Text>
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
-  header: { gap: space.sm },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, borderWidth: 1.5 },
-  swatch: { width: 28, height: 28, borderRadius: 14 },
-  thumb: { width: 44, height: 44, borderRadius: radius.sm },
-  groupLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 1, marginTop: space.sm },
-  outfitRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 4 },
-  banner: { position: 'absolute', left: 12, right: 12, borderRadius: radius.md, borderWidth: 1.5, padding: space.md, gap: 2 },
+  header: { position: 'absolute', left: space.md, right: space.md, gap: 6 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  title: { fontSize: font.lg, fontWeight: '800', textAlign: 'center' },
+  arrow: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center' },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden', marginHorizontal: 36 },
+  fill: { height: 6, borderRadius: 3 },
+  subRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md, minHeight: 28 },
+  pill: { borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 5 },
+  caption: { alignSelf: 'center', borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm },
 });

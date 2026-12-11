@@ -3,7 +3,18 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { DEFAULT_BUDGET } from '@/logic/catalog';
+import type { Level } from '@/logic/celebrations';
+import type { Occasion } from '@/logic/pieces';
 import type { Budget, StoreAlert } from '@/logic/types';
+
+/** One outfit he wore, logged from Outfits or Today. */
+export interface Worn {
+  /** ISO date and time it was logged. */
+  at: string;
+  name: string;
+  pieceIds: string[];
+  occasion: Occasion | null;
+}
 
 /** A move queued for the avatar on the next home screen visit (a small win). */
 export interface PendingWin {
@@ -42,6 +53,10 @@ interface StyleState {
     passes: string[];
     templateId: string | null;
   };
+  /** Outfits he wore, newest first. */
+  wearLog: Worn[];
+  /** Levels three and four whose celebration video has played on the Figure screen. */
+  celebrated: Level[];
 
   setRevealed: (v: boolean) => void;
   finishOnboarding: () => void;
@@ -59,6 +74,8 @@ interface StyleState {
   swipe: (outfitId: string, like: boolean) => void;
   resetSwipes: () => void;
   chooseTemplate: (id: string) => void;
+  logWear: (w: Worn) => void;
+  markCelebrated: (level: Level) => void;
   resetPractice: () => void;
 }
 
@@ -72,6 +89,8 @@ const initial = {
   alert: null,
   photos: { selfie: null, front: null, side: null, closetVideo: null, items: {} } as Photos,
   levelTwo: { unlocked: false, about: {}, styles: [], likes: [], passes: [], templateId: null },
+  wearLog: [] as Worn[],
+  celebrated: [] as Level[],
 };
 
 export const useStyle = create<StyleState>()(
@@ -110,6 +129,8 @@ export const useStyle = create<StyleState>()(
         }),
       resetSwipes: () => set((s) => ({ levelTwo: { ...s.levelTwo, likes: [], passes: [] } })),
       chooseTemplate: (id) => set((s) => ({ levelTwo: { ...s.levelTwo, templateId: id } })),
+      logWear: (w) => set((s) => ({ wearLog: [w, ...s.wearLog].slice(0, 60) })),
+      markCelebrated: (level) => set((s) => ({ celebrated: s.celebrated.includes(level) ? s.celebrated : [...s.celebrated, level] })),
       resetPractice: () => set({ ...initial }),
     }),
     { name: 'style-builder-practice-v3', storage: createJSONStorage(() => AsyncStorage) },
