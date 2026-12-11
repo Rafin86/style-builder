@@ -9,6 +9,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { FigureStage } from '@/components/FigureStage';
 import { LevelCelebration } from '@/components/LevelCelebration';
 import { Roller, type RollerItem } from '@/components/Roller';
+import { StyleBar } from '@/components/StyleBar';
 import { MOVE_CAPTION } from '@/logic/catalog';
 import { LEVEL_CELEBRATIONS, type Level } from '@/logic/celebrations';
 import { LEVEL_FIGURES } from '@/logic/figures';
@@ -67,7 +68,7 @@ export default function FigureScreen() {
   const focused = pieces[Math.min(focus, pieces.length - 1)];
 
   const [stage, setStage] = useState({ w: 0, h: 0 });
-  const headerH = 92;
+  const headerH = 130;
   const rollerH = stage.h * 0.3;
   const figTop = insets.top + headerH;
   const figH = Math.max(0, stage.h - rollerH + 28 - figTop);
@@ -133,6 +134,7 @@ export default function FigureScreen() {
             </View>
 
             <View style={[styles.header, { top: insets.top + space.sm }]}>
+              <StyleBar />
               <View style={styles.titleRow}>
                 <Arrow dir="‹" disabled={level === 1} onPress={() => step(-1)} label="Previous level" />
                 <View style={{ flex: 1 }}>

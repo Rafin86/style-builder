@@ -3,11 +3,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { PieceThumb } from '@/components/PieceThumb';
+import { WearCheck } from '@/components/WearCheck';
 import { Body, Button, Card, Practice, Screen, Title } from '@/components/ui';
 import { FOUR_OUTFITS } from '@/logic/catalog';
 import { LEVEL_CELEBRATIONS } from '@/logic/celebrations';
 import { formatMoney, itemById } from '@/logic/logic';
 import { OCCASIONS, picksFor, pieceById, piecesThrough, STATUS_LABEL, statusesFor } from '@/logic/pieces';
+import { dueForCheck } from '@/logic/styleiq';
 import type { Product } from '@/logic/types';
 import { useLane, useReachedLevel } from '@/state/progress';
 import { useStyle } from '@/state/store';
@@ -24,6 +26,11 @@ export default function PieceDetail() {
   const unsetOwned = useStyle((s) => s.unsetOwned);
   const lane = useLane();
   const reached = useReachedLevel();
+  const wears = useStyle((s) => (id ? s.wears[id] ?? 0 : 0));
+  const checkedAt = useStyle((s) => (id ? s.checkedAt[id] ?? 0 : 0));
+  const why = useStyle((s) => (id ? s.replace[id] : undefined));
+  const tagReplace = useStyle((s) => s.tagReplace);
+  const replaced = useStyle((s) => s.replaced);
 
   if (!piece) {
     return (
@@ -65,6 +72,38 @@ export default function PieceDetail() {
         }}
       />
 
+      {have && (
+        <Text style={{ color: p.textMuted, fontWeight: '600' }}>
+          Worn {wears} {wears === 1 ? 'time' : 'times'}
+          {why === 'worn-out' ? ' · worn out, replacing' : why === 'replace' ? ' · replacing' : ''}
+        </Text>
+      )}
+
+      {have && !why && dueForCheck(piece.id, wears, checkedAt) && <WearCheck pieceId={piece.id} />}
+
+      {have && why && (
+        <Card style={{ borderColor: p.accent }}>
+          <Text style={[styles.label, { color: p.textMuted }]}>REPLACING IT</Text>
+          <Body>
+            {why === 'worn-out'
+              ? 'Get the same piece again, or move up a step. When the new one arrives, tap below: the old one goes to your Hall of Fame and the new one starts fresh.'
+              : 'Pick a replacement below. When it arrives, tap below and the new one starts fresh.'}
+          </Body>
+          <Button
+            label="I replaced it"
+            onPress={() => {
+              replaced(piece.id);
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+            }}
+          />
+          <Button label="Keep wearing it, no replacement" kind="secondary" onPress={() => tagReplace(piece.id, null)} />
+        </Card>
+      )}
+
+      {have && !why && (
+        <Button label="Tag it to replace" kind="secondary" onPress={() => tagReplace(piece.id, 'replace')} />
+      )}
+
       <Card>
         <Text style={[styles.label, { color: p.textMuted }]}>HOW IT SHOULD FIT</Text>
         <Body>{piece.why}</Body>
@@ -91,11 +130,11 @@ export default function PieceDetail() {
           <Text style={[styles.label, { color: p.textMuted }]}>WHAT TO BUY</Text>
           <Practice text="Example stores" />
         </View>
-        {picks.budget && <Pick title={picks.budget.price <= budget.perPiece ? 'Budget pick' : 'Cheapest option'} product={picks.budget} />}
-        {picks.upgrade && <Pick title="Upgrade pick" product={picks.upgrade} />}
+        {picks.budget && <Pick title={why ? 'Same piece again' : picks.budget.price <= budget.perPiece ? 'Budget pick' : 'Cheapest option'} product={picks.budget} />}
+        {picks.upgrade && <Pick title={why ? 'Or upgrade' : 'Upgrade pick'} product={picks.upgrade} />}
         {!picks.budget && <Body muted>Picks for this piece come in a later version.</Body>}
         <Text style={{ color: p.textMuted, fontSize: font.sm }}>Your budget: {formatMoney(budget.perPiece)} a piece</Text>
-        {shoppable && !have && <Button label="See every option" kind="secondary" onPress={() => router.push({ pathname: '/shop/[item]', params: { item: piece.id } })} />}
+        {shoppable && (!have || why) && <Button label="See every option" kind="secondary" onPress={() => router.push({ pathname: '/shop/[item]', params: { item: piece.id } })} />}
       </Card>
 
       <Button label="Back" kind="secondary" onPress={() => router.back()} />

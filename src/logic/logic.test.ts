@@ -18,6 +18,8 @@ import {
   templateChoices,
 } from './logic';
 import * as pieces from './pieces';
+import { dueForCheck, IQ_UNLOCK, nextCheckAt, rate, scoreOutfit, strongClash, styleIq, type LoggedOutfit } from './styleiq';
+import { colourName, lovedColours, nextCard, type Swipe } from './taste';
 
 describe('budget filter', () => {
   it('never shows a product above the per-piece budget', () => {
@@ -219,5 +221,134 @@ describe('levels and the roller', () => {
 
   it('has example picks for every piece in every lane', () => {
     for (const lane of ['sartorial', 'smart', 'rugged', 'street'] as const) for (const p of pieces.allPieces(lane)) assert.ok(pieces.picksFor(p.id, { perPiece: 1000, monthly: 100 }).budget, p.id);
+  });
+});
+
+
+describe('style IQ: rating pieces', () => {
+  const casual = [
+    { id: 'white-tee', colour: '#F3EAD8' },
+    { id: 'dark-jeans', colour: '#24324D' },
+    { id: 'white-sneakers', colour: '#EFE6D4' },
+  ];
+  it('a casual outfit of neutrals is all green', () => {
+    for (const w of casual) assert.equal(rate(w, casual).dot, 'green');
+    assert.ok(scoreOutfit(casual).match >= 90);
+  });
+  it('a suit with a tee is marked down for dressiness', () => {
+    const out = [
+      { id: 'white-tee', colour: '#F3EAD8' },
+      { id: 'charcoal-suit', colour: '#3A3C42' },
+      { id: 'dress-shoes', colour: '#4A2E1E' },
+    ];
+    assert.notEqual(rate(out[0], out).dot, 'green');
+    assert.ok(rate(out[0], out).reasons.length > 0);
+  });
+  it('a black belt with brown shoes is marked down', () => {
+    const out = [
+      { id: 'dark-jeans', colour: '#24324D' },
+      { id: 'boots', colour: '#6B4630' },
+      { id: 'brown-belt', colour: '#111111' },
+    ];
+    assert.notEqual(rate(out[2], out).dot, 'green');
+  });
+  it('a strong clash needs a linking colour', () => {
+    const linked = [
+      { id: 'white-tee', colour: '#F3EAD8' },
+      { id: 'chinos', colour: '#5E6B3A' },
+      { id: 'casual-jacket', colour: '#5E6B3A' },
+      { id: 'white-sneakers', colour: '#EFE6D4' },
+    ];
+    assert.equal(strongClash(linked, ['casual-jacket']), true);
+    assert.equal(strongClash(linked, ['casual-jacket', 'chinos', 'white-tee']), false);
+  });
+  it('higher-level pieces earn more points for the same match', () => {
+    const a = scoreOutfit([{ id: 'white-tee', colour: '#F3EAD8' }, { id: 'dark-jeans', colour: '#24324D' }]);
+    assert.ok(a.points >= a.match);
+  });
+});
+
+describe('style IQ: titles', () => {
+  const great = (tier: 1 | 2 | 3 | 4, extra: Partial<LoggedOutfit> = {}, i = 0): LoggedOutfit => ({
+    pieceIds: [`p${i}`, 'dark-jeans'],
+    points: 110,
+    match: 95,
+    tier,
+    additions: 0,
+    ...extra,
+  });
+  it('stays hidden until enough outfits', () => {
+    const iq = styleIq(Array.from({ length: IQ_UNLOCK - 1 }, (_, i) => great(1, {}, i)), {});
+    assert.equal(iq.iq, null);
+    assert.equal(iq.title, 'Style Builder');
+  });
+  it('level one pieces stay a Builder however good the outfits', () => {
+    const iq = styleIq(Array.from({ length: 20 }, (_, i) => great(1, {}, i)), {});
+    assert.notEqual(iq.iq, null);
+    assert.equal(iq.title, 'Style Builder');
+  });
+  it('Range pieces make a Sculptor', () => {
+    assert.equal(styleIq(Array.from({ length: 20 }, (_, i) => great(2, {}, i)), {}).title, 'Style Sculptor');
+  });
+  it('Elevate pieces with clashes make a Scientist, with additions a Pro', () => {
+    assert.equal(styleIq(Array.from({ length: 20 }, (_, i) => great(3, { strongClash: true }, i)), {}).title, 'Style Scientist');
+    assert.equal(styleIq(Array.from({ length: 20 }, (_, i) => great(3, { additions: 2 }, i)), {}).title, 'Style Pro');
+  });
+  it('Genius needs variety and built outfits too', () => {
+    const same = Array.from({ length: 20 }, () => ({ ...great(4, { built: true }), pieceIds: ['a', 'b'] }));
+    assert.notEqual(styleIq(same, {}).title, 'Style Genius');
+    const varied = Array.from({ length: 20 }, (_, i) => great(4, { built: true }, i));
+    assert.equal(styleIq(varied, {}).title, 'Style Genius');
+  });
+});
+
+describe('wear checks', () => {
+  it('a tee is checked at 30 wears, then every 18', () => {
+    assert.equal(nextCheckAt('white-tee', 0), 30);
+    assert.equal(dueForCheck('white-tee', 29, 0), false);
+    assert.equal(dueForCheck('white-tee', 30, 0), true);
+    assert.equal(dueForCheck('white-tee', 40, 30), false);
+    assert.equal(dueForCheck('white-tee', 48, 30), true);
+  });
+  it('a watch is never checked', () => {
+    assert.equal(nextCheckAt('watch', 0), null);
+  });
+});
+
+describe('taste game', () => {
+  const ids = PRODUCTS.map((p) => p.itemId);
+  it('names colours plainly', () => {
+    assert.equal(colourName('#FFFFFF'), 'White');
+    assert.equal(colourName('#22304A'), 'Navy');
+  });
+  it('too expensive shows something about 15 percent cheaper', () => {
+    const swipes: Swipe[] = [{ productId: 'p-tee-3', verdict: 'price' }];
+    const next = nextCard(ids, swipes);
+    assert.ok(next);
+    assert.ok(next.price <= 220 * 0.85);
+  });
+  it('a first not-for-me tries another colour', () => {
+    const swipes: Swipe[] = [{ productId: 'p-chino-1', verdict: 'style' }];
+    const next = nextCard(ids, swipes);
+    assert.ok(next);
+    assert.notEqual(colourName(next.colour), colourName('#A88A64'));
+  });
+  it('loved colours count up and can be removed', () => {
+    const swipes: Swipe[] = [
+      { productId: 'p-swt-1', verdict: 'love' },
+      { productId: 'p-tee-1', verdict: 'love' },
+    ];
+    assert.equal(lovedColours(swipes).length, 2);
+    assert.equal(lovedColours(swipes, [colourName('#3E4A5C')]).length, 1);
+  });
+  it('never repeats a card', () => {
+    const swipes: Swipe[] = [];
+    for (let i = 0; i < PRODUCTS.length; i++) {
+      const c = nextCard(ids, swipes);
+      if (!c) break;
+      assert.ok(!swipes.some((s) => s.productId === c.id));
+      swipes.push({ productId: c.id, verdict: i % 3 === 0 ? 'love' : i % 3 === 1 ? 'price' : 'style' });
+    }
+    assert.equal(nextCard(ids, swipes), null);
   });
 });

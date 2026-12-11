@@ -23,8 +23,9 @@ const SHAPES: Record<Zone, { vb: string; d: string }> = {
  * The picture on a piece's card: his own photo of it when he took one, otherwise a drawing
  * in the piece's colour on the same light panel the figures sit on.
  */
-export function PieceThumb({ pieceId, zone, colour, size, dim = false }: { pieceId: string; zone: Zone; colour: string; size: number; dim?: boolean }) {
-  const photo = useStyle((s) => s.photos.items[pieceId]);
+export function PieceThumb({ pieceId, zone, colour, size, dim = false, photoUri }: { pieceId: string; zone: Zone; colour: string; size: number; dim?: boolean; photoUri?: string | null }) {
+  const own = useStyle((s) => s.photos.items[pieceId]);
+  const photo = photoUri ?? own;
   const s = SHAPES[zone];
   return (
     <View style={{ width: size, height: size, borderRadius: size * 0.24, backgroundColor: FIGURE_PANEL, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', opacity: dim ? 0.55 : 1 }}>
