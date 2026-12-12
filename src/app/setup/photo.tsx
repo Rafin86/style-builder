@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Image, ScrollView, Text, View } from 'react-native';
 
-import { PALETTE_PHOTO } from '@/components/images';
+import { INSTRUCTION_RATIO, PALETTE_PHOTO } from '@/components/images';
 import { Body, Button, H1 } from '@/components/ui';
 import { takePhoto } from '@/logic/camera';
 import { useStore } from '@/state/store';
@@ -20,8 +20,13 @@ export default function PalettePhoto() {
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 24, paddingTop: 64, gap: 22 }}>
       <H1>{"Let's determine your colour palette"}</H1>
-      <View style={{ backgroundColor: '#f3f2ef', borderRadius: 3, overflow: 'hidden' }}>
-        <Image source={PALETTE_PHOTO} style={{ width: '100%', height: 280 }} resizeMode="contain" accessibilityLabel="Silhouette of a man by a window holding white paper under his chin and a phone up for a selfie" />
+      <View style={{ borderRadius: 3, overflow: 'hidden', alignSelf: 'center', width: '78%' }}>
+        <Image
+          source={PALETTE_PHOTO}
+          style={{ width: '100%', aspectRatio: INSTRUCTION_RATIO }}
+          resizeMode="cover"
+          accessibilityLabel="Silhouette of a man by a window holding white paper under his chin and a phone up for a selfie"
+        />
       </View>
       <View style={{ gap: 12 }}>
         {steps.map((s, i) => (

@@ -7,10 +7,10 @@
 - **Not real products.** The app labels them "Example image, not a real product".
 - **License:** made for the app. Check Figma's terms for AI-generated output before the app is published.
 
-## assets/images/palette-photo.png and assets/images/pose.png
+## assets/images/instructions/*.webp
 
-- **What:** the fashion silhouette on the colour photo screen and the example pose on the measurements screen.
-- **By:** made for Style Builder (Daniel's own app assets), no outside source.
+- **What:** the three instructional silhouettes on the setup screens: the white paper selfie for the colour photo, and the front and side poses for the measurement photos.
+- **By:** supplied by Daniel for Style Builder (his Google Drive, Dec 12 2026). Clean silhouettes with no text.
 
 ## Icons and splash
 

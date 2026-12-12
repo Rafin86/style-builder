@@ -14,6 +14,9 @@ export const PIECE_IMAGE: Record<string, number> = {
  
 
  
-export const PALETTE_PHOTO = require('../../assets/images/palette-photo.png');
-export const POSE = require('../../assets/images/pose.png');
+// Daniel's instructional silhouettes for the setup steps (1200 x 1936).
+export const PALETTE_PHOTO = require('../../assets/images/instructions/instructional-white-paper-photo.webp');
+export const POSE_FRONT = require('../../assets/images/instructions/instructional-measurement-photo.webp');
+export const POSE_SIDE = require('../../assets/images/instructions/instructional-measurement-photo-side.webp');
+export const INSTRUCTION_RATIO = 1200 / 1936;
  

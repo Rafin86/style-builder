@@ -13,6 +13,7 @@ type State = {
   colourPhoto: string | null;
   palette: Palette | null;
   measurePhoto: string | null;
+  measureSidePhoto: string | null;
   measurements: Measurements;
   topPrices: Record<string, number>;
   tourDone: Record<string, boolean>;
@@ -39,6 +40,7 @@ const initial = {
   colourPhoto: null,
   palette: null,
   measurePhoto: null,
+  measureSidePhoto: null,
   measurements: EMPTY_MEASUREMENTS,
   topPrices: Object.fromEntries(LEVEL_ONE.map((p) => [p.id, p.suggestedTop])),
   tourDone: {},
