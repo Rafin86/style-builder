@@ -10,6 +10,7 @@ import { captureProblem, recordVideo } from '@/logic/camera';
 import { EXAMPLE_CLOSET_SCAN, LEVEL_ONE } from '@/logic/catalog';
 import { levelProgress } from '@/logic/logic';
 import type { ClosetFinding } from '@/logic/types';
+import { pieceAdded } from '@/state/feedback';
 import { useStyle } from '@/state/store';
 import { radius, space, usePalette } from '@/state/theme';
 
@@ -168,6 +169,7 @@ export default function Closet() {
                   accessibilityRole="button"
                   onPress={() => {
                     setOwned(i.id, i.colour, false);
+                    pieceAdded();
                     setItemPhoto(i.id, snapUri);
                     setAdded(i.name);
                     setSnapUri(null);
@@ -196,7 +198,13 @@ export default function Closet() {
                 key={i.id}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: have }}
-                onPress={() => (have ? unsetOwned(i.id) : setOwned(i.id, i.colour, false))}
+                onPress={() => {
+                  if (have) unsetOwned(i.id);
+                  else {
+                    setOwned(i.id, i.colour, false);
+                    pieceAdded();
+                  }
+                }}
                 style={[styles.tick, { backgroundColor: p.surface, borderColor: have ? p.accent : p.surfaceRaised }]}>
                 {photos.items[i.id] ? (
                   <Image source={{ uri: photos.items[i.id] }} style={styles.thumb} accessibilityLabel={`Your photo of the ${i.name}`} />

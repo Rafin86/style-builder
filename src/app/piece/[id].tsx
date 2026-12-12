@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { PieceThumb } from '@/components/PieceThumb';
+import { Zoomable } from '@/components/Zoomable';
 import { WearCheck } from '@/components/WearCheck';
 import { Body, Button, Card, Practice, Screen, Title } from '@/components/ui';
 import { FOUR_OUTFITS } from '@/logic/catalog';
@@ -12,6 +13,7 @@ import { OCCASIONS, picksFor, pieceById, piecesThrough, STATUS_LABEL, statusesFo
 import { dueForCheck } from '@/logic/styleiq';
 import type { Product } from '@/logic/types';
 import { useLane, useReachedLevel } from '@/state/progress';
+import { pieceAdded } from '@/state/feedback';
 import { useStyle } from '@/state/store';
 import { font, radius, space, usePalette } from '@/state/theme';
 
@@ -51,7 +53,9 @@ export default function PieceDetail() {
   return (
     <Screen>
       <View style={styles.top}>
-        <PieceThumb pieceId={piece.id} zone={piece.zone} colour={piece.colour} size={120} />
+        <Zoomable>
+          <PieceThumb pieceId={piece.id} zone={piece.zone} colour={piece.colour} size={120} />
+        </Zoomable>
         <View style={{ flex: 1, gap: 4 }}>
           <Title>{piece.name}</Title>
           <Text style={{ color: status === 'owned' ? p.accent : p.textMuted, fontWeight: '700' }}>
@@ -67,7 +71,7 @@ export default function PieceDetail() {
           if (have) unsetOwned(piece.id);
           else {
             setOwned(piece.id, piece.colour, false);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+            pieceAdded();
           }
         }}
       />

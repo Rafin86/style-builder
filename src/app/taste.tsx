@@ -9,13 +9,20 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { PieceThumb } from '@/components/PieceThumb';
 import { Body, Button, Card, Practice, Screen, Title } from '@/components/ui';
 import { formatMoney } from '@/logic/logic';
-import { pieceById, piecesThrough } from '@/logic/pieces';
-import { lovedColours, nextCard, type Verdict } from '@/logic/taste';
+import { outfitsFrom, pieceById, piecesThrough } from '@/logic/pieces';
+import { lovedColours, nextCard, shoppingList, type Verdict } from '@/logic/taste';
 import { useLane, useReachedLevel } from '@/state/progress';
 import { useStyle } from '@/state/store';
 import { font, radius, space, usePalette } from '@/state/theme';
 
 const FLING = 110;
+
+/** The first time: one practice swipe of each kind on a sample card, before real suggestions start. */
+const PRACTICE: { verdict: Verdict; ask: string; done: string }[] = [
+  { verdict: 'love', ask: 'Swipe right: you love it.', done: 'That’s a love it.' },
+  { verdict: 'price', ask: 'Now swipe left, starting in the top half: too expensive.', done: 'That’s too expensive.' },
+  { verdict: 'style', ask: 'Now swipe left, starting in the bottom half: not for me.', done: 'That’s not for me.' },
+];
 
 /**
  * The taste game from the Dec 11 UX notes. One example piece at a time.
@@ -35,11 +42,21 @@ export default function Taste() {
   const finishTutorial = useStyle((s) => s.finishTasteTutorial);
   const [showStyle, setShowStyle] = useState(false);
   const [flash, setFlash] = useState<Verdict | null>(null);
+  // Which practice swipe he's on, or null when not practising.
+  const [practice, setPractice] = useState<number | null>(null);
+  const [practiceNote, setPracticeNote] = useState<string | null>(null);
 
   const ids = piecesThrough(reached, lane).map((x) => x.id);
-  const card = nextCard(ids, swipes, removed);
+  const real = nextCard(ids, swipes, removed);
+  const sample = nextCard(ids, [], []);
+  const card = practice !== null && sample ? { ...sample, name: `Sample: ${sample.name}` } : real;
   const loved = lovedColours(swipes, removed);
+  const owned = useStyle((s) => s.owned);
+  const budget = useStyle((s) => s.budget);
+  const listCount = shoppingList(swipes, owned, budget.perPiece).length;
   const piece = card ? pieceById(card.itemId) : undefined;
+  // "Works in 5 outfits": what it makes with what he already owns.
+  const worksIn = card && piece ? outfitsFrom({ ...owned, [piece.id]: card.colour }).filter((o) => o.pieceIds.includes(piece.id)).length : 0;
 
   const x = useSharedValue(0);
   const startY = useSharedValue(0);
@@ -47,6 +64,25 @@ export default function Taste() {
 
   const decide = (verdict: Verdict) => {
     if (!card) return;
+    if (practice !== null) {
+      x.set(0);
+      const want = PRACTICE[practice];
+      if (verdict !== want.verdict) {
+        setPracticeNote(`Not quite. ${want.ask}`);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        return;
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      if (practice + 1 >= PRACTICE.length) {
+        setPractice(null);
+        setPracticeNote(null);
+        finishTutorial();
+        return;
+      }
+      setPractice(practice + 1);
+      setPracticeNote(want.done);
+      return;
+    }
     tasteSwipe(card.id, verdict);
     setFlash(verdict);
     Haptics.selectionAsync().catch(() => {});
@@ -83,7 +119,7 @@ export default function Taste() {
   const loveStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, x.get() / FLING)) }));
   const noStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, -x.get() / FLING)) }));
 
-  if (!tutorialDone) {
+  if (!tutorialDone && practice === null) {
     return (
       <Screen>
         <Title>Find your taste</Title>
@@ -94,7 +130,7 @@ export default function Taste() {
           <Text style={[styles.rule, { color: p.text }]}>← Swipe left from the bottom half: not for me</Text>
           <Body muted>Too expensive shows you something cheaper. Not for me tries another colour first, then another style. Colours you love carry over to everything.</Body>
         </Card>
-        <Button label="Start" onPress={finishTutorial} />
+        <Button label="Practise on a sample card" onPress={() => setPractice(0)} />
         <Button label="Back" kind="secondary" onPress={() => router.back()} />
       </Screen>
     );
@@ -103,14 +139,22 @@ export default function Taste() {
   return (
     <Screen scroll={false}>
       <View style={styles.head}>
-        <Title>Your level&apos;s pieces</Title>
-        <Practice text="Example stores" />
+        <Title>{practice !== null ? `Practice ${practice + 1} of ${PRACTICE.length}` : 'Your level\'s pieces'}</Title>
+        <Practice text={practice !== null ? 'Sample card' : 'Example stores'} />
       </View>
+      {practice !== null && (
+        <Card style={{ borderColor: p.accent }}>
+          {practiceNote && <Text style={{ color: p.accent, fontWeight: '700' }}>{practiceNote}</Text>}
+          <Body>{PRACTICE[practice].ask}</Body>
+        </Card>
+      )}
 
+      {practice === null && (
       <Pressable onPress={() => setShowStyle((v) => !v)} style={[styles.chip, { borderColor: p.accent }]}>
         <Text style={{ color: p.accent, fontWeight: '700' }}>Your style {loved.length ? `· ${loved.length} colours` : ''}</Text>
       </Pressable>
-      {showStyle && (
+      )}
+      {showStyle && practice === null && (
         <Card>
           {loved.length === 0 ? (
             <Body muted>Love a few pieces and your colours show up here.</Body>
@@ -154,6 +198,9 @@ export default function Taste() {
               {card.store} · {card.note}
             </Text>
             <Text style={{ color: p.accent, fontWeight: '800', fontSize: font.lg }}>{formatMoney(card.price)}</Text>
+            <Text style={{ color: p.text, fontSize: font.sm, fontWeight: '700' }}>
+              Works in {worksIn} outfit{worksIn === 1 ? '' : 's'} with what you own
+            </Text>
             <View style={[styles.split, { borderColor: p.textMuted }]} />
             <View style={styles.halves}>
               <Text style={{ color: p.textMuted, fontSize: 12 }}>← top half: too expensive</Text>
@@ -169,10 +216,11 @@ export default function Taste() {
 
       {flash && (
         <Text style={{ color: p.textMuted, textAlign: 'center' }}>
-          {flash === 'love' ? 'Loved it.' : flash === 'price' ? 'Showing something cheaper.' : 'Trying something different.'}
+          {flash === 'love' ? 'Loved it. It’s on your shopping list.' : flash === 'price' ? 'Showing something cheaper.' : 'Trying something different.'}
         </Text>
       )}
 
+      {practice === null && listCount > 0 && <Button label={`Shopping list · ${listCount}`} kind="secondary" onPress={() => router.push('/shopping')} />}
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <Button label="Back" kind="secondary" onPress={() => router.back()} />
@@ -181,7 +229,7 @@ export default function Taste() {
           <Button
             label="Undo"
             kind="secondary"
-            disabled={swipes.length === 0}
+            disabled={swipes.length === 0 || practice !== null}
             onPress={() => {
               undoTaste();
               setFlash(null);

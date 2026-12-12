@@ -94,6 +94,10 @@ interface StyleState {
   /** Colour names he removed from "Your style". */
   removedColours: string[];
   tasteTutorialDone: boolean;
+  /** Pieces worn since they were last washed. Wearing a piece marks it; he ticks it clean again. */
+  dirty: Record<string, boolean>;
+  /** Piece id -> his own note, such as "needs tailoring". */
+  notes: Record<string, string>;
 
   setRevealed: (v: boolean) => void;
   finishOnboarding: () => void;
@@ -123,6 +127,9 @@ interface StyleState {
   removeColour: (name: string) => void;
   restoreColours: () => void;
   finishTasteTutorial: () => void;
+  setClean: (pieceId: string, clean: boolean) => void;
+  allClean: () => void;
+  setNote: (pieceId: string, note: string) => void;
   /** Practice tools, so the late features can be tried without weeks of wear. */
   practiceWears: (n: number) => void;
   practiceOutfits: (n: number) => void;
@@ -148,6 +155,8 @@ const initial = {
   tasteSwipes: [] as Swipe[],
   removedColours: [] as string[],
   tasteTutorialDone: false,
+  dirty: {} as Record<string, boolean>,
+  notes: {} as Record<string, string>,
 };
 
 /** Fill in an outfit's Style IQ scoring from the colours of his own pieces. */
@@ -182,7 +191,11 @@ export const useStyle = create<StyleState>()(
         set((s) => {
           const owned = { ...s.owned };
           delete owned[itemId];
-          return { owned };
+          const dirty = { ...s.dirty };
+          delete dirty[itemId];
+          const notes = { ...s.notes };
+          delete notes[itemId];
+          return { owned, dirty, notes };
         }),
       setPhoto: (which, uri) => set((s) => ({ photos: { ...s.photos, [which]: uri } })),
       setItemPhoto: (itemId, uri) => set((s) => ({ photos: { ...s.photos, items: { ...s.photos.items, [itemId]: uri } } })),
@@ -201,7 +214,11 @@ export const useStyle = create<StyleState>()(
       resetSwipes: () => set((s) => ({ levelTwo: { ...s.levelTwo, likes: [], passes: [] } })),
       chooseTemplate: (id) => set((s) => ({ levelTwo: { ...s.levelTwo, templateId: id } })),
       logWear: (w) =>
-        set((s) => ({ wearLog: [scored(w, s.owned), ...s.wearLog].slice(0, 60), wears: addWears(s.wears, w.pieceIds) })),
+        set((s) => ({
+          wearLog: [scored(w, s.owned), ...s.wearLog].slice(0, 60),
+          wears: addWears(s.wears, w.pieceIds),
+          dirty: { ...s.dirty, ...Object.fromEntries(w.pieceIds.map((id) => [id, true])) },
+        })),
       markCelebrated: (level) => set((s) => ({ celebrated: s.celebrated.includes(level) ? s.celebrated : [...s.celebrated, level] })),
       markChecked: (pieceId) => set((s) => ({ checkedAt: { ...s.checkedAt, [pieceId]: s.wears[pieceId] ?? 0 } })),
       tagReplace: (pieceId, why) =>
@@ -235,6 +252,21 @@ export const useStyle = create<StyleState>()(
       removeColour: (name) => set((s) => ({ removedColours: s.removedColours.includes(name) ? s.removedColours : [...s.removedColours, name] })),
       restoreColours: () => set({ removedColours: [] }),
       finishTasteTutorial: () => set({ tasteTutorialDone: true }),
+      setClean: (pieceId, clean) =>
+        set((s) => {
+          const dirty = { ...s.dirty };
+          if (clean) delete dirty[pieceId];
+          else dirty[pieceId] = true;
+          return { dirty };
+        }),
+      allClean: () => set({ dirty: {} }),
+      setNote: (pieceId, note) =>
+        set((s) => {
+          const notes = { ...s.notes };
+          if (note.trim()) notes[pieceId] = note.trim();
+          else delete notes[pieceId];
+          return { notes };
+        }),
       practiceWears: (n) => set((s) => ({ wears: addWears(s.wears, Object.keys(s.owned), n) })),
       practiceOutfits: (n) =>
         set((s) => {

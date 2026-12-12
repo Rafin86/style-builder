@@ -113,3 +113,25 @@ export function nextCard(itemIds: string[], swipes: Swipe[], removedColours: str
   const scoreOf = (p: Product) => (loved.includes(colourName(p.colour)) ? 2 : 0) + (zoneOf(p) !== lastZone ? 1 : 0);
   return [...pool].sort((a, b) => scoreOf(b) - scoreOf(a))[0];
 }
+
+/** A loved suggestion on the shopping list. */
+export interface ListItem {
+  product: Product;
+  /** Within his per-piece budget now, or one to save up for. */
+  inBudget: boolean;
+}
+
+/**
+ * The shopping list: every piece he swiped "love it" on and doesn't own yet, sorted by budget
+ * tier. Within budget comes first, the pricier ones on top, because when there's extra
+ * money the more expensive piece gets priority. Then the ones to save up for, cheapest first.
+ */
+export function shoppingList(swipes: Swipe[], owned: Record<string, string>, perPiece: number): ListItem[] {
+  const loved = new Set(swipes.filter((s) => s.verdict === 'love').map((s) => s.productId));
+  const items = PRODUCTS.filter((p) => loved.has(p.id) && !owned[p.itemId]);
+  // One per piece: the last one he loved for it wins a place, the others are the same need.
+  const byPiece = new Map<string, Product>();
+  for (const p of items) if (!byPiece.has(p.itemId) || p.price <= perPiece) byPiece.set(p.itemId, p);
+  const list = [...byPiece.values()].map((product) => ({ product, inBudget: product.price <= perPiece }));
+  return [...list.filter((x) => x.inBudget).sort((a, b) => b.product.price - a.product.price), ...list.filter((x) => !x.inBudget).sort((a, b) => a.product.price - b.product.price)];
+}

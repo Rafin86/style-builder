@@ -352,3 +352,66 @@ describe('taste game', () => {
     assert.equal(nextCard(ids, swipes), null);
   });
 });
+
+describe('saved outfits', () => {
+  it('lists each worn outfit once, most recent first, counting wears', async () => {
+    const { savedOutfits } = await import('./outfits');
+    const log = [
+      { at: '2026-12-12T10:00:00Z', name: 'B', pieceIds: ['shirt', 'chinos', 'boots'] },
+      { at: '2026-12-11T10:00:00Z', name: 'A', pieceIds: ['tee', 'jeans', 'sneakers'] },
+      { at: '2026-12-10T10:00:00Z', name: 'B again', pieceIds: ['boots', 'shirt', 'chinos'] },
+    ];
+    const saved = savedOutfits(log);
+    assert.equal(saved.length, 2);
+    assert.equal(saved[0].name, 'B');
+    assert.equal(saved[0].times, 2);
+    assert.equal(saved[1].times, 1);
+  });
+
+  it('deals cards into a centred grid', async () => {
+    const { dealTargets } = await import('./outfits');
+    const t = dealTargets(4, 2, 100, 10);
+    assert.deepEqual(t, [
+      { x: -55, y: -55 },
+      { x: 55, y: -55 },
+      { x: -55, y: 55 },
+      { x: 55, y: 55 },
+    ]);
+    // A short last row is centred too.
+    assert.equal(dealTargets(3, 2, 100, 10)[2].x, 0);
+  });
+
+  it('orders a collage from head to feet', async () => {
+    const { collageOrder } = await import('./outfits');
+    const order = collageOrder([{ zone: 'shoes' as const }, { zone: 'top' as const }, { zone: 'bottom' as const }]).map((x) => x.zone);
+    assert.deepEqual(order, ['top', 'bottom', 'shoes']);
+  });
+});
+
+describe('level progress', () => {
+  it('counts only the pieces a level adds', () => {
+    const all = pieces.piecesThrough(2, 'smart' as pieces.Lane);
+    const own = Object.fromEntries(all.filter((x) => x.level === 1).map((x) => [x.id, x.colour]));
+    const c = pieces.levelCount(2, 'smart' as pieces.Lane, own);
+    assert.equal(c.owned, 0);
+    assert.equal(c.total, all.filter((x) => x.level === 2).length);
+  });
+});
+
+describe('shopping list', () => {
+  it('lists loved pieces not yet owned, in budget first', async () => {
+    const { shoppingList } = await import('./taste');
+    const cheap = PRODUCTS.slice().sort((a, b) => a.price - b.price)[0];
+    const dear = PRODUCTS.filter((p) => p.itemId !== cheap.itemId).sort((a, b) => b.price - a.price)[0];
+    const swipes = [
+      { productId: dear.id, verdict: 'love' as const },
+      { productId: cheap.id, verdict: 'love' as const },
+    ];
+    const list = shoppingList(swipes, {}, cheap.price);
+    assert.equal(list[0].product.id, cheap.id);
+    assert.equal(list[0].inBudget, true);
+    assert.equal(list[1].inBudget, dear.price <= cheap.price);
+    // Owned pieces drop off.
+    assert.equal(shoppingList(swipes, { [cheap.itemId]: cheap.colour }, cheap.price).length, 1);
+  });
+});

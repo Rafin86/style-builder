@@ -66,6 +66,7 @@ export default function Shop() {
   const budget = useStyle((s) => s.budget);
   const setOwned = useStyle((s) => s.setOwned);
   const [picked, setPicked] = useState<string | null>(params.product ?? null);
+  const [showOver, setShowOver] = useState(false);
 
   if (!item) {
     return (
@@ -79,7 +80,8 @@ export default function Shop() {
   const { shown, hidden } = productsFor(item.id, budget);
   // The alert's product goes first so it is the one he is wearing when the screen opens.
   const ordered = params.product ? [...shown].sort((a, b) => (a.id === params.product ? -1 : b.id === params.product ? 1 : 0)) : shown;
-  const choice = ordered.find((x) => x.id === picked) ?? null;
+  const near = hidden.filter((x) => x.price <= budget.perPiece * 1.25);
+  const choice = [...ordered, ...near].find((x) => x.id === picked) ?? null;
   const authors = [...new Set(item.sources.map((s) => SOURCES[s].author))].join(' and ');
 
   return (
@@ -109,10 +111,20 @@ export default function Shop() {
         </Card>
       )}
 
-      {hidden.length > 0 && (
-        <Body muted>
-          {hidden.length} {hidden.length === 1 ? 'option is' : 'options are'} hidden because {hidden.length === 1 ? 'it costs' : 'they cost'} more than your {formatMoney(budget.perPiece)} budget.
-        </Body>
+      {/* Picks just outside the budget (up to about 25% over) wait behind a quiet button. */}
+      {near.length > 0 && (
+        <Pressable accessibilityRole="button" onPress={() => setShowOver((v) => !v)} style={[styles.over, { borderColor: p.textMuted }]}>
+          <Text style={{ color: p.textMuted, fontWeight: '700', fontSize: font.sm }}>
+            Out of budget · {near.length} {showOver ? '▲' : '▼'}
+          </Text>
+        </Pressable>
+      )}
+      {showOver && (
+        <View style={styles.row}>
+          {near.map((prod) => (
+            <ProductCard key={prod.id} product={prod} selected={picked === prod.id} highlighted={false} onPress={() => setPicked(prod.id)} />
+          ))}
+        </View>
       )}
 
       <Card>
@@ -133,6 +145,7 @@ export default function Shop() {
 }
 
 const styles = StyleSheet.create({
+  over: { alignSelf: 'flex-end', borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   cardWrap: { width: '47%', minHeight: 190 },
   card: { flex: 1, borderRadius: radius.md, borderWidth: 1.5, padding: space.md, gap: 6, backfaceVisibility: 'hidden' },
