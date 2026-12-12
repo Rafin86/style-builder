@@ -1,0 +1,63 @@
+import { router } from 'expo-router';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+
+import { OutfitArt, ShopArt } from '@/components/CardArt';
+import { Thumb } from '@/components/Thumb';
+import { Bubble, GradientHeart, Label, Screen } from '@/components/ui';
+import { LEVEL_ONE } from '@/logic/catalog';
+import { outfitUnlocked } from '@/logic/logic';
+import { useStore } from '@/state/store';
+import { SERIF, useTheme } from '@/state/theme';
+
+export default function Home() {
+  const t = useTheme();
+  const owned = useStore((s) => s.owned);
+  const bubbleSeen = useStore((s) => s.bubbleSeen);
+  const set = useStore((s) => s.set);
+  const unlocked = outfitUnlocked(owned);
+  const big = { flex: 1, backgroundColor: t.surface, borderRadius: 3, padding: 16, justifyContent: 'flex-end' as const, gap: 4, elevation: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } };
+  return (
+    <Screen edges={['top']}>
+      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 12, gap: 14 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontFamily: SERIF, fontSize: 28, color: t.ink }}>Home</Text>
+          <Pressable onPress={() => router.push('/lists')} accessibilityLabel="Wish list and saved list" hitSlop={12}>
+            <GradientHeart size={26} />
+          </Pressable>
+        </View>
+        <Pressable
+          onPress={() => {
+            set({ bubbleSeen: true });
+            router.navigate('/shop');
+          }}
+          style={[big, { borderLeftWidth: 3, borderLeftColor: t.a1, zIndex: 2 }]}>
+          <View style={{ flex: 1, minHeight: 60 }}>
+            <ShopArt />
+          </View>
+          <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>Shop</Text>
+          <Label>Swipe to window shop</Label>
+          {!bubbleSeen ? (
+            <View style={{ position: 'absolute', right: 10, bottom: -54 }}>
+              <Bubble text="Let's play a game to learn your style" tail="up" />
+            </View>
+          ) : null}
+        </Pressable>
+        <Pressable disabled={!unlocked} onPress={() => router.push('/build')} style={[big, { borderLeftWidth: 3, borderLeftColor: unlocked ? t.a2 : 'transparent' }]}>
+          <View style={{ flex: 1, minHeight: 60, opacity: unlocked ? 1 : 0.5 }}>
+            <OutfitArt muted={!unlocked} />
+          </View>
+          <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink, opacity: unlocked ? 1 : 0.42 }}>Build an outfit</Text>
+          {!unlocked ? <Text style={{ fontSize: 11, color: t.mute, opacity: 0.8 }}>Unlocks once you own a top, a bottom and shoes</Text> : null}
+        </Pressable>
+        <View style={{ gap: 8, paddingBottom: 12 }}>
+          <Label>Level one wardrobe</Label>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+            {LEVEL_ONE.map((p) => (
+              <Thumb key={p.id} pieceId={p.id} size={64} showName={false} onPress={() => router.push({ pathname: '/piece/[id]', params: { id: p.id } })} />
+            ))}
+          </ScrollView>
+        </View>
+      </View>
+    </Screen>
+  );
+}

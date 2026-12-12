@@ -1,0 +1,81 @@
+# Builds the installable Android APK of Style Builder v1 (the tutorial test version)
+# on this GitHub runner and attaches it to its own GitHub release. Tags start with
+# "v1-test-" so they never mix with the other Style Builder releases.
+# The build runs on the runner (free), not on EAS servers. It uses the same EXPO_TOKEN
+# secret as the other Style Builder workflows.
+# Runs on every push to the `v1` branch, or by hand from the Actions tab.
+name: Build Style Builder v1 APK
+
+on:
+  push:
+    branches: [v1]
+    paths-ignore: ['.github/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: v1-apk-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check for the Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add an EXPO_TOKEN secret to this repo first."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Tests
+        run: npm test
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Link the EAS project if app.json has none yet
+        run: |
+          if ! jq -e '.expo.extra.eas.projectId' app.json > /dev/null; then
+            eas init --non-interactive --force
+          fi
+
+      - name: Build the APK on this runner
+        run: |
+          VERSION=$(jq -r '.expo.version' app.json)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          eas build --local --platform android --profile preview --non-interactive --output "style-builder-v1-$VERSION.apk"
+
+      - name: Publish a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1-test-${VERSION}-build${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "style-builder-v1-$VERSION.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Style Builder v1 test $VERSION (build $GITHUB_RUN_NUMBER)" \
+            --notes "Android APK of the Style Builder v1 tutorial test version, built from commit $GITHUB_SHA. Installs beside the other Style Builder apps. Allow installs from unknown sources when Android asks."

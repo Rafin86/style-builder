@@ -1,0 +1,84 @@
+import { router } from 'expo-router';
+import { Alert, ScrollView, Text, View } from 'react-native';
+
+import { Card, GradientBar, Label, Screen } from '@/components/ui';
+import { LEVEL_ONE } from '@/logic/catalog';
+import { foundationTotal, monthsToGoal } from '@/logic/logic';
+import { useStore } from '@/state/store';
+import { SERIF, useTheme } from '@/state/theme';
+
+export default function Profile() {
+  const t = useTheme();
+  const s = useStore();
+  const have = LEVEL_ONE.filter((p) => s.owned[p.id]).length;
+  const total = foundationTotal(s.topPrices, s.owned);
+  const months = monthsToGoal(total, s.monthly, s.saved);
+  const m = s.measurements;
+  const edit = (text: string, onPress: () => void) => (
+    <Text onPress={onPress} style={{ color: t.a1, fontSize: 13, fontWeight: '600' }}>
+      {text}
+    </Text>
+  );
+  const row = (title: string, action: React.ReactNode) => (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Label>{title}</Label>
+      {action}
+    </View>
+  );
+  return (
+    <Screen edges={['top']}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, gap: 16, paddingBottom: 40 }}>
+        <Text style={{ fontFamily: SERIF, fontSize: 28, color: t.ink }}>Profile</Text>
+        <View style={{ gap: 8 }}>
+          <Label>Current level</Label>
+          <Text style={{ fontFamily: SERIF, fontSize: 22, color: t.ink }}>Level one: Foundation</Text>
+          <GradientBar height={6} progress={have / LEVEL_ONE.length} track />
+          <Text style={{ color: t.mute, fontSize: 12 }}>
+            {have} of {LEVEL_ONE.length} pieces owned
+          </Text>
+        </View>
+        <Card edge={t.a2} style={{ gap: 10 }}>
+          {row('Your palette', edit('Retake photo', () => router.push('/setup/photo')))}
+          <Text style={{ fontFamily: SERIF, fontSize: 18, color: t.ink }}>{s.palette?.name ?? 'Not set yet'}</Text>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {(s.palette?.colours ?? []).map((c) => (
+              <View key={c} style={{ flex: 1, height: 28, backgroundColor: c, borderRadius: 2 }} />
+            ))}
+          </View>
+        </Card>
+        <Card edge={t.a2} style={{ gap: 8 }}>
+          {row('Measurements', edit('Edit', () => router.push('/setup/enter')))}
+          <Text style={{ color: t.ink, fontSize: 14, lineHeight: 22 }}>
+            Chest {m.chest || '–'} · Waist {m.waist || '–'} · Hips {m.hips || '–'}
+            {'\n'}Inseam {m.inseam || '–'} · Neck {m.neck || '–'} · Sleeve {m.sleeve || '–'} · Shoulders {m.shoulders || '–'}
+          </Text>
+          <Text style={{ color: t.mute, fontSize: 11 }}>Inches</Text>
+        </Card>
+        <Card edge={t.a2} style={{ gap: 8 }}>
+          {row('Budget', edit('Edit', () => router.push('/setup/capsule')))}
+          <Text style={{ color: t.ink, fontSize: 14, lineHeight: 22 }}>
+            ${s.monthly} a month · ${s.saved} saved
+            {'\n'}${total} left to finish level one{months != null ? ` · about ${months} month${months === 1 ? '' : 's'}` : ''}
+          </Text>
+        </Card>
+        <Text
+          onPress={() =>
+            Alert.alert('Start the test over?', 'This clears your palette, measurements, budget, lists and outfits on this phone.', [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Start over',
+                style: 'destructive',
+                onPress: () => {
+                  s.reset();
+                  router.replace('/');
+                },
+              },
+            ])
+          }
+          style={{ color: t.mute, fontSize: 12, textAlign: 'center', textDecorationLine: 'underline', paddingTop: 10 }}>
+          Start the test over
+        </Text>
+      </ScrollView>
+    </Screen>
+  );
+}

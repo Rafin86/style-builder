@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "Style Builder v1",
+    "slug": "style-builder",
+    "version": "0.3.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "stylebuilderv1",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#FFFFFF",
+    "android": {
+      "package": "com.rafin86.stylebuilder.v1",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.rafin86.stylebuilder.v1"
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 140
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Style Builder uses the camera for your colour photo, your measurement photo and photos of clothes you own.",
+          "photosPermission": "Style Builder lets you choose photos of clothes you already have."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "owner": "drod86"
+  }
+}
