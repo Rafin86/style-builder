@@ -153,8 +153,9 @@ export function reachedLevel(owned: Record<string, string>, lane: Lane, levelTwo
   return 4;
 }
 
+/** Progress for one level: only the new pieces that level adds, not the ones carried over from below. */
 export function levelCount(level: Level, lane: Lane, owned: Record<string, string>): { owned: number; total: number } {
-  const pieces = piecesThrough(level, lane);
+  const pieces = piecesThrough(level, lane).filter((p) => p.level === level);
   return { owned: pieces.filter((p) => owned[p.id]).length, total: pieces.length };
 }
 

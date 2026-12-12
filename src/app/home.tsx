@@ -2,21 +2,25 @@ import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, useSimultaneousGestures } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Backdrop } from '@/components/Backdrop';
-import { BottomNav } from '@/components/BottomNav';
+import { BottomNav, useTabSwipe } from '@/components/BottomNav';
 import { FigureStage } from '@/components/FigureStage';
 import { LevelCelebration } from '@/components/LevelCelebration';
 import { Roller, type RollerItem } from '@/components/Roller';
 import { StyleBar } from '@/components/StyleBar';
+import { usePinchZoom } from '@/components/Zoomable';
 import { MOVE_CAPTION } from '@/logic/catalog';
 import { LEVEL_CELEBRATIONS, type Level } from '@/logic/celebrations';
 import { LEVEL_FIGURES } from '@/logic/figures';
 import { itemById } from '@/logic/logic';
-import { LANE_NAMES, levelCount, piecesThrough, statusesFor } from '@/logic/pieces';
+import { LANE_NAMES, levelCount, pieceById, piecesThrough, statusesFor } from '@/logic/pieces';
 import { useBackdropStill } from '@/state/backdrop';
 import { useLane, useReachedLevel } from '@/state/progress';
+import { pieceAdded } from '@/state/feedback';
 import { useStyle } from '@/state/store';
 import { font, radius, space, usePalette } from '@/state/theme';
 
@@ -43,6 +47,10 @@ export default function FigureScreen() {
   const clearWin = useStyle((s) => s.clearWin);
   const lane = useLane();
   const reached = useReachedLevel();
+  const swipe = useTabSwipe('figure');
+  // Pinch the figure to look closer; swipe sideways for the next tab.
+  const zoom = usePinchZoom();
+  const figureGestures = useSimultaneousGestures(swipe, zoom.gesture);
 
   const [level, setLevel] = useState<Level>(reached);
   // Follow him up when he reaches a new level.
@@ -56,6 +64,9 @@ export default function FigureScreen() {
   const statuses = useMemo(() => statusesFor(pieces, owned, reached), [pieces, owned, reached]);
   // Start on the next piece, or on the level's own first piece when there is none.
   const startAt = Math.max(0, statuses.indexOf('next') >= 0 ? statuses.indexOf('next') : pieces.findIndex((x) => x.level === level));
+  // A piece he just bought: the roller lands on it.
+  const [landOn, setLandOn] = useState<{ id: string; n: number } | null>(null);
+  const landIndex = landOn ? pieces.findIndex((x) => x.id === landOn.id) : -1;
   const [focus, setFocus] = useState(startAt);
   const [focusLevel, setFocusLevel] = useState<Level>(level);
   if (focusLevel !== level) {
@@ -92,13 +103,20 @@ export default function FigureScreen() {
     useCallback(() => {
       if (!pendingWin) return;
       const item = itemById(pendingWin.itemId);
+      const piece = pieceById(pendingWin.itemId);
       clearWin();
-      if (!item) return;
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setCaption(`${item.name}: ${MOVE_CAPTION[item.move]}`);
-      const id = setTimeout(() => setCaption(null), 2600);
-      return () => clearTimeout(id);
-    }, [pendingWin, clearWin]),
+      if (!item && !piece) return;
+      // The chord and buzz, and the roller lands on the new piece.
+      pieceAdded();
+      const id = item?.id ?? piece!.id;
+      setLandOn((l) => ({ id, n: (l?.n ?? 0) + 1 }));
+      const at = pieces.findIndex((x) => x.id === id);
+      if (at >= 0) setFocus(at);
+      else if (piece) setLevel(piece.level);
+      setCaption(item ? `${item.name}: ${MOVE_CAPTION[item.move]}` : `${piece!.name} is in your wardrobe.`);
+      const t = setTimeout(() => setCaption(null), 2600);
+      return () => clearTimeout(t);
+    }, [pendingWin, clearWin, pieces]),
   );
 
   const step = (dir: -1 | 1) => {
@@ -122,7 +140,7 @@ export default function FigureScreen() {
       <View style={{ flex: 1 }} onLayout={(e) => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {stage.h > 0 && (
           <>
-            <View style={{ position: 'absolute', top: figTop, left: 0 }}>
+            <Animated.View onLayout={zoom.onLayout} style={[{ position: 'absolute', top: figTop, left: 0 }, zoom.style]}>
               <FigureStage
                 source={LEVEL_FIGURES[level]}
                 figureKey={`level-${level}`}
@@ -131,7 +149,12 @@ export default function FigureScreen() {
                 zone={focused?.zone ?? null}
                 highlight={revealed ? p.accent : MONO_HIGHLIGHT}
               />
-            </View>
+            </Animated.View>
+
+            {/* Over the figure: swipe sideways for the next tab, or pinch to look closer. */}
+            <GestureDetector gesture={figureGestures}>
+              <View style={{ position: 'absolute', top: figTop, left: 0, width: stage.w, height: Math.max(0, stage.h - rollerH - figTop) }} />
+            </GestureDetector>
 
             <View style={[styles.header, { top: insets.top + space.sm }]}>
               <StyleBar />
@@ -170,9 +193,9 @@ export default function FigureScreen() {
 
             <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
               <Roller
-                key={`roller-${level}-${lane}`}
+                key={`roller-${level}-${lane}-${landOn?.n ?? 0}`}
                 items={items}
-                initialIndex={startAt}
+                initialIndex={landIndex >= 0 ? landIndex : startAt}
                 width={stage.w}
                 height={rollerH}
                 onFocus={setFocus}

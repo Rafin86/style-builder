@@ -1,16 +1,23 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
+import { CleanCheck } from '@/components/CleanCheck';
+import { FigureStage } from '@/components/FigureStage';
+import { OutfitPicker } from '@/components/OutfitPicker';
 import { PieceThumb } from '@/components/PieceThumb';
 import { Body, Button, Card, Screen, Title } from '@/components/ui';
+import { WornCelebration } from '@/components/WornCelebration';
+import { LEVEL_FIGURES } from '@/logic/figures';
+import { collageOrder } from '@/logic/outfits';
 import { allPieces, pieceById, type Piece } from '@/logic/pieces';
-import { BUILD_ORDER, dotColour, IQ_UNLOCK, rate, scoreOutfit, type Rating, type Scored, type Worn } from '@/logic/styleiq';
-import { useLane, useStyleIq } from '@/state/progress';
+import { BUILD_ORDER, dotColour, IQ_UNLOCK, rate, type Rating, type Worn } from '@/logic/styleiq';
+import { outfitFinished, outfitWorn } from '@/state/feedback';
+import { useLane, useReachedLevel, useStyleIq } from '@/state/progress';
 import { useStyle } from '@/state/store';
-import { font, radius, space, usePalette } from '@/state/theme';
+import { radius, space, usePalette } from '@/state/theme';
 
 const RULES_NOTE = 'Rules are meant to be broken. Wear what makes you feel good.';
 
@@ -21,7 +28,10 @@ const RULES_NOTE = 'Rules are meant to be broken. Wear what makes you feel good.
  */
 export default function Build() {
   const p = usePalette();
+  // Opened from a piece in Wardrobe ("Select"): that piece goes on first.
+  const { start } = useLocalSearchParams<{ start?: string }>();
   const owned = useStyle((s) => s.owned);
+  const dirty = useStyle((s) => s.dirty);
   const replace = useStyle((s) => s.replace);
   const logWear = useStyle((s) => s.logWear);
   const lane = useLane();
@@ -35,14 +45,43 @@ export default function Build() {
   // Only the steps he owns something for.
   const steps = useMemo(() => BUILD_ORDER.filter((s) => mine.some((x) => x.zone === s.zone)), [mine]);
 
+  const startPiece = start ? pieceById(start) : undefined;
+  const [mode, setMode] = useState<'choose' | 'build' | 'suggestions'>(startPiece ? 'build' : 'choose');
   const [step, setStep] = useState(0);
-  const [picks, setPicks] = useState<Record<string, string>>({});
+  const [picks, setPicks] = useState<Record<string, string>>(() => (startPiece && !dirty[startPiece.id] ? { [startPiece.zone]: startPiece.id } : {}));
+  // A worn piece waiting on "Is this clean?" before it goes on.
+  const [checking, setChecking] = useState<{ piece: Piece; rating: Rating | null } | null>(() => (startPiece && dirty[startPiece.id] ? { piece: startPiece, rating: null } : null));
+  const [finished, setFinished] = useState(false);
   const [clashes, setClashes] = useState<string[]>([]);
   const [asking, setAsking] = useState<string | null>(null);
   const [pressed, setPressed] = useState<string | null>(null);
-  const [done, setDone] = useState<Scored | null>(null);
+  const [done, setDone] = useState<{ pieceIds: string[]; clashIds: string[] } | null>(null);
   // How many outfits counted before this one, to tell when this one unlocks Style IQ.
   const [countAtStart] = useState(before.count);
+
+  if (mode === 'choose') {
+    return (
+      <Screen>
+        <Title>Let&apos;s build an outfit</Title>
+        <Body muted>From the pieces you own.</Body>
+        <Button label="Build it myself" onPress={() => setMode('build')} />
+        <Button label="Scroll outfit suggestions" kind="secondary" onPress={() => setMode('suggestions')} />
+        <Button label="Cancel" kind="secondary" onPress={() => router.back()} />
+      </Screen>
+    );
+  }
+
+  if (mode === 'suggestions') {
+    return (
+      <Screen>
+        <Title>Outfit suggestions</Title>
+        <Body muted>Made from the pieces you own.</Body>
+        <OutfitPicker onWorn={outfitWorn} />
+        <Button label="Build it myself instead" kind="secondary" onPress={() => setMode('build')} />
+        <Button label="Back" kind="secondary" onPress={() => setMode('choose')} />
+      </Screen>
+    );
+  }
 
   const missing = BUILD_ORDER.filter((s) => !s.optional && !steps.some((x) => x.zone === s.zone));
   if (missing.length) {
@@ -71,20 +110,46 @@ export default function Build() {
   const outfit = Object.values(picks).map((id) => ({ id, colour: colourOf(pieceById(id)!) }));
 
   const choose = (piece: Piece, rating: Rating) => {
+    // A worn piece: "Is this clean?" comes first.
+    if (dirty[piece.id]) {
+      setChecking({ piece, rating });
+      return;
+    }
+    putOn(piece, rating);
+  };
+
+  const putOn = (piece: Piece, rating: Rating | null) => {
     Haptics.selectionAsync().catch(() => {});
-    setPicks((x) => ({ ...x, [current.zone]: piece.id }));
-    setClashes((c) => c.filter((id) => pieceById(id)?.zone !== current.zone));
-    setAsking(rating.dot === 'red' ? piece.id : null);
+    setPicks((x) => ({ ...x, [piece.zone]: piece.id }));
+    setClashes((c) => c.filter((id) => pieceById(id)?.zone !== piece.zone));
+    setAsking(rating?.dot === 'red' ? piece.id : null);
   };
 
   const wear = () => {
-    const s = scoreOutfit(outfit, clashes);
-    logWear({ at: new Date().toISOString(), name: 'My own outfit', pieceIds: outfit.map((w) => w.id), occasion: null, built: true, clashIds: clashes });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setDone(s);
+    const pieceIds = outfit.map((w) => w.id);
+    logWear({ at: new Date().toISOString(), name: 'My own outfit', pieceIds, occasion: null, built: true, clashIds: clashes });
+    setDone({ pieceIds, clashIds: clashes });
   };
 
-  if (done) return <Celebration outfitIds={outfit.map((w) => w.id)} scored={done} countBefore={countAtStart} />;
+  const cleanCheck = (
+    <CleanCheck
+      pieceIds={checking ? [checking.piece.id] : null}
+      onYes={() => {
+        if (checking) putOn(checking.piece, checking.rating);
+        setChecking(null);
+      }}
+      onNo={() => setChecking(null)}
+    />
+  );
+
+  if (finished || done) {
+    return (
+      <>
+        <Runway pieceIds={outfit.map((w) => w.id)} onWear={wear} onChange={() => setFinished(false)} />
+        <WornCelebration outfit={done} countBefore={countAtStart} onDone={() => router.replace('/outfits')} />
+      </>
+    );
+  }
 
   return (
     <Screen>
@@ -118,7 +183,7 @@ export default function Build() {
               onPress={() => choose(piece, rating)}
               onPressIn={() => setPressed(piece.id)}
               onPressOut={() => setPressed(null)}>
-              <View style={[styles.card, { backgroundColor: p.surface, borderColor: on ? p.accent : p.surfaceRaised }]}>
+              <View style={[styles.card, { backgroundColor: p.surface, borderColor: on ? p.accent : p.surfaceRaised, opacity: dirty[piece.id] && !on ? 0.45 : 1 }]}>
                 <View>
                   <PieceThumb pieceId={piece.id} zone={piece.zone} colour={colourOf(piece)} size={140} />
                   <View style={[styles.dot, { backgroundColor: dotColour(rating.value), borderColor: p.surface }]} />
@@ -126,6 +191,7 @@ export default function Build() {
                 <Text style={{ color: p.text, fontWeight: '800' }} numberOfLines={2}>
                   {piece.name}
                 </Text>
+                {dirty[piece.id] && <Text style={{ color: p.textMuted, fontSize: 12, fontWeight: '700' }}>Worn, not washed yet</Text>}
                 {replace[piece.id] && <Text style={{ color: p.accent, fontSize: 12, fontWeight: '700' }}>Tagged to replace</Text>}
                 {clashes.includes(piece.id) && <Text style={{ color: p.accent, fontSize: 12, fontWeight: '700' }}>Intentional clash</Text>}
                 <Text style={{ color: p.text, fontSize: 13, opacity: showWhy ? 1 : 0.45 }} numberOfLines={showWhy ? 6 : 3}>
@@ -177,12 +243,20 @@ export default function Build() {
         </View>
         <View style={{ flex: 1 }}>
           {last ? (
-            <Button label="Wear it" disabled={!steps.every((s) => s.optional || picks[s.zone]) || Boolean(asking)} onPress={wear} />
+            <Button
+              label="Finish outfit"
+              disabled={!steps.every((s) => s.optional || picks[s.zone]) || Boolean(asking)}
+              onPress={() => {
+                outfitFinished();
+                setFinished(true);
+              }}
+            />
           ) : (
             <Button label={chosen ? 'Next' : current.optional ? 'Skip' : 'Next'} disabled={(!chosen && !current.optional) || Boolean(asking)} onPress={() => setStep(step + 1)} />
           )}
         </View>
       </View>
+      {cleanCheck}
       {before.iq === null && (
         <Body muted>
           Every outfit you wear counts toward your Style IQ. It shows after {IQ_UNLOCK}; you&apos;re at {before.count}.
@@ -192,53 +266,59 @@ export default function Build() {
   );
 }
 
-/** Marking it worn: the pieces deal out into a collage, with a compliment on why it works. */
-function Celebration({ outfitIds, scored, countBefore }: { outfitIds: string[]; scored: Scored; countBefore: number }) {
+/**
+ * An outfit finished: the runway beat (boom, boom, boom) while the figure strikes a little
+ * pose, with the pieces underneath. Wearing it is what saves it as an outfit.
+ */
+function Runway({ pieceIds, onWear, onChange }: { pieceIds: string[]; onWear: () => void; onChange: () => void }) {
   const p = usePalette();
   const owned = useStyle((s) => s.owned);
-  const after = useStyleIq();
-  const unlockedNow = countBefore < IQ_UNLOCK && after.iq !== null;
+  const reached = useReachedLevel();
+  const { width, height } = useWindowDimensions();
+  const figH = Math.min(height * 0.48, 440);
+
+  // Step in on the first beat, turn on the second, settle into the pose on the third.
+  const tilt = useSharedValue(0);
+  const lift = useSharedValue(0);
+  const zoom = useSharedValue(0.86);
+  useEffect(() => {
+    zoom.set(withSequence(withSpring(1.02, { damping: 9 }), withDelay(300, withSpring(1, { damping: 12 }))));
+    lift.set(withSequence(withTiming(-14, { duration: 140 }), withSpring(0, { damping: 8 }), withDelay(170, withTiming(-10, { duration: 140 })), withSpring(0, { damping: 8 }), withDelay(170, withTiming(-16, { duration: 140 })), withSpring(0, { damping: 7 })));
+    tilt.set(withSequence(withDelay(450, withTiming(-5, { duration: 160 })), withDelay(290, withSpring(4, { damping: 6 }))));
+  }, [tilt, lift, zoom]);
+  const pose = useAnimatedStyle(() => ({ transform: [{ translateY: lift.get() }, { rotate: `${tilt.get()}deg` }, { scale: zoom.get() }] }));
+
+  const pieces = collageOrder(pieceIds.map((id) => pieceById(id)).filter((x) => x !== undefined));
   return (
     <Screen>
-      <Animated.View entering={FadeIn.duration(400)} style={{ alignItems: 'center', gap: space.sm }}>
-        <Text style={[styles.label, { color: p.accent }]}>WORN TODAY</Text>
-        <Title>Looking sharp</Title>
+      <Animated.View entering={FadeIn.duration(300)} style={{ alignItems: 'center', gap: space.xs }}>
+        <Text style={[styles.label, { color: p.accent }]}>OUTFIT FINISHED</Text>
+        <Title>Strike a pose</Title>
+      </Animated.View>
+      <Animated.View style={[{ alignItems: 'center' }, pose]}>
+        <FigureStage source={LEVEL_FIGURES[reached]} figureKey="runway" width={width - space.lg * 2} height={figH} zone={null} highlight={p.accent} />
       </Animated.View>
       <View style={styles.collage}>
-        {outfitIds.map((id, i) => {
-          const piece = pieceById(id);
-          if (!piece) return null;
-          const c = owned[id];
+        {pieces.map((x, i) => {
+          const c = owned[x.id];
           return (
-            <Animated.View key={id} entering={ZoomIn.delay(250 + i * 160).springify().damping(14)} style={{ transform: [{ rotate: `${((i % 3) - 1) * 4}deg` }] }}>
-              <PieceThumb pieceId={id} zone={piece.zone} colour={c && c.startsWith('#') ? c : piece.colour} size={96} />
+            <Animated.View key={x.id} entering={FadeIn.delay(900 + i * 90)}>
+              <PieceThumb pieceId={x.id} zone={x.zone} colour={c && c.startsWith('#') ? c : x.colour} size={56} />
             </Animated.View>
           );
         })}
       </View>
-      <Animated.View entering={FadeIn.delay(300 + outfitIds.length * 160)} style={{ gap: space.md }}>
-        <Card>
-          <Body>{scored.compliment}</Body>
-          <Text style={{ color: p.textMuted, fontSize: font.sm }}>
-            Match {scored.match} of 100 · {scored.points} Style IQ points
-            {scored.strongClash ? ' · a clash that worked' : ''}
-          </Text>
-        </Card>
-        {unlockedNow ? (
-          <Card style={{ borderColor: p.accent }}>
-            <Body>Your Style IQ is unlocked: {after.iq}. You&apos;re a {after.title}.</Body>
-          </Card>
-        ) : after.iq !== null ? (
-          <Body muted>
-            Style IQ {after.iq} · {after.title}
-          </Body>
-        ) : (
-          <Body muted>
-            {IQ_UNLOCK - after.count} more outfit{IQ_UNLOCK - after.count === 1 ? '' : 's'} until your Style IQ shows.
-          </Body>
-        )}
-        <Button label="Done" onPress={() => router.replace('/today')} />
-      </Animated.View>
+      <Body muted center>
+        Wearing it saves it in Outfits and marks its pieces as worn.
+      </Body>
+      <View style={styles.pair}>
+        <View style={{ flex: 1 }}>
+          <Button label="Change a piece" kind="secondary" onPress={onChange} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button label="Wear it today" onPress={onWear} />
+        </View>
+      </View>
     </Screen>
   );
 }
