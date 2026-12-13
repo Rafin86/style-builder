@@ -34,7 +34,7 @@ export default function Measure() {
     router.push({ pathname: '/setup/enter', params: { mode: 'check' } });
   };
   const figure = (name: SvgName, label: string, width: `${number}%`) => (
-    <View accessible accessibilityLabel={label} style={{ width, aspectRatio: 400 / 560, backgroundColor: '#f6f4f0', borderRadius: 3, overflow: 'hidden' }}>
+    <View accessible accessibilityLabel={label} style={{ width, aspectRatio: 700 / 1129, borderRadius: 3, overflow: 'hidden' }}>
       <PaletteSvg name={name} />
     </View>
   );

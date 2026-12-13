@@ -23,7 +23,7 @@ export default function PalettePhoto() {
       <View
         accessible
         accessibilityLabel="Silhouette of a man by a window holding white paper under his chin and a phone up for a selfie"
-        style={{ alignSelf: 'center', width: '78%', aspectRatio: 400 / 520, backgroundColor: '#f6f4f0', borderRadius: 3, overflow: 'hidden' }}>
+        style={{ alignSelf: 'center', width: '78%', aspectRatio: 700 / 1129, borderRadius: 3, overflow: 'hidden' }}>
         <PaletteSvg name="selfie" />
       </View>
       <View style={{ gap: 12 }}>

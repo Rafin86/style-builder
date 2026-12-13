@@ -57,3 +57,16 @@ test('tint fills colour variables and turns classes into attributes', async () =
   assert.ok(out.includes('fill="#C9A86A"'));
   assert.ok(!out.includes('<style>') && !out.includes('class=') && !out.includes('var(') && !out.includes('<!--'));
 });
+
+test('tint gives traced files a viewBox and drops the header', async () => {
+  const { tint, svgVars } = await import('./tint');
+  const xml = '<?xml version="1.0"?>\n<!-- traced --><svg xmlns="http://www.w3.org/2000/svg" width="700" height="1129"><desc>x</desc><style>.c-s{fill:var(--palette-silhouette,#000000)}</style><path class="c-s" d="M0 0H1Z"/></svg>';
+  const out = tint(xml, svgVars(['#7a4b3a', '#a8744f', '#c9a77c', '#5f6f52', '#3e4c5e']).front);
+  assert.ok(out.startsWith('<svg'));
+  assert.ok(out.includes('viewBox="0 0 700 1129"'));
+  assert.ok(!out.includes('width="700"') && !out.includes('<desc') && !out.includes('<?xml'));
+  assert.ok(out.includes('fill-rule="evenodd"'));
+  assert.ok(!out.includes('fill="#000000"'));
+  // with no palette, the file's own default stays
+  assert.ok(tint(xml, {}).includes('fill="#000000"'));
+});
