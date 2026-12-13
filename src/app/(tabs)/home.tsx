@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { PaletteSvg } from '@/components/PaletteSvg';
@@ -15,6 +16,11 @@ export default function Home() {
   const bubbleSeen = useStore((s) => s.bubbleSeen);
   const set = useStore((s) => s.set);
   const unlocked = outfitUnlocked(owned);
+  // The wardrobe row shows five whole tiles across the card width; the rest scroll in, one tile at a time.
+  const [rowWidth, setRowWidth] = useState(0);
+  const GAP = 10;
+  const ACROSS = 5;
+  const tile = rowWidth ? Math.floor((rowWidth - GAP * (ACROSS - 1)) / ACROSS) : 64;
   const big = { flex: 1, backgroundColor: t.surface, borderRadius: 3, padding: 16, justifyContent: 'flex-end' as const, gap: 4, elevation: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } };
   return (
     <Screen edges={['top']}>
@@ -31,8 +37,8 @@ export default function Home() {
             router.navigate('/shop');
           }}
           style={[big, { borderLeftWidth: 3, borderLeftColor: t.a1, zIndex: 2 }]}>
-          <View style={{ flex: 1, minHeight: 60 }}>
-            <View style={{ height: '100%', aspectRatio: 1, borderRadius: 3, overflow: 'hidden' }}>
+          <View style={{ flex: 1, minHeight: 60, alignItems: 'center' }}>
+            <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1, borderRadius: 3, overflow: 'hidden' }}>
               <PaletteSvg name="shop" />
             </View>
           </View>
@@ -45,8 +51,8 @@ export default function Home() {
           ) : null}
         </Pressable>
         <Pressable disabled={!unlocked} onPress={() => router.push('/build')} style={[big, { borderLeftWidth: 3, borderLeftColor: unlocked ? t.a2 : 'transparent' }]}>
-          <View style={{ flex: 1, minHeight: 60, opacity: unlocked ? 1 : 0.5 }}>
-            <View style={{ height: '100%', aspectRatio: 1, borderRadius: 3, overflow: 'hidden' }}>
+          <View style={{ flex: 1, minHeight: 60, alignItems: 'center', opacity: unlocked ? 1 : 0.5 }}>
+            <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1, borderRadius: 3, overflow: 'hidden' }}>
               <PaletteSvg name="outfit" muted={!unlocked} />
             </View>
           </View>
@@ -55,9 +61,15 @@ export default function Home() {
         </Pressable>
         <View style={{ gap: 8, paddingBottom: 12 }}>
           <Label>Level one wardrobe</Label>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}
+            snapToInterval={tile + GAP}
+            decelerationRate="fast"
+            contentContainerStyle={{ gap: GAP }}>
             {LEVEL_ONE.map((p) => (
-              <Thumb key={p.id} pieceId={p.id} size={64} showName={false} onPress={() => router.push({ pathname: '/piece/[id]', params: { id: p.id } })} />
+              <Thumb key={p.id} pieceId={p.id} size={tile} showName={false} onPress={() => router.push({ pathname: '/piece/[id]', params: { id: p.id } })} />
             ))}
           </ScrollView>
         </View>

@@ -15,8 +15,8 @@ import type { ShopItem, SwipeKind } from "@/logic/types";
 import { useStore } from "@/state/store";
 import { SERIF, useTheme } from "@/state/theme";
 
-import { PIECE_IMAGE } from "./images";
-import { GradientHeart, Label } from "./ui";
+import { PHOTO_COLOUR, PIECE_IMAGE } from "./images";
+import { SwipeTutorial } from "./SwipeTutorial";
 
 const NOTE: Record<SwipeKind, string> = {
   wish: "Added to your wish list",
@@ -111,36 +111,6 @@ export function SwipeGame({
     outputRange: ["-12deg", "0deg", "12deg"],
   });
 
-  const corner = (text: string, place: object, heart?: boolean) => (
-    <View
-      style={[
-        {
-          position: "absolute",
-          backgroundColor: t.a1soft,
-          borderRadius: 12,
-          paddingVertical: 4,
-          paddingHorizontal: 9,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 4,
-        },
-        place,
-      ]}
-    >
-      {heart ? <GradientHeart size={12} /> : null}
-      <Text
-        style={{
-          color: t.a1,
-          fontSize: 10,
-          fontWeight: "700",
-          letterSpacing: 0.4,
-        }}
-      >
-        {text}
-      </Text>
-    </View>
-  );
-
   return (
     <View style={{ flex: 1, paddingHorizontal: 20, gap: 10 }}>
       <View
@@ -150,9 +120,15 @@ export function SwipeGame({
           alignItems: "center",
         }}
       >
-        <Label>Swipe to window shop</Label>
+        <Text
+          onPress={() => s.set({ swipeHelpSeen: false })}
+          accessibilityRole="button"
+          style={{ color: t.a1, fontSize: 12, textDecorationLine: "underline" }}
+        >
+          How to play
+        </Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          <Text style={{ color: t.mute, fontSize: 11 }}>Out of budget</Text>
+          <Text style={{ color: t.mute, fontSize: 12 }}>See out of budget items</Text>
           <Switch
             value={overBudget}
             onValueChange={setOverBudget}
@@ -177,6 +153,15 @@ export function SwipeGame({
         <View ref={box} onLayout={measure} style={{ flex: 1 }}>
           <Animated.View
             {...pan.panHandlers}
+            accessible
+            accessibilityLabel={`${item.name}, $${item.price}. Swipe to answer.`}
+            accessibilityActions={[
+              { name: "pricey", label: "Too pricey" },
+              { name: "wish", label: "Wish list" },
+              { name: "nope", label: "Don't love it" },
+              { name: "saved", label: "I like this" },
+            ]}
+            onAccessibilityAction={(e) => fling(e.nativeEvent.actionName as SwipeKind)}
             style={{
               flex: 1,
               borderRadius: 4,
@@ -199,10 +184,6 @@ export function SwipeGame({
               style={{ flex: 1, width: "100%" }}
               resizeMode="contain"
             />
-            {corner("Wish list", { top: 12, right: 12 }, true)}
-            {corner("Too pricey", { top: 12, left: 12 })}
-            {corner("I like this", { bottom: 104, right: 12 })}
-            {corner("Don't love it", { bottom: 104, left: 12 })}
             <View style={{ backgroundColor: t.bg, padding: 14, gap: 2 }}>
               <Text style={{ fontFamily: SERIF, fontSize: 21, color: t.ink }}>
                 {item.name}
@@ -214,7 +195,11 @@ export function SwipeGame({
                 ) : null}
               </Text>
               <Text style={{ color: t.mute, fontSize: 12 }}>
-                {item.colour} · {item.fit} fit · works in{" "}
+                {item.colour}
+                {PHOTO_COLOUR[item.pieceId] && PHOTO_COLOUR[item.pieceId] !== item.colour
+                  ? ` (the photo shows ${PHOTO_COLOUR[item.pieceId]})`
+                  : ""}{" "}
+                · {item.fit} fit · works in{" "}
                 {worksIn(item.pieceId, s.owned)} outfits · example image, not a
                 real product
               </Text>
@@ -255,42 +240,10 @@ export function SwipeGame({
           textAlign: "center",
         }}
       >
-        {note ||
-          "Swipe right for yes, left for no. Start near the top or the bottom of the card."}
+        {note}
       </Text>
-      {item ? (
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            paddingBottom: 8,
-          }}
-        >
-          {(["pricey", "nope", "saved", "wish"] as SwipeKind[]).map((k) => (
-            <Pressable
-              key={k}
-              onPress={() => fling(k)}
-              style={{ paddingVertical: 6, paddingHorizontal: 4 }}
-            >
-              <Text
-                style={{
-                  color: t.mute,
-                  fontSize: 10,
-                  letterSpacing: 1,
-                  textTransform: "uppercase",
-                }}
-              >
-                {k === "pricey"
-                  ? "Too pricey"
-                  : k === "nope"
-                    ? "Not for me"
-                    : k === "saved"
-                      ? "Like"
-                      : "Wish"}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+      {item && !s.swipeHelpSeen ? (
+        <SwipeTutorial onClose={() => s.set({ swipeHelpSeen: true })} />
       ) : null}
     </View>
   );

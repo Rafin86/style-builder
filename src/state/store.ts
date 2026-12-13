@@ -21,6 +21,8 @@ type State = {
   saved: number;
   setupDone: boolean;
   bubbleSeen: boolean;
+  /** The how-to-play overlay on Shop has been closed. */
+  swipeHelpSeen: boolean;
   /** pieceId -> photo uri, or 'yes' when marked owned without a photo */
   owned: Record<string, string>;
   wish: string[];
@@ -48,6 +50,7 @@ const initial = {
   saved: 0,
   setupDone: false,
   bubbleSeen: false,
+  swipeHelpSeen: false,
   owned: {},
   wish: [],
   savedList: [],

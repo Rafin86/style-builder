@@ -21,7 +21,7 @@ const raw: [string, string, string, string, string, number][] = [
   ['white-tee', 'Heavyweight crew tee', 'white', 'classic', 'regular', 32],
   ['white-tee', 'Pima cotton tee', 'white', 'classic', 'slim', 26],
   ['white-tee', 'Pocket tee', 'off-white', 'relaxed', 'regular', 22],
-  ['crewneck', 'Merino crewneck', 'olive', 'classic', 'slim', 78],
+  ['crewneck', 'Merino crewneck', 'burgundy', 'classic', 'slim', 78],
   ['crewneck', 'Cotton crewneck', 'navy', 'classic', 'regular', 58],
   ['crewneck', 'Lambswool crewneck', 'camel', 'textured', 'regular', 66],
   ['oxford', 'Button-down oxford', 'light blue', 'classic', 'slim', 64],
