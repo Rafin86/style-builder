@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <!-- Recolor: set CSS vars --ink (lines), --fill (card faces), --accent (shirt) -->
+  <style>
+    .ink{fill:none;stroke:var(--ink,#E8CFC0);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+    .face{fill:var(--fill,#3A1512);stroke:var(--ink,#E8CFC0);stroke-width:5;stroke-linejoin:round}
+    .accent{fill:var(--accent,#C9A86A)}
+    .detail{fill:none;stroke:var(--ink,#E8CFC0);stroke-width:3.5;stroke-linecap:round}
+  </style>
+  <g transform="rotate(-14 120 130)"><rect class="face" x="62" y="48" width="96" height="140" rx="12"/></g>
+  <g transform="rotate(14 120 130)"><rect class="face" x="82" y="48" width="96" height="140" rx="12"/></g>
+  <rect class="face" x="72" y="42" width="96" height="140" rx="12"/>
+  <!-- t-shirt on front card -->
+  <path class="accent" d="M105 78 L92 86 L84 106 L98 112 L98 150 L142 150 L142 112 L156 106 L148 86 L135 78 Q120 92 105 78 Z"/>
+  <path class="detail" d="M105 78 Q120 92 135 78"/>
+  <path class="detail" d="M98 138 L142 138"/>
+</svg>

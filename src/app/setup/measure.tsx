@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { INSTRUCTION_RATIO, POSE_FRONT, POSE_SIDE } from '@/components/images';
+import { PaletteSvg, type SvgName } from '@/components/PaletteSvg';
 import { Body, Button, Card, H1, Label } from '@/components/ui';
 import { takePhoto } from '@/logic/camera';
 import { useStore } from '@/state/store';
@@ -33,9 +33,9 @@ export default function Measure() {
     setStep('front');
     router.push({ pathname: '/setup/enter', params: { mode: 'check' } });
   };
-  const figure = (src: number, label: string, width: `${number}%`) => (
-    <View style={{ width, backgroundColor: '#ffffff', borderRadius: 3, overflow: 'hidden' }}>
-      <Image source={src} style={{ width: '100%', aspectRatio: INSTRUCTION_RATIO }} resizeMode="contain" accessibilityLabel={label} />
+  const figure = (name: SvgName, label: string, width: `${number}%`) => (
+    <View accessible accessibilityLabel={label} style={{ width, aspectRatio: 400 / 560, backgroundColor: '#f6f4f0', borderRadius: 3, overflow: 'hidden' }}>
+      <PaletteSvg name={name} />
     </View>
   );
 
@@ -44,7 +44,7 @@ export default function Measure() {
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 24, paddingTop: 64, gap: 18 }}>
         <Label>Photo 2 of 2</Label>
         <H1>Now one from the side</H1>
-        <View style={{ alignItems: 'center' }}>{figure(POSE_SIDE, SIDE_LABEL, '62%')}</View>
+        <View style={{ alignItems: 'center' }}>{figure('side', SIDE_LABEL, '62%')}</View>
         <Body>Turn side on to the camera, stand tall and let your arms hang naturally.</Body>
         <Button title="Open camera" onPress={takeSide} />
         <Text onPress={() => setStep('front')} style={{ color: t.mute, fontSize: 13, textAlign: 'center' }}>
@@ -58,8 +58,8 @@ export default function Measure() {
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 24, paddingTop: 64, gap: 18 }}>
       <H1>Your measurements</H1>
       <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
-        {figure(POSE_FRONT, FRONT_LABEL, '46%')}
-        {figure(POSE_SIDE, SIDE_LABEL, '46%')}
+        {figure('front', FRONT_LABEL, '46%')}
+        {figure('side', SIDE_LABEL, '46%')}
       </View>
       <View style={{ gap: 10 }}>
         {['Wear fitted clothes', 'Front photo: stand straight, arms slightly out', 'Side photo: turn side on, arms down'].map((s, i) => (

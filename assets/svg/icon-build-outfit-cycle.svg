@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <!-- Recolor: --ink lines, --accent shirt, --accent2 pants, --accent3 shoe, --arrow -->
+  <style>
+    .ink{fill:none;stroke:var(--ink,#E8CFC0);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+    .shirt{fill:var(--accent,#C9A86A)}
+    .pants{fill:var(--accent2,#A67C6B)}
+    .shoe{fill:var(--accent3,#E8CFC0)}
+    .arrow{fill:none;stroke:var(--arrow,#C9A86A);stroke-width:6;stroke-linecap:round}
+    .head{fill:var(--arrow,#C9A86A)}
+  </style>
+  <!-- cycle arrows -->
+  <path class="arrow" d="M150 38 A86 86 0 0 1 204 96"/>
+  <path class="head" d="M204 112 L192 92 L214 90 Z"/>
+  <path class="arrow" d="M196 158 A86 86 0 0 1 128 204"/>
+  <path class="head" d="M112 202 L132 192 L134 214 Z"/>
+  <path class="arrow" d="M72 196 A86 86 0 0 1 38 110"/>
+  <path class="head" d="M36 94 L50 112 L28 116 Z"/>
+  <!-- shirt top -->
+  <path class="shirt" d="M108 52 L94 60 L86 80 L99 86 L99 116 L141 116 L141 86 L154 80 L146 60 L132 52 Q120 64 108 52 Z"/>
+  <!-- pants bottom-left -->
+  <path class="pants" d="M62 138 L96 138 L92 190 L80 190 L79 156 L78 190 L66 190 Z"/>
+  <!-- shoe bottom-right -->
+  <path class="shoe" d="M132 176 L150 176 Q158 160 172 162 L188 172 Q196 176 194 186 L132 186 Z"/>
+  <path class="ink" d="M132 186 L194 186"/>
+</svg>

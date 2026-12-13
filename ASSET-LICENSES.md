@@ -7,10 +7,10 @@
 - **Not real products.** The app labels them "Example image, not a real product".
 - **License:** made for the app. Check Figma's terms for AI-generated output before the app is published.
 
-## assets/images/instructions/*.webp
+## assets/svg/*.svg (also inlined in src/components/svgSources.ts)
 
-- **What:** the three instructional silhouettes on the setup screens: the white paper selfie for the colour photo, and the front and side poses for the measurement photos.
-- **By:** supplied by Daniel for Style Builder (his Google Drive, Dec 12 2026). Clean silhouettes with no text.
+- **What:** the Shop deck of cards and Build an outfit cycle icons on the Home cards, and the white paper selfie and front and side poses on the setup screens. The app colours them from the person's palette.
+- **By:** supplied by Daniel for Style Builder (his Google Drive, Dec 13 2026).
 
 ## Icons and splash
 

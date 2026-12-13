@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520">
+  <!-- Recolor vars: --ink silhouette, --paper, --light window, --accent -->
+  <style>
+    .ink{fill:var(--ink,#1A1A1A)}
+    .paper{fill:var(--paper,#FFFFFF);stroke:var(--ink,#1A1A1A);stroke-width:3}
+    .light{fill:var(--light,#F5D9A8);opacity:.85}
+    .line{fill:none;stroke:var(--ink,#1A1A1A);stroke-width:4;stroke-linecap:round}
+  </style>
+  <!-- window at side -->
+  <rect class="light" x="292" y="60" width="84" height="220" rx="8"/>
+  <path class="line" d="M334 60 L334 280 M292 170 L376 170"/>
+  <!-- head -->
+  <circle class="ink" cx="170" cy="120" r="46"/>
+  <!-- torso suit -->
+  <path class="ink" d="M110 180 Q170 155 230 180 L245 420 L95 420 Z"/>
+  <!-- white paper under chin -->
+  <rect class="paper" x="128" y="158" width="84" height="58" rx="4" transform="rotate(-3 170 187)"/>
+  <!-- selfie arm to phone -->
+  <path class="ink" d="M228 210 L318 150 L332 168 L248 245 Z"/>
+  <rect class="ink" x="318" y="108" width="34" height="62" rx="7" transform="rotate(18 335 139)"/>
+  <circle fill="var(--accent,#C9A86A)" cx="338" cy="126" r="5"/>
+</svg>

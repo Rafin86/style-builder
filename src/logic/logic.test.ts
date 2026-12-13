@@ -47,3 +47,13 @@ test('taste moves toward liked colours', () => {
   const t = learn({ colour: {}, style: {} }, item, 'wish');
   assert.equal(t.colour[item.colour], 2);
 });
+
+test('tint fills colour variables and turns classes into attributes', async () => {
+  const { tint } = await import('./tint');
+  const xml = '<svg><style>.ink{fill:var(--ink,#1A1A1A)} .line{stroke:var(--line,#000);stroke-width:4}</style><!-- c --><circle class="ink" r="2"/><path class="line" d="M0 0"/><circle fill="var(--accent,#C9A86A)"/></svg>';
+  const out = tint(xml, { ink: '#7a4b3a' });
+  assert.ok(out.includes('<circle fill="#7a4b3a" r="2"/>'));
+  assert.ok(out.includes('stroke="#000" stroke-width="4"'));
+  assert.ok(out.includes('fill="#C9A86A"'));
+  assert.ok(!out.includes('<style>') && !out.includes('class=') && !out.includes('var(') && !out.includes('<!--'));
+});

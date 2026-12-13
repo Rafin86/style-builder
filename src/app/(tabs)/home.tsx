@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { OutfitArt, ShopArt } from '@/components/CardArt';
+import { PaletteSvg } from '@/components/PaletteSvg';
 import { Thumb } from '@/components/Thumb';
 import { Bubble, GradientHeart, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
@@ -32,7 +32,7 @@ export default function Home() {
           }}
           style={[big, { borderLeftWidth: 3, borderLeftColor: t.a1, zIndex: 2 }]}>
           <View style={{ flex: 1, minHeight: 60 }}>
-            <ShopArt />
+            <PaletteSvg name="shop" />
           </View>
           <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>Shop</Text>
           <Label>Swipe to window shop</Label>
@@ -44,7 +44,7 @@ export default function Home() {
         </Pressable>
         <Pressable disabled={!unlocked} onPress={() => router.push('/build')} style={[big, { borderLeftWidth: 3, borderLeftColor: unlocked ? t.a2 : 'transparent' }]}>
           <View style={{ flex: 1, minHeight: 60, opacity: unlocked ? 1 : 0.5 }}>
-            <OutfitArt muted={!unlocked} />
+            <PaletteSvg name="outfit" muted={!unlocked} />
           </View>
           <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink, opacity: unlocked ? 1 : 0.42 }}>Build an outfit</Text>
           {!unlocked ? <Text style={{ fontSize: 11, color: t.mute, opacity: 0.8 }}>Unlocks once you own a top, a bottom and shoes</Text> : null}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560">
+  <style>.ink{fill:var(--ink,#1A1A1A)}</style>
+  <circle class="ink" cx="205" cy="62" r="38"/>
+  <path class="ink" d="M178 110 Q215 100 228 130 L232 300 L222 510 L192 510 L188 320 L178 510 L150 510 L160 300 L168 150 Z"/>
+  <path class="ink" d="M205 130 L235 260 L218 268 L192 175 Z"/>
+</svg>
