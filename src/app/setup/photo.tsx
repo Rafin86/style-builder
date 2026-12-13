@@ -14,7 +14,7 @@ export default function PalettePhoto() {
     const uri = await takePhoto();
     if (!uri) return;
     set({ colourPhoto: uri });
-    router.replace('/setup/finding');
+    router.replace('/setup/tap');
   };
   const steps = ['Get a white piece of paper', 'Open your camera', 'Take a picture'];
   return (

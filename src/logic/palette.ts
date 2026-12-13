@@ -3,9 +3,11 @@ export type Palette = {
   colours: string[]; // five, in the order used by the gradient
   avoid: string[];
   why: string;
+  /** The colours he tapped on his photo, when the palette came from his photo. */
+  from?: { skin: string; hair: string; eye: string };
 };
 
-// The test version shows this sample palette after the photo; reading colours from the photo comes later.
+// Used when the photo can't be read, and as the palette before he takes one.
 export const SAMPLE_PALETTE: Palette = {
   name: 'Soft Autumn',
   colours: ['#7a4b3a', '#a8744f', '#c9a77c', '#5f6f52', '#3e4c5e'],

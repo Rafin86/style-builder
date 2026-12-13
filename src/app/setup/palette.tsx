@@ -30,7 +30,22 @@ export default function YourPalette() {
             <View key={c} style={{ width: 44, height: 44, backgroundColor: c, borderRadius: 2, opacity: 0.85 }} />
           ))}
         </View>
-        <Text style={{ color: t.mute, fontSize: 12 }}>Test version: this is a sample palette. Reading your colours from the photo comes in a later build.</Text>
+        {palette.from ? (
+          <>
+            <Label>What I read from your photo</Label>
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              {(['skin', 'hair', 'eye'] as const).map((k) => (
+                <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: palette.from![k] }} />
+                  <Text style={{ color: t.mute, fontSize: 13 }}>{k === 'skin' ? 'Cheek' : k === 'hair' ? 'Hair' : 'Eye'}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={{ color: t.mute, fontSize: 12, lineHeight: 18 }}>Test version: lighting changes these colours, so if this looks off, retake the photo in daylight from Profile.</Text>
+          </>
+        ) : (
+          <Text style={{ color: t.mute, fontSize: 12 }}>This is a sample palette. Retake the photo from Profile to read your own colours.</Text>
+        )}
         <Button title={setupDone ? 'Done' : 'Next'} onPress={() => (setupDone ? router.back() : router.replace('/setup/measure'))} />
       </ScrollView>
       {burst ? <Burst colours={palette.colours} /> : null}
