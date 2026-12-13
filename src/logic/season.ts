@@ -47,6 +47,47 @@ export function toLab([r, g, b]: Rgb): Lab {
   return { L: 116 * fy - 16, a: 500 * (fx - fy), b: 200 * (fy - fz) };
 }
 
+const unlin = (x: number) => 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+const byte = (x: number) => Math.max(0, Math.min(255, Math.round(x)));
+
+/** Lab back to sRGB, for tests and previews. */
+export function fromLab({ L, a, b }: Lab): Rgb {
+  const fy = (L + 16) / 116;
+  const fx = fy + a / 500;
+  const fz = fy - b / 200;
+  const inv = (t: number) => (t ** 3 > 216 / 24389 ? t ** 3 : (116 * t - 16) / (24389 / 27));
+  const X = inv(fx) * 0.95047;
+  const Y = inv(fy);
+  const Z = inv(fz) * 1.08883;
+  const R = 3.2406 * X - 1.5372 * Y - 0.4986 * Z;
+  const G = -0.9689 * X + 1.8758 * Y + 0.0415 * Z;
+  const B = 0.0557 * X - 0.204 * Y + 1.057 * Z;
+  return [byte(unlin(R)), byte(unlin(G)), byte(unlin(B))];
+}
+
+/**
+ * Lighting correction from the white paper in the photo. The paper should be neutral white, so whatever
+ * tint it has (yellow from a lamp, blue from shade) is the light's tint. Each colour channel is scaled so
+ * the paper comes out neutral, keeping its brightness, and the same scaling is applied to the other taps.
+ * Gains are capped so a mis-tap on something that isn't the paper can't swing the colours wildly.
+ */
+export function paperGains(paper: Rgb): [number, number, number] {
+  const [r, g, b] = paper.map(lin);
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const cap = (x: number) => Math.max(0.5, Math.min(2, x));
+  return [cap(y / Math.max(r, 1e-4)), cap(y / Math.max(g, 1e-4)), cap(y / Math.max(b, 1e-4))];
+}
+
+export function correct(rgb: Rgb, gains: [number, number, number]): Rgb {
+  return rgb.map((c, i) => byte(unlin(Math.min(1, lin(c) * gains[i])))) as Rgb;
+}
+
+/** True when a paper tap looks too dark or too coloured to be the white paper. */
+export function paperLooksOff(paper: Rgb): boolean {
+  const p = toLab(paper);
+  return p.L < 40 || Math.hypot(p.a, p.b) > 35;
+}
+
 const chroma = (c: Lab) => Math.hypot(c.a, c.b);
 const hue = (c: Lab) => {
   const h = (Math.atan2(c.b, c.a) * 180) / Math.PI;
@@ -87,10 +128,18 @@ export function seasonFromScores({ warmth, value, clarity }: Scores): Season {
 
 export const hex = ([r, g, b]: Rgb) => '#' + [r, g, b].map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
 
-export function pickPalette(skin: Rgb, hair: Rgb, eye: Rgb): Palette & { season: Season; scores: Scores } {
-  const s = scores(toLab(skin), toLab(hair), toLab(eye));
+export function pickPalette(skin: Rgb, hair: Rgb, eye: Rgb, paper?: Rgb): Palette & { season: Season; scores: Scores } {
+  const g = paper ? paperGains(paper) : null;
+  const fix = (c: Rgb) => (g ? correct(c, g) : c);
+  const [s2, h2, e2] = [fix(skin), fix(hair), fix(eye)];
+  const s = scores(toLab(s2), toLab(h2), toLab(e2));
   const season = seasonFromScores(s);
-  return { ...PALETTES[season], season, scores: s, from: { skin: hex(skin), hair: hex(hair), eye: hex(eye) } };
+  return {
+    ...PALETTES[season],
+    season,
+    scores: s,
+    from: { skin: hex(s2), hair: hex(h2), eye: hex(e2), ...(paper ? { paper: hex(paper) } : {}) },
+  };
 }
 
 export const PALETTES: Record<Season, Palette> = {

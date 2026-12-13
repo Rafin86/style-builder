@@ -41,6 +41,7 @@ export default function YourPalette() {
                 </View>
               ))}
             </View>
+            {palette.from.paper ? <Text style={{ color: t.mute, fontSize: 12, lineHeight: 18 }}>Corrected for the light in your photo using the white paper.</Text> : null}
             <Text style={{ color: t.mute, fontSize: 12, lineHeight: 18 }}>Test version: lighting changes these colours, so if this looks off, retake the photo in daylight from Profile.</Text>
           </>
         ) : (

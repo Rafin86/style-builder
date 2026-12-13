@@ -3,8 +3,8 @@ export type Palette = {
   colours: string[]; // five, in the order used by the gradient
   avoid: string[];
   why: string;
-  /** The colours he tapped on his photo, when the palette came from his photo. */
-  from?: { skin: string; hair: string; eye: string };
+  /** The colours read from his photo (after the paper's lighting correction), when the palette came from his photo. */
+  from?: { skin: string; hair: string; eye: string; paper?: string };
 };
 
 // Used when the photo can't be read, and as the palette before he takes one.

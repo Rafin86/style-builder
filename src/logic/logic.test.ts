@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { LEVEL_ONE, SHOP } from './catalog';
 import { decodeDc, sampleAt } from './jpegDc';
 import { PLAIN, PLAIN_444, PROGRESSIVE, ROTATED_6 } from './jpegFixtures';
-import { pickPalette, PALETTES, scores, seasonFromScores, toLab, type Lab } from './season';
+import { correct, fromLab, paperGains, paperLooksOff, pickPalette, PALETTES, scores, seasonFromScores, toLab, type Lab, type Rgb } from './season';
 import { foundationTotal, learn, monthsToGoal, nextItem, outfitUnlocked, swipeKind } from './logic';
 
 test('foundation total uses his top prices for pieces he does not own', () => {
@@ -162,3 +162,47 @@ test('pickPalette keeps the colours he tapped', () => {
 function hexRgb(h: string): [number, number, number] {
   return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
 }
+
+// A coloured light: scales the red, green and blue light the camera sees.
+const lit = (c: Rgb, k: [number, number, number]): Rgb => {
+  const lin = (x: number) => ((x / 255) <= 0.04045 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4);
+  const un = (x: number) => Math.max(0, Math.min(255, Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055))));
+  return c.map((x, i) => un(Math.min(1, lin(x) * k[i]))) as Rgb;
+};
+const LAMP: [number, number, number] = [1.15, 0.95, 0.6]; // a warm indoor bulb
+const PAPER: Rgb = [235, 235, 235];
+
+test('paper tap: neutral white paper changes nothing', () => {
+  const g = paperGains(PAPER);
+  near(correct([200, 150, 120], g), [200, 150, 120], 1);
+});
+
+test('paper tap: under a yellow lamp the paper comes back to neutral', () => {
+  const paper = lit(PAPER, LAMP);
+  assert.ok(toLab(paper).b > 15, 'the lamp should make the paper look yellow');
+  const back = toLab(correct(paper, paperGains(paper)));
+  assert.ok(Math.abs(back.a) < 2 && Math.abs(back.b) < 2, `still tinted: ${back.a}, ${back.b}`);
+});
+
+test('paper tap: a cool Light Summer under a yellow lamp is still Light Summer once the paper corrects it', () => {
+  const skin = fromLab(lch(75, 18, 45));
+  const hair = fromLab(lch(65, 6, 75));
+  const eye = fromLab(lch(60, 12, 230));
+  assert.equal(pickPalette(skin, hair, eye).season, 'Light Summer');
+  const [s2, h2, e2] = [skin, hair, eye].map((c) => lit(c, LAMP));
+  const fooled = pickPalette(s2, h2, e2).season;
+  assert.notEqual(fooled, 'Light Summer', 'the lamp should fool it without the paper');
+  assert.equal(pickPalette(s2, h2, e2, lit(PAPER, LAMP)).season, 'Light Summer');
+});
+
+test('paper tap: a mis-tap on a dark or coloured spot is flagged and its correction is capped', () => {
+  assert.equal(paperLooksOff([40, 30, 30]), true);
+  assert.equal(paperLooksOff([220, 120, 60]), true);
+  assert.equal(paperLooksOff(lit(PAPER, LAMP)), false);
+  for (const gain of paperGains([250, 20, 20])) assert.ok(gain >= 0.5 && gain <= 2);
+});
+
+test('pickPalette records the paper when one was tapped', () => {
+  const p = pickPalette([224, 180, 150], [60, 40, 30], [70, 50, 40], [230, 225, 210]);
+  assert.equal(p.from?.paper, '#e6e1d2');
+});
