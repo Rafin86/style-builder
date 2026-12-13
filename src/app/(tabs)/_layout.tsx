@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GradientBar } from '@/components/ui';
 import { useTheme } from '@/state/theme';
 
-const NAMES: Record<string, string> = { home: 'Home', outfits: 'Outfits', shop: 'Shop', profile: 'Profile' };
+const NAMES: Record<string, string> = { home: 'Home', outfits: 'Outfits', shop: 'Browse', profile: 'Profile' };
 
 export default function TabsLayout() {
   const t = useTheme();

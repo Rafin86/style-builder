@@ -32,7 +32,7 @@ export default function Profile() {
         <View style={{ gap: 8 }}>
           <Label>Current level</Label>
           <Text style={{ fontFamily: SERIF, fontSize: 22, color: t.ink }}>Level one: Foundation</Text>
-          <GradientBar height={6} progress={have / LEVEL_ONE.length} track />
+          <GradientBar height={10} progress={have / LEVEL_ONE.length} track />
           <Text style={{ color: t.mute, fontSize: 12 }}>
             {have} of {LEVEL_ONE.length} pieces owned
           </Text>

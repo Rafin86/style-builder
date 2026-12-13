@@ -7,7 +7,7 @@ import { SERIF } from '@/state/theme';
 const INK = '#ffffff';
 
 /**
- * How to play the swipe game, drawn on a see-through layer over the Shop screen:
+ * How to play the swipe game, drawn on a see-through layer over the Browse screen:
  * hand-drawn arrows from the card out to each corner, with a short label at each end.
  * Tap anywhere to close it.
  */

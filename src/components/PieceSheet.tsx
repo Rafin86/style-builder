@@ -47,7 +47,7 @@ export function PieceSheet({ pieceId, onDone, onLeave }: { pieceId: string; onDo
             <Button
               style={{ flex: 1 }}
               outline
-              title="Shop for it"
+              title="Browse for it"
               onPress={() => {
                 save();
                 onLeave?.();

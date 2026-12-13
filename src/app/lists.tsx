@@ -43,7 +43,7 @@ export default function Lists() {
         <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 24 }}>
           {ids.length === 0 ? (
             <Text style={{ color: t.mute, fontSize: 14, lineHeight: 21 }}>
-              {tab === 'wish' ? 'Swipe right from the top of a card in Shop to add it here.' : 'Swipe right from the bottom of a card in Shop to save it here.'}
+              {tab === 'wish' ? 'Swipe right from the top of a card in Browse to add it here.' : 'Swipe right from the bottom of a card in Browse to save it here.'}
             </Text>
           ) : null}
           {ids.map((id) => {

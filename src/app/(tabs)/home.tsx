@@ -42,8 +42,7 @@ export default function Home() {
               <PaletteSvg name="shop" background={t.surface} />
             </View>
           </View>
-          <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>Shop</Text>
-          <Label>Window shopping</Label>
+          <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>Browse</Text>
           {!bubbleSeen ? (
             <View style={{ position: 'absolute', right: 10, bottom: -54 }}>
               <Bubble text="Let's play a game to learn your style" tail="up" />
