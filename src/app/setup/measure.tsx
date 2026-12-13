@@ -35,7 +35,7 @@ export default function Measure() {
   };
   const figure = (name: SvgName, label: string, width: `${number}%`) => (
     <View accessible accessibilityLabel={label} style={{ width, aspectRatio: 700 / 1129, borderRadius: 3, overflow: 'hidden' }}>
-      <PaletteSvg name={name} />
+      <PaletteSvg name={name} background={t.dark ? undefined : t.bg} />
     </View>
   );
 

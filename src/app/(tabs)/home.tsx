@@ -38,12 +38,12 @@ export default function Home() {
           }}
           style={[big, { borderLeftWidth: 3, borderLeftColor: t.a1, zIndex: 2 }]}>
           <View style={{ flex: 1, minHeight: 60, alignItems: 'center' }}>
-            <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1, borderRadius: 3, overflow: 'hidden' }}>
-              <PaletteSvg name="shop" />
+            <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1 }}>
+              <PaletteSvg name="shop" background={t.surface} />
             </View>
           </View>
           <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>Shop</Text>
-          <Label>Swipe to window shop</Label>
+          <Label>Window shopping</Label>
           {!bubbleSeen ? (
             <View style={{ position: 'absolute', right: 10, bottom: -54 }}>
               <Bubble text="Let's play a game to learn your style" tail="up" />
@@ -52,8 +52,8 @@ export default function Home() {
         </Pressable>
         <Pressable disabled={!unlocked} onPress={() => router.push('/build')} style={[big, { borderLeftWidth: 3, borderLeftColor: unlocked ? t.a2 : 'transparent' }]}>
           <View style={{ flex: 1, minHeight: 60, alignItems: 'center', opacity: unlocked ? 1 : 0.5 }}>
-            <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1, borderRadius: 3, overflow: 'hidden' }}>
-              <PaletteSvg name="outfit" muted={!unlocked} />
+            <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1 }}>
+              <PaletteSvg name="outfit" muted={!unlocked} background={t.surface} />
             </View>
           </View>
           <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink, opacity: unlocked ? 1 : 0.42 }}>Build an outfit</Text>
