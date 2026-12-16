@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { LEVEL_ONE, SHOP } from './catalog';
+import { estimateBody, ellipseAround, headHeelOk, heightFrom, looksOff, toMeasurements, withTapeWaist, type FrontTaps, type SideTaps } from './body';
 import { decodeDc, sampleAt } from './jpegDc';
 import { contrast, themeColours } from './themeColours';
 import { PLAIN, PLAIN_444, PROGRESSIVE, ROTATED_6 } from './jpegFixtures';
@@ -228,4 +229,79 @@ test('app colours: a new palette changes the buttons and background', () => {
   const autumn = themeColours(PALETTES['Soft Autumn'].colours, true);
   assert.notEqual(winter.a1, autumn.a1);
   assert.notEqual(winter.bg, autumn.bg);
+});
+
+// A made-up person, 70 inches tall. The front photo is 10 pixels to the inch; the side one was taken from further away, 5 to the inch.
+const FRONT: FrontTaps = {
+  head: { x: 200, y: 100 }, heel: { x: 200, y: 800 },
+  neckA: { x: 300, y: 230 }, neckB: { x: 345, y: 230 },
+  shoulderA: { x: 100, y: 250 }, shoulderB: { x: 265, y: 250 },
+  chestA: { x: 100, y: 300 }, chestB: { x: 230, y: 300 },
+  waistA: { x: 100, y: 400 }, waistB: { x: 220, y: 400 },
+  hipsA: { x: 100, y: 450 }, hipsB: { x: 240, y: 450 },
+  crotch: { x: 170, y: 480 }, wrist: { x: 265, y: 516.75 },
+};
+const SIDE: SideTaps = {
+  head: { x: 300, y: 50 }, heel: { x: 300, y: 400 },
+  neckFront: { x: 300, y: 115 }, neckBack: { x: 322.5, y: 115 },
+  chestFront: { x: 200, y: 150 }, chestBack: { x: 250, y: 150 },
+  waistFront: { x: 200, y: 200 }, waistBack: { x: 245, y: 200 },
+  hipsFront: { x: 200, y: 225 }, hipsBack: { x: 255, y: 225 },
+};
+const close = (a: number, b: number, tol = 0.05) => assert.ok(Math.abs(a - b) < tol, `${a} is not close to ${b}`);
+
+test('round of an ellipse: a circle gives pi times the width', () => {
+  close(ellipseAround(10, 10), Math.PI * 10, 1e-9);
+  close(ellipseAround(13, 10), 36.28);
+});
+
+test('measurements from front and side taps, each photo with its own scale', () => {
+  const e = estimateBody(FRONT, SIDE, 70);
+  close(e.chest, ellipseAround(13, 10));
+  close(e.waist, ellipseAround(12, 9));
+  close(e.hips, ellipseAround(14, 11));
+  close(e.neck, Math.PI * 4.5);
+  close(e.shoulders, 16.5 * 1.1);
+  close(e.inseam, 31);
+  close(e.sleeve, 33);
+  assert.deepEqual(looksOff(e), []);
+  assert.deepEqual(toMeasurements(e), { chest: '36.5', waist: '33', hips: '39.5', inseam: '31', neck: '14', sleeve: '33', shoulders: '18' });
+});
+
+test('the same taps on a taller person scale every number up', () => {
+  const short = estimateBody(FRONT, SIDE, 70);
+  const tall = estimateBody(FRONT, SIDE, 77);
+  close(tall.chest / short.chest, 1.1, 1e-9);
+  close(tall.shoulders / short.shoulders, 1.1, 1e-9);
+});
+
+test('tape check sets the waist and corrects the other rounds, not the lengths', () => {
+  const e = estimateBody(FRONT, SIDE, 70);
+  const k = 35 / e.waist;
+  const t = withTapeWaist(e, 35);
+  close(t.waist, 35, 1e-9);
+  close(t.chest, e.chest * k, 1e-9);
+  close(t.hips, e.hips * k, 1e-9);
+  close(t.neck, e.neck * k, 1e-9);
+  assert.equal(t.inseam, e.inseam);
+  assert.equal(t.sleeve, e.sleeve);
+  assert.equal(t.shoulders, e.shoulders);
+  // A mistyped tape number can only move the rest by a quarter at most.
+  close(withTapeWaist(e, 330).chest, e.chest * 1.25, 1e-9);
+  assert.equal(withTapeWaist(e, 0), e);
+});
+
+test('a tap in the wrong place shows up as a number out of range', () => {
+  const wrong = { ...FRONT, chestB: { x: 600, y: 300 } };
+  assert.deepEqual(looksOff(estimateBody(wrong, SIDE, 70)), ['chest']);
+});
+
+test('height from feet and inches', () => {
+  assert.equal(heightFrom('5', '10'), 70);
+  assert.equal(heightFrom('6', ''), 72);
+  assert.equal(heightFrom('5', '12'), null);
+  assert.equal(heightFrom('', ''), null);
+  assert.equal(heightFrom('9', '0'), null);
+  assert.equal(headHeelOk({ x: 0, y: 100 }, { x: 0, y: 800 }, 1000), true);
+  assert.equal(headHeelOk({ x: 0, y: 800 }, { x: 0, y: 100 }, 1000), false);
 });

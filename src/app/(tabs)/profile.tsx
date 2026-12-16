@@ -48,10 +48,17 @@ export default function Profile() {
           </View>
         </Card>
         <Card edge={t.a2} style={{ gap: 8 }}>
-          {row('Measurements', edit('Edit', () => router.push('/setup/enter')))}
+          {row(
+            'Measurements',
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              {edit('Measure again', () => router.push('/setup/measure'))}
+              {edit('Edit', () => router.push('/setup/enter'))}
+            </View>,
+          )}
           <Text style={{ color: t.ink, fontSize: 14, lineHeight: 22 }}>
             Chest {m.chest || '–'} · Waist {m.waist || '–'} · Hips {m.hips || '–'}
             {'\n'}Inseam {m.inseam || '–'} · Neck {m.neck || '–'} · Sleeve {m.sleeve || '–'} · Shoulders {m.shoulders || '–'}
+            {s.heightIn ? `\nHeight ${Math.floor(s.heightIn / 12)} ft ${s.heightIn % 12}` : ''}
           </Text>
           <Text style={{ color: t.mute, fontSize: 11 }}>Inches</Text>
           {s.measuredFrom === 'photo' ? <TailorNote short /> : null}

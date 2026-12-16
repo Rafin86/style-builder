@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, Text } from 'react-native';
 
 import { TailorNote } from '@/components/TailorNote';
-
 import { Button, Field, H1 } from '@/components/ui';
 import type { Measurements } from '@/logic/types';
 import { useStore } from '@/state/store';
@@ -21,7 +20,7 @@ const STEPS: { key: keyof Measurements; label: string; how: string }[] = [
 
 export default function Enter() {
   const t = useTheme();
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const { mode, tape } = useLocalSearchParams<{ mode?: string; tape?: string }>();
   const stored = useStore((s) => s.measurements);
   const setupDone = useStore((s) => s.setupDone);
   const set = useStore((s) => s.set);
@@ -38,7 +37,7 @@ export default function Enter() {
         <H1>{mode === 'check' ? 'Check your measurements' : 'Enter your measurements'}</H1>
         <Text style={{ color: t.mute, fontSize: 14, lineHeight: 20 }}>
           {mode === 'check'
-            ? 'Here is what the app came up with. Change any number that looks off. (Test version: these are sample numbers.)'
+            ? `Worked out from your taps${tape === '1' ? ' and matched to your tape waist' : ''}. Change any number that looks off.`
             : 'In inches. Use a soft tape, stand relaxed, snug not tight. A helper makes shoulders, sleeve and inseam easier.'}
         </Text>
         {mode === 'check' ? <TailorNote /> : null}

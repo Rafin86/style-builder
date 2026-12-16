@@ -17,6 +17,8 @@ type State = {
   measurements: Measurements;
   /** Where the numbers came from: estimated from his photos, or measured with a tape. */
   measuredFrom: 'photo' | 'tape' | null;
+  /** His height in inches, used as the scale for the measurement photos. */
+  heightIn: number | null;
   topPrices: Record<string, number>;
   tourDone: Record<string, boolean>;
   monthly: number;
@@ -47,6 +49,7 @@ const initial = {
   measureSidePhoto: null,
   measurements: EMPTY_MEASUREMENTS,
   measuredFrom: null,
+  heightIn: null,
   topPrices: Object.fromEntries(LEVEL_ONE.map((p) => [p.id, p.suggestedTop])),
   tourDone: {},
   monthly: 0,
