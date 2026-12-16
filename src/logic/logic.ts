@@ -127,3 +127,40 @@ export function worksIn(pieceId: string, owned: Record<string, unknown>): number
   if (cat === 'extra') return count('top') * count('bottom') * count('shoes');
   return count('top') * count('bottom') * count('shoes');
 }
+
+const listNames = (names: string[]) =>
+  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+/**
+ * The "why it works" line on a swipe card, built only from checks the picker actually made:
+ * his palette, his top price, the outfits it makes and what the listing says about fit, then his taste.
+ * At most three short sentences, so it stays one faint line or two.
+ */
+export function whyItWorks(
+  item: ShopItem,
+  ctx: {
+    paletteName?: string;
+    palette?: string[];
+    avoid?: string[];
+    topPrice?: number;
+    owned: Record<string, unknown>;
+    taste: Taste;
+  },
+): string {
+  const out: string[] = [];
+  if (COLOUR_IS_THE_PIECE.has(item.pieceId)) out.push('White goes with every palette.');
+  else if (ctx.paletteName && paletteFit(item, ctx.palette, ctx.avoid) === 1) out.push(`Suits your ${ctx.paletteName} palette.`);
+  if (ctx.topPrice && item.price <= ctx.topPrice) out.push(`Under your $${ctx.topPrice} top price.`);
+  const n = worksIn(item.pieceId, ctx.owned);
+  const cat = pieceById(item.pieceId)?.category;
+  if (n > 0) {
+    const others = LEVEL_ONE.filter((p) => p.category !== cat && p.category !== 'extra' && ctx.owned[p.id]).map((p) => p.name.toLowerCase());
+    out.push(`Goes with your ${listNames(others)} in ${n} outfit${n === 1 ? '' : 's'}.`);
+  } else {
+    out.push(`Fits ${worksInLevel(item.pieceId)} level one outfits.`);
+  }
+  if (item.fitInfo === 'chart') out.push('Lists garment measurements to check against yours.');
+  else if (item.fitInfo === 'named') out.push(`Lists a ${item.fit} fit.`);
+  if ((ctx.taste.colour[item.colour] ?? 0) > 0) out.push(`You've liked ${item.colour} before.`);
+  return out.slice(0, 3).join(' ');
+}

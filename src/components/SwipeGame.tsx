@@ -10,7 +10,7 @@ import {
 } from "react-native";
 
 import { pieceById } from "@/logic/catalog";
-import { learn, nextItem, swipeKind, worksIn, worksInLevel } from "@/logic/logic";
+import { learn, nextItem, swipeKind, whyItWorks } from "@/logic/logic";
 import type { ShopItem, SwipeKind } from "@/logic/types";
 import { useFeed } from "@/logic/feed";
 import { useStore } from "@/state/store";
@@ -46,12 +46,6 @@ function SwipeHint({ text, style }: { text: string; style: object }) {
   );
 }
 
-/** With what he owns when that makes outfits, otherwise how many level one outfits the piece goes into. */
-function outfitLine(pieceId: string, owned: Record<string, unknown>): string {
-  const n = worksIn(pieceId, owned);
-  if (n > 0) return `works in ${n} outfit${n === 1 ? "" : "s"} with what you own`;
-  return `goes into ${worksInLevel(pieceId)} level one outfits`;
-}
 
 const TIER = { budget: "budget pick", mid: "mid-range", premium: "premium" } as const;
 
@@ -292,8 +286,18 @@ export function SwipeGame({
                     : ""}
                 </Text>
               </View>
+              <Text style={{ color: t.ink, opacity: 0.75, fontSize: 12, lineHeight: 17 }}>
+                {whyItWorks(item, {
+                  paletteName: s.palette?.name,
+                  palette: s.palette?.colours,
+                  avoid: s.palette?.avoid,
+                  topPrice: s.topPrices[item.pieceId] ?? pieceById(item.pieceId)?.suggestedTop,
+                  owned: s.owned,
+                  taste: s.taste,
+                })}
+              </Text>
               <Text style={{ color: t.mute, fontSize: 12 }}>
-                {fitLine(item)} · {outfitLine(item.pieceId, s.owned)}
+                {fitLine(item)}
                 {item.example ? " · example photo, not a real product" : ""}
               </Text>
             </View>

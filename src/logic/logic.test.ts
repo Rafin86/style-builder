@@ -359,3 +359,14 @@ test('outfit count falls back to level one when he owns nothing', async () => {
   assert.equal(worksInLevel('dress-shoes'), 8);
   assert.equal(worksIn('crewneck', { chinos: 'yes', 'dress-shoes': 'yes' }), 1);
 });
+
+test('why it works only names checks the item passed', async () => {
+  const { whyItWorks } = await import('./logic');
+  const winter = PALETTES['Deep Winter'];
+  const base = { id: 'a', pieceId: 'crewneck', name: 'A', colour: 'burgundy', style: 'classic', fit: 'slim', price: 40, hex: '#7a1f3d', fitInfo: 'chart' as const };
+  const ctx = { paletteName: 'Deep Winter', palette: winter.colours, avoid: winter.avoid, topPrice: 70, owned: { chinos: 'yes', 'dress-shoes': 'yes', belt: 'yes' }, taste: { colour: {}, style: {} } };
+  assert.equal(whyItWorks(base, ctx), 'Suits your Deep Winter palette. Under your $70 top price. Goes with your chinos and dress shoes in 1 outfit.');
+  const off = whyItWorks({ ...base, hex: '#c8873a', price: 80 }, { ...ctx, owned: {} });
+  assert.ok(!off.includes('palette') && !off.includes('top price'));
+  assert.ok(off.startsWith('Fits 4 level one outfits.'));
+});
