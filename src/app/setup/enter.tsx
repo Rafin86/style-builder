@@ -24,10 +24,12 @@ export default function Enter() {
   const stored = useStore((s) => s.measurements);
   const setupDone = useStore((s) => s.setupDone);
   const set = useStore((s) => s.set);
+  const award = useStore((s) => s.award);
   const [m, setM] = useState<Measurements>(stored);
   const filled = STEPS.every((s) => m[s.key].trim() !== '');
   const next = () => {
     set({ measurements: m, measuredFrom: mode === 'check' ? 'photo' : 'tape' });
+    award('measure');
     if (setupDone) router.back();
     else router.replace('/setup/capsule');
   };

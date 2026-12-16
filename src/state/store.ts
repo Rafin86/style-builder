@@ -3,10 +3,13 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { LEVEL_ONE, shopById } from '@/logic/catalog';
+import { EMPTY_STREAK, levelFor, recordAction, XP_FOR, type GameAction, type Streak } from '@/logic/game';
 import { LEGACY_ITEMS } from '@/logic/legacyItems';
 import type { Taste } from '@/logic/logic';
 import { SAMPLE_PALETTE, type Palette } from '@/logic/palette';
 import type { Measurements, Outfit, ShopItem } from '@/logic/types';
+
+import { pushFx } from './fx';
 
 export const EMPTY_MEASUREMENTS: Measurements = { chest: '', waist: '', hips: '', inseam: '', neck: '', sleeve: '', shoulders: '' };
 
@@ -39,11 +42,19 @@ type State = {
   seen: string[];
   taste: Taste;
   outfits: Outfit[];
+  /** Version 2: points, the daily streak, sounds on or off, and whether his measurements have earned their points. */
+  xp: number;
+  streak: Streak;
+  sounds: boolean;
+  measureRewarded: boolean;
+  /** The day the mascot last nudged him about a missed day, so it nudges once a day at most. */
+  nudgedOn: string | null;
   set: (p: Partial<State>) => void;
   own: (pieceId: string, uri: string) => void;
   swipe: (item: ShopItem, list: 'wish' | 'saved' | null) => void;
   removeFromList: (itemId: string, list: 'wish' | 'saved') => void;
   addOutfit: (pieceIds: string[], wear: boolean) => void;
+  award: (action: GameAction) => void;
   reset: () => void;
 };
 
@@ -70,25 +81,47 @@ const initial = {
   seen: [],
   taste: { colour: {}, style: {} },
   outfits: [],
+  xp: 0,
+  streak: EMPTY_STREAK,
+  sounds: true,
+  measureRewarded: false,
+  nudgedOn: null,
 };
 
 export const useStore = create<State>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...initial,
       set: (p) => set(p),
-      own: (pieceId, uri) => set((s) => ({ owned: { ...s.owned, [pieceId]: uri } })),
-      swipe: (item, list) =>
+      own: (pieceId, uri) => {
+        const had = !!get().owned[pieceId];
+        set((s) => ({ owned: { ...s.owned, [pieceId]: uri } }));
+        if (!had) get().award('own');
+      },
+      award: (action) => {
+        const s = get();
+        if (action === 'measure' && s.measureRewarded) return;
+        const gain = XP_FOR[action];
+        const { streak, goalJustMet } = recordAction(s.streak, action, new Date());
+        const levelUp = levelFor(s.xp + gain).index > levelFor(s.xp).index;
+        set({ xp: s.xp + gain, streak, measureRewarded: s.measureRewarded || action === 'measure' });
+        pushFx({ action, xp: gain, goalJustMet, levelUp });
+      },
+      swipe: (item, list) => {
         set((s) => ({
           seen: [...s.seen, item.id],
           kept: list ? { ...s.kept, [item.id]: item } : s.kept,
           wish: list === 'wish' && !s.wish.includes(item.id) ? [...s.wish, item.id] : s.wish,
           savedList: list === 'saved' && !s.savedList.includes(item.id) ? [...s.savedList, item.id] : s.savedList,
-        })),
+        }));
+        get().award('swipe');
+      },
       removeFromList: (itemId, list) =>
         set((s) => (list === 'wish' ? { wish: s.wish.filter((i) => i !== itemId) } : { savedList: s.savedList.filter((i) => i !== itemId) })),
-      addOutfit: (pieceIds, wear) =>
-        set((s) => ({ outfits: [{ id: `o${Date.now()}`, pieceIds, savedAt: Date.now(), worn: wear ? 1 : 0 }, ...s.outfits] })),
+      addOutfit: (pieceIds, wear) => {
+        set((s) => ({ outfits: [{ id: `o${Date.now()}`, pieceIds, savedAt: Date.now(), worn: wear ? 1 : 0 }, ...s.outfits] }));
+        get().award('outfit');
+      },
       reset: () => set(initial),
     }),
     {

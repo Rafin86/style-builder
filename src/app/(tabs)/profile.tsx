@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 
 import { TailorNote } from '@/components/TailorNote';
 import { Card, GradientBar, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
+import { levelFor } from '@/logic/game';
 import { foundationTotal, monthsToGoal } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
@@ -38,6 +39,16 @@ export default function Profile() {
             {have} of {LEVEL_ONE.length} pieces owned
           </Text>
         </View>
+        <Card edge={t.a2} style={{ gap: 8 }}>
+          {row('Points and path', edit('See your path', () => router.push('/path')))}
+          <Text style={{ color: t.ink, fontSize: 14 }}>
+            {s.xp} XP · {levelFor(s.xp).level.name}
+          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ color: t.ink, fontSize: 14 }}>Sounds</Text>
+            <Switch value={s.sounds} onValueChange={(v) => s.set({ sounds: v })} trackColor={{ true: t.a1, false: t.line }} />
+          </View>
+        </Card>
         <Card edge={t.a2} style={{ gap: 10 }}>
           {row('Your palette', edit('Retake photo', () => router.push('/setup/photo')))}
           <Text style={{ fontFamily: SERIF, fontSize: 18, color: t.ink }}>{s.palette?.name ?? 'Not set yet'}</Text>

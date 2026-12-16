@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { PaletteSvg } from '@/components/PaletteSvg';
+import { StreakCard } from '@/components/StreakCard';
 import { Thumb } from '@/components/Thumb';
 import { Bubble, GradientHeart, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
@@ -31,6 +32,7 @@ export default function Home() {
             <GradientHeart size={26} />
           </Pressable>
         </View>
+        <StreakCard />
         <Pressable
           onPress={() => {
             set({ bubbleSeen: true });

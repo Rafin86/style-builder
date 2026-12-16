@@ -370,3 +370,50 @@ test('why it works only names checks the item passed', async () => {
   assert.ok(!off.includes('palette') && !off.includes('top price'));
   assert.ok(off.startsWith('Fits 4 level one outfits.'));
 });
+
+test('streak: ten swipes or one outfit meets the day, and days in a row add up', async () => {
+  const { EMPTY_STREAK, recordAction, liveStreak, missedYesterday, goalMet } = await import('./game');
+  let s = EMPTY_STREAK;
+  const d1 = new Date(2026, 11, 14, 9);
+  for (let i = 0; i < 9; i++) s = recordAction(s, 'swipe', d1).streak;
+  assert.equal(goalMet(s, '2026-12-14'), false);
+  const tenth = recordAction(s, 'swipe', d1);
+  assert.equal(tenth.goalJustMet, true);
+  assert.equal(tenth.streak.count, 1);
+  s = recordAction(tenth.streak, 'swipe', d1).streak;
+  assert.equal(s.count, 1);
+  const out = recordAction(s, 'outfit', new Date(2026, 11, 15, 20));
+  assert.equal(out.goalJustMet, true);
+  assert.equal(out.streak.count, 2);
+  assert.equal(out.streak.best, 2);
+  assert.equal(liveStreak(out.streak, '2026-12-16'), 2);
+  assert.equal(liveStreak(out.streak, '2026-12-17'), 0);
+  assert.equal(missedYesterday(out.streak, '2026-12-17'), true);
+  const restart = recordAction(out.streak, 'outfit', new Date(2026, 11, 18, 8));
+  assert.equal(restart.streak.count, 1);
+  assert.equal(restart.streak.best, 2);
+});
+
+test('streak crosses a month end', async () => {
+  const { EMPTY_STREAK, recordAction } = await import('./game');
+  const a = recordAction(EMPTY_STREAK, 'outfit', new Date(2026, 11, 31, 12)).streak;
+  const b = recordAction(a, 'outfit', new Date(2027, 0, 1, 12)).streak;
+  assert.equal(b.count, 2);
+});
+
+test('level path opens by points', async () => {
+  const { levelFor } = await import('./game');
+  assert.equal(levelFor(0).level.name, 'Foundation');
+  assert.equal(levelFor(300).toNext, 300);
+  assert.equal(levelFor(600).level.name, 'Range');
+  assert.equal(levelFor(5000).level.name, 'Signature');
+  assert.equal(levelFor(5000).next, null);
+});
+
+test('mascot nudges after a missed day and cheers a met goal', async () => {
+  const { mascotLine } = await import('./game');
+  const streak = { count: 3, best: 3, lastDay: '2026-12-13', today: '2026-12-13', todaySwipes: 10, todayOutfits: 0 };
+  assert.match(mascotLine({ streak, today: '2026-12-16', xp: 0 }), /missed a day/);
+  assert.match(mascotLine({ streak, today: '2026-12-14', xp: 0 }), /keeps your 3 day streak/);
+  assert.match(mascotLine({ streak: { ...streak, lastDay: '2026-12-16', today: '2026-12-16', count: 4 }, today: '2026-12-16', xp: 0 }, 'goal'), /4 days in a row/);
+});

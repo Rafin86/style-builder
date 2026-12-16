@@ -1,0 +1,99 @@
+import { router } from 'expo-router';
+import { ScrollView, Text, View } from 'react-native';
+
+import { Mascot } from '@/components/Mascot';
+import { GradientBar, Label, Screen } from '@/components/ui';
+import { LEVEL_ONE } from '@/logic/catalog';
+import { DAILY_SWIPES, dayKey, LEVELS, levelFor, liveStreak, XP_FOR } from '@/logic/game';
+import { useStore } from '@/state/store';
+import { SERIF, useTheme } from '@/state/theme';
+
+/** The four levels as a path, from Foundation at the top to Signature, with the mascot standing at his level. */
+export default function Path() {
+  const t = useTheme();
+  const xp = useStore((s) => s.xp);
+  const streak = useStore((s) => s.streak);
+  const owned = useStore((s) => s.owned);
+  const lv = levelFor(xp);
+  const have = LEVEL_ONE.filter((p) => owned[p.id]).length;
+  const live = liveStreak(streak, dayKey(new Date()));
+  return (
+    <Screen>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40, gap: 18 }}>
+        <Text onPress={() => router.back()} style={{ color: t.mute, fontSize: 14 }}>
+          ‹ Back
+        </Text>
+        <Text style={{ fontFamily: SERIF, fontSize: 28, color: t.ink }}>Your path</Text>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {[
+            [`${xp}`, 'XP'],
+            [`${live}`, 'day streak'],
+            [`${streak.best}`, 'best streak'],
+          ].map(([n, l]) => (
+            <View key={l} style={{ flex: 1, backgroundColor: t.surface, borderRadius: 3, padding: 12, alignItems: 'center' }}>
+              <Text style={{ fontFamily: SERIF, fontSize: 22, color: t.ink }}>{n}</Text>
+              <Text style={{ fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', color: t.mute }}>{l}</Text>
+            </View>
+          ))}
+        </View>
+        <View>
+          {LEVELS.map((L, i) => {
+            const reached = i <= lv.index;
+            const here = i === lv.index;
+            const last = i === LEVELS.length - 1;
+            // The path zigzags: stops alternate left and right, joined by a line.
+            const side = i % 2 === 0 ? 'flex-start' : 'flex-end';
+            return (
+              <View key={L.id} style={{ alignItems: side }}>
+                <View style={{ width: '78%', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View
+                    style={{
+                      width: 54,
+                      height: 54,
+                      borderRadius: 27,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: reached ? t.a1 : t.surface,
+                      borderWidth: here ? 3 : 0,
+                      borderColor: t.a3,
+                    }}>
+                    <Text style={{ fontFamily: SERIF, fontSize: 20, color: reached ? t.a1ink : t.mute }}>{i + 1}</Text>
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ fontFamily: SERIF, fontSize: 19, color: reached ? t.ink : t.mute }}>{L.name}</Text>
+                    <Text style={{ fontSize: 12, color: t.mute, lineHeight: 16 }}>
+                      {i === 0 ? `${have} of ${LEVEL_ONE.length} pieces owned. ` : ''}
+                      {reached ? L.blurb : `Opens at ${L.xp} XP`}
+                    </Text>
+                  </View>
+                  {here ? <Mascot size={52} mood="idle" /> : null}
+                </View>
+                {here && lv.next ? (
+                  <View style={{ width: '78%', paddingLeft: 66, paddingTop: 6, gap: 4 }}>
+                    <GradientBar height={6} progress={lv.progress} track />
+                    <Text style={{ fontSize: 11, color: t.mute }}>
+                      {lv.toNext} XP to {lv.next.name}
+                    </Text>
+                  </View>
+                ) : null}
+                {!last ? <View style={{ alignSelf: 'center', width: 2, height: 34, backgroundColor: reached && i < lv.index ? t.a1 : t.line, marginVertical: 6 }} /> : null}
+              </View>
+            );
+          })}
+        </View>
+        <View style={{ gap: 6 }}>
+          <Label>How you earn XP</Label>
+          <Text style={{ color: t.ink, fontSize: 14, lineHeight: 22 }}>
+            Swipe an item: {XP_FOR.swipe}
+            {'\n'}Mark a piece as owned: {XP_FOR.own}
+            {'\n'}Build an outfit: {XP_FOR.outfit}
+            {'\n'}Save your measurements: {XP_FOR.measure}, once
+          </Text>
+          <Text style={{ color: t.mute, fontSize: 12, lineHeight: 18 }}>
+            Keep a streak by doing {DAILY_SWIPES} swipes or building one outfit each day. Range, Elevate and Signature open by XP here; their own items come in a later version.
+          </Text>
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}

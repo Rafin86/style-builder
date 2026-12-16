@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Style Builder v1",
+    "name": "Style Builder v2",
     "slug": "style-builder",
-    "version": "0.3.8",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "stylebuilderv1",
+    "scheme": "stylebuilderv2",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#FFFFFF",
     "android": {
-      "package": "com.rafin86.stylebuilder.v1",
+      "package": "com.rafin86.stylebuilder.v2",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -20,7 +20,7 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.rafin86.stylebuilder.v1"
+      "bundleIdentifier": "com.rafin86.stylebuilder.v2"
     },
     "web": {
       "output": "single",
