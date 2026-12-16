@@ -35,7 +35,7 @@ export function Button({ title, onPress, outline, disabled, style }: { title: st
   const y = useRef(new Animated.Value(0)).current;
   const to = (v: number) => Animated.spring(y, { toValue: v, useNativeDriver: true, speed: 40, bounciness: v ? 0 : 8 }).start();
   const bg = outline ? t.bg : t.hasPalette ? t.a1 : t.btn;
-  const fg = outline ? t.ink : t.hasPalette ? t.a1ink : t.btnInk;
+  const fg = outline ? (t.hasPalette ? t.a1 : t.ink) : t.hasPalette ? t.a1ink : t.btnInk;
   return (
     <Pressable disabled={disabled} onPress={onPress} onPressIn={() => to(1)} onPressOut={() => to(0)} style={style}>
       <Animated.View
@@ -45,6 +45,8 @@ export function Button({ title, onPress, outline, disabled, style }: { title: st
           paddingHorizontal: 18,
           borderRadius: 2,
           alignItems: 'center',
+          borderWidth: outline ? 1.5 : 0,
+          borderColor: t.hasPalette ? t.a1 : t.ink,
           opacity: disabled ? 0.4 : 1,
           shadowColor: '#000',
           shadowOpacity: 0.18,

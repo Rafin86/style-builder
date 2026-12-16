@@ -1,5 +1,7 @@
 import { useColorScheme } from 'react-native';
 
+import { themeColours } from '@/logic/themeColours';
+
 import { useStore } from './store';
 
 export type Theme = {
@@ -24,11 +26,6 @@ export type Theme = {
   hasPalette: boolean;
 };
 
-const lighten = (hex: string, t: number) => {
-  const n = parseInt(hex.slice(1), 16);
-  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * t));
-  return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-};
 
 export function useTheme(): Theme {
   const dark = useColorScheme() === 'dark';
@@ -39,19 +36,9 @@ export function useTheme(): Theme {
   if (!palette) {
     return { dark, ...base, a1: base.btn, a1ink: base.btnInk, a1soft: base.surface, a2: base.mute, a3: base.ink, grad: [base.ink, base.mute], hasPalette: false };
   }
-  const [c1, c2, c3, c4, c5] = palette.colours;
-  const lift = (h: string) => (dark ? lighten(h, 0.35) : h);
-  return {
-    dark,
-    ...base,
-    a1: lift(c4),
-    a1ink: dark ? '#111111' : '#ffffff',
-    a1soft: dark ? '#2a2f26' : lighten(c4, 0.88),
-    a2: lift(c1),
-    a3: lift(c5),
-    grad: [c1, c2, c3, c4, c5].map(lift),
-    hasPalette: true,
-  };
+  // Every colour the app uses is worked out from his palette, so the app changes when his palette does.
+  const c = themeColours(palette.colours, dark);
+  return { dark, ...base, ...c, hasPalette: true };
 }
 
 export const SERIF = 'serif';

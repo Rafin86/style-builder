@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { LEVEL_ONE, SHOP } from './catalog';
 import { decodeDc, sampleAt } from './jpegDc';
+import { contrast, themeColours } from './themeColours';
 import { PLAIN, PLAIN_444, PROGRESSIVE, ROTATED_6 } from './jpegFixtures';
 import { correct, fromLab, paperGains, paperLooksOff, pickPalette, PALETTES, scores, seasonFromScores, toLab, type Lab, type Rgb } from './season';
 import { foundationTotal, learn, monthsToGoal, nextItem, outfitUnlocked, swipeKind } from './logic';
@@ -205,4 +206,26 @@ test('paper tap: a mis-tap on a dark or coloured spot is flagged and its correct
 test('pickPalette records the paper when one was tapped', () => {
   const p = pickPalette([224, 180, 150], [60, 40, 30], [70, 50, 40], [230, 225, 210]);
   assert.equal(p.from?.paper, '#e6e1d2');
+});
+
+test('app colours: every palette gives readable buttons, links, tabs and card edges in dark and light mode', () => {
+  for (const [name, p] of Object.entries(PALETTES)) {
+    for (const dark of [true, false]) {
+      const t = themeColours(p.colours, dark);
+      const where = `${name} ${dark ? 'dark' : 'light'}`;
+      assert.ok(contrast(t.a1, t.surface) >= 4.5 && contrast(t.a1, t.bg) >= 4.5, `${where}: links`);
+      assert.ok(contrast(t.a1, t.a1ink) >= 4.5, `${where}: button text`);
+      assert.ok(contrast(t.a3, t.surface) >= 4.5, `${where}: tab highlight`);
+      assert.ok(contrast(t.a2, t.surface) >= 3, `${where}: card edge`);
+      assert.ok(contrast('#f2f1ee', t.bg) >= 12 || !dark, `${where}: body text on the background`);
+      assert.ok(contrast('#141414', t.bg) >= 12 || dark, `${where}: body text on the background`);
+    }
+  }
+});
+
+test('app colours: a new palette changes the buttons and background', () => {
+  const winter = themeColours(PALETTES['Deep Winter'].colours, true);
+  const autumn = themeColours(PALETTES['Soft Autumn'].colours, true);
+  assert.notEqual(winter.a1, autumn.a1);
+  assert.notEqual(winter.bg, autumn.bg);
 });

@@ -30,8 +30,9 @@ export function PieceSheet({ pieceId, onDone, onLeave }: { pieceId: string; onDo
   const isPhoto = owned && owned !== 'yes';
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 24, paddingTop: 56, gap: 16 }} keyboardShouldPersistTaps="handled">
-      <View style={{ backgroundColor: '#f3f2ef', borderRadius: 3, overflow: 'hidden', borderWidth: 2, borderColor: owned ? t.a1 : 'transparent' }}>
-        <Image source={isPhoto ? { uri: owned } : PIECE_IMAGE[pieceId]} style={{ width: '100%', height: 300 }} resizeMode={isPhoto ? 'cover' : 'contain'} />
+      <View style={{ backgroundColor: t.surface, borderRadius: 3, overflow: 'hidden', borderWidth: 2, borderColor: owned ? t.a1 : 'transparent' }}>
+        {/* The example photos are square, so a square frame filled edge to edge leaves no strips beside them. */}
+        <Image source={isPhoto ? { uri: owned } : PIECE_IMAGE[pieceId]} style={{ width: '100%', aspectRatio: 1 }} resizeMode="cover" />
         {!isPhoto ? <Text style={{ position: 'absolute', bottom: 8, left: 10, fontSize: 10, color: '#6c6e70' }}>Example image, not a real product</Text> : null}
       </View>
       <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>{piece.name}</Text>
