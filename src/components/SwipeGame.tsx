@@ -26,6 +26,26 @@ const NOTE: Record<SwipeKind, string> = {
   nope: "Got it: trying another colour or style",
 };
 
+/** One faint label in a corner of the card: where to start and which way to swipe. */
+function SwipeHint({ text, style }: { text: string; style: object }) {
+  return (
+    <View
+      style={[
+        {
+          position: "absolute",
+          backgroundColor: "rgba(20,20,20,0.55)",
+          paddingHorizontal: 10,
+          paddingVertical: 5,
+          borderRadius: 14,
+        },
+        style,
+      ]}
+    >
+      <Text style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}>{text}</Text>
+    </View>
+  );
+}
+
 const TIER = { budget: "budget pick", mid: "mid-range", premium: "premium" } as const;
 
 /** What the listing says about fit: measurements rank first, then a named fit, then plain sizes. */
@@ -104,14 +124,28 @@ export function SwipeGame({
       useNativeDriver: false,
     }).start(() => decide(kind));
   };
+  // Faint hints: fade in while a finger is on the card, out on release.
+  const hint = useRef(new Animated.Value(0)).current;
+  const hintsOn = useRef(s.swipeHints);
+  hintsOn.current = s.swipeHints;
+  const showHints = (on: boolean) => {
+    if (on && !hintsOn.current) return;
+    Animated.timing(hint, { toValue: on ? 1 : 0, duration: on ? 160 : 260, useNativeDriver: true }).start();
+  };
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => showHints(true),
+      onPanResponderTerminate: () => {
+        showHints(false);
+        Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
+      },
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 6,
       onPanResponderMove: Animated.event([null, { dx: pos.x, dy: pos.y }], {
         useNativeDriver: false,
       }),
       onPanResponderRelease: (_, g) => {
+        showHints(false);
         if (Math.abs(g.dx) > 110)
           fling(swipeKind(g.dx, g.y0 < cardTop.current + cardH.current / 2));
         else
@@ -132,17 +166,30 @@ export function SwipeGame({
       <View
         style={{
           flexDirection: "row",
+          flexWrap: "wrap",
           justifyContent: "space-between",
           alignItems: "center",
+          rowGap: 2,
         }}
       >
-        <Text
-          onPress={() => s.set({ swipeHelpSeen: false })}
-          accessibilityRole="button"
-          style={{ color: t.a1, fontSize: 12, textDecorationLine: "underline" }}
-        >
-          How to play
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Text
+            onPress={() => s.set({ swipeHelpSeen: false })}
+            accessibilityRole="button"
+            style={{ color: t.a1, fontSize: 12, textDecorationLine: "underline" }}
+          >
+            How to play
+          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+            <Text style={{ color: t.mute, fontSize: 12 }}>Hints</Text>
+            <Switch
+              value={s.swipeHints}
+              onValueChange={(v) => s.set({ swipeHints: v })}
+              trackColor={{ true: t.a1 }}
+              accessibilityLabel="Show faint swipe hints while you touch the card"
+            />
+          </View>
+        </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           <Text style={{ color: t.mute, fontSize: 12 }}>See out of budget items</Text>
           <Switch
@@ -243,6 +290,27 @@ export function SwipeGame({
                 {item.example ? " · example photo, not a real product" : ""}
               </Text>
             </View>
+          </Animated.View>
+          <Animated.View
+            pointerEvents="none"
+            importantForAccessibility="no-hide-descendants"
+            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: hint }}
+          >
+            <SwipeHint text="Too pricey" style={{ top: 12, left: 10 }} />
+            <SwipeHint text="Wish list" style={{ top: 12, right: 10 }} />
+            <SwipeHint text="Don't love it" style={{ bottom: 12, left: 10 }} />
+            <SwipeHint text="I like this" style={{ bottom: 12, right: 10 }} />
+            <View
+              style={{
+                position: "absolute",
+                left: 24,
+                right: 24,
+                top: "50%",
+                borderTopWidth: 1,
+                borderStyle: "dashed",
+                borderColor: "rgba(20,20,20,0.35)",
+              }}
+            />
           </Animated.View>
         </View>
       ) : (

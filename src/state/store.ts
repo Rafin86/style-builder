@@ -27,6 +27,8 @@ type State = {
   bubbleSeen: boolean;
   /** The how-to-play overlay on Shop has been closed. */
   swipeHelpSeen: boolean;
+  /** Faint direction labels on the swipe card while a finger is on it. On to start; he can turn them off in Profile. */
+  swipeHints: boolean;
   /** pieceId -> photo uri, or 'yes' when marked owned without a photo */
   owned: Record<string, string>;
   wish: string[];
@@ -57,6 +59,7 @@ const initial = {
   setupDone: false,
   bubbleSeen: false,
   swipeHelpSeen: false,
+  swipeHints: true,
   owned: {},
   wish: [],
   savedList: [],
