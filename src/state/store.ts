@@ -2,10 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { LEVEL_ONE } from '@/logic/catalog';
+import { LEVEL_ONE, shopById } from '@/logic/catalog';
+import { LEGACY_ITEMS } from '@/logic/legacyItems';
 import type { Taste } from '@/logic/logic';
 import { SAMPLE_PALETTE, type Palette } from '@/logic/palette';
-import type { Measurements, Outfit } from '@/logic/types';
+import type { Measurements, Outfit, ShopItem } from '@/logic/types';
 
 export const EMPTY_MEASUREMENTS: Measurements = { chest: '', waist: '', hips: '', inseam: '', neck: '', sleeve: '', shoulders: '' };
 
@@ -32,13 +33,15 @@ type State = {
   /** pieceId -> photo uri, or 'yes' when marked owned without a photo */
   owned: Record<string, string>;
   wish: string[];
+  /** A copy of each item on his lists, taken when he swiped it, so the list keeps it if the online catalogue changes. */
+  kept: Record<string, ShopItem>;
   savedList: string[];
   seen: string[];
   taste: Taste;
   outfits: Outfit[];
   set: (p: Partial<State>) => void;
   own: (pieceId: string, uri: string) => void;
-  swipe: (itemId: string, list: 'wish' | 'saved' | null) => void;
+  swipe: (item: ShopItem, list: 'wish' | 'saved' | null) => void;
   removeFromList: (itemId: string, list: 'wish' | 'saved') => void;
   addOutfit: (pieceIds: string[], wear: boolean) => void;
   reset: () => void;
@@ -62,6 +65,7 @@ const initial = {
   swipeHints: true,
   owned: {},
   wish: [],
+  kept: {},
   savedList: [],
   seen: [],
   taste: { colour: {}, style: {} },
@@ -74,11 +78,12 @@ export const useStore = create<State>()(
       ...initial,
       set: (p) => set(p),
       own: (pieceId, uri) => set((s) => ({ owned: { ...s.owned, [pieceId]: uri } })),
-      swipe: (itemId, list) =>
+      swipe: (item, list) =>
         set((s) => ({
-          seen: [...s.seen, itemId],
-          wish: list === 'wish' && !s.wish.includes(itemId) ? [...s.wish, itemId] : s.wish,
-          savedList: list === 'saved' && !s.savedList.includes(itemId) ? [...s.savedList, itemId] : s.savedList,
+          seen: [...s.seen, item.id],
+          kept: list ? { ...s.kept, [item.id]: item } : s.kept,
+          wish: list === 'wish' && !s.wish.includes(item.id) ? [...s.wish, item.id] : s.wish,
+          savedList: list === 'saved' && !s.savedList.includes(item.id) ? [...s.savedList, item.id] : s.savedList,
         })),
       removeFromList: (itemId, list) =>
         set((s) => (list === 'wish' ? { wish: s.wish.filter((i) => i !== itemId) } : { savedList: s.savedList.filter((i) => i !== itemId) })),
@@ -86,7 +91,25 @@ export const useStore = create<State>()(
         set((s) => ({ outfits: [{ id: `o${Date.now()}`, pieceIds, savedAt: Date.now(), worn: wear ? 1 : 0 }, ...s.outfits] })),
       reset: () => set(initial),
     }),
-    { name: 'style-builder-v1', storage: createJSONStorage(() => AsyncStorage), version: 1 },
+    {
+      name: 'style-builder-v1',
+      storage: createJSONStorage(() => AsyncStorage),
+      version: 2,
+      // Version 2 keeps a copy of each listed item. Lists saved before then hold ids from the old made-up items
+      // (s1 to s27), which the new catalogue doesn't have, so copy those items in from the old list.
+      migrate: (stored, from) => {
+        const st = (stored ?? {}) as Partial<State>;
+        if (from < 2) {
+          const kept: Record<string, ShopItem> = { ...(st.kept ?? {}) };
+          for (const id of [...(st.wish ?? []), ...(st.savedList ?? [])]) {
+            const it = LEGACY_ITEMS[id] ?? shopById(id);
+            if (it) kept[id] = it;
+          }
+          st.kept = kept;
+        }
+        return st as State;
+      },
+    },
   ),
 );
 

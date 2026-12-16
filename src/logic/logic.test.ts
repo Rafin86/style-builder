@@ -342,3 +342,11 @@ test('listings that show their fit come first', () => {
   const next = nextItem({ seen: new Set(), owned: {}, topPrices: tops, taste: { colour: {}, style: {} }, onlyPiece: 'chinos' })!;
   assert.equal(next.fitInfo, 'chart');
 });
+
+test('lists saved before the new catalogue still find their items', async () => {
+  const { LEGACY_ITEMS } = await import('./legacyItems');
+  assert.equal(Object.keys(LEGACY_ITEMS).length, 27);
+  assert.equal(LEGACY_ITEMS.s1.name, 'Heavyweight crew tee');
+  assert.equal(LEGACY_ITEMS.s16.name, 'Raw selvedge jeans');
+  assert.ok(!SHOP.some((s) => s.id in LEGACY_ITEMS));
+});

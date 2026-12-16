@@ -15,7 +15,12 @@ export default function Lists() {
   const wish = useStore((s) => s.wish);
   const savedList = useStore((s) => s.savedList);
   const remove = useStore((s) => s.removeFromList);
-  const ids = tab === 'wish' ? wish : savedList;
+  const kept = useStore((s) => s.kept);
+  // Each list shows the copy taken when he swiped, so it survives catalogue changes. Ids with no item are left out of the count too.
+  const find = (id: string) => kept[id] ?? shopById(id);
+  const wishItems = wish.filter((id) => find(id));
+  const savedItems = savedList.filter((id) => find(id));
+  const ids = tab === 'wish' ? wishItems : savedItems;
   return (
     <Screen>
       <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 14, flex: 1 }}>
@@ -35,7 +40,7 @@ export default function Lists() {
           {(['wish', 'saved'] as const).map((k) => (
             <Pressable key={k} onPress={() => setTab(k)} style={{ paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: tab === k ? t.a3 : 'transparent' }}>
               <Text style={{ color: tab === k ? t.a3 : t.mute, fontSize: 14, fontWeight: tab === k ? '700' : '400' }}>
-                {k === 'wish' ? `Wish list (${wish.length})` : `Saved (${savedList.length})`}
+                {k === 'wish' ? `Wish list (${wishItems.length})` : `Saved (${savedItems.length})`}
               </Text>
             </Pressable>
           ))}
@@ -47,7 +52,7 @@ export default function Lists() {
             </Text>
           ) : null}
           {ids.map((id) => {
-            const it = shopById(id);
+            const it = find(id);
             if (!it) return null;
             return (
               <View key={id} style={{ width: '47%', gap: 4 }}>

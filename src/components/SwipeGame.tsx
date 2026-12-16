@@ -106,7 +106,7 @@ export function SwipeGame({
     const st = useStore.getState();
     st.set({ taste: learn(st.taste, it, kind) });
     st.swipe(
-      it.id,
+      it,
       kind === "wish" ? "wish" : kind === "saved" ? "saved" : null,
     );
     setLast({ item: it, kind });
