@@ -1,0 +1,3207 @@
+{
+ "schema": 1,
+ "level": 1,
+ "source": "example",
+ "updated": "2026-12-16",
+ "note": "Example items for trying the app. Not real products; prices are made up.",
+ "items": [
+  {
+   "id": "l1-001",
+   "pieceId": "white-tee",
+   "name": "Heavyweight crew tee",
+   "tier": "mid",
+   "colour": "white",
+   "hex": "#f7f7f5",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 28,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "40",
+      "28"
+     ],
+     [
+      "M",
+      "44",
+      "29"
+     ],
+     [
+      "L",
+      "48",
+      "30"
+     ],
+     [
+      "XL",
+      "52",
+      "31"
+     ],
+     [
+      "XXL",
+      "56",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-002",
+   "pieceId": "white-tee",
+   "name": "Pima cotton tee",
+   "tier": "premium",
+   "colour": "white",
+   "hex": "#fbfbf9",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 34,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "38",
+      "28"
+     ],
+     [
+      "M",
+      "42",
+      "29"
+     ],
+     [
+      "L",
+      "46",
+      "30"
+     ],
+     [
+      "XL",
+      "50",
+      "31"
+     ],
+     [
+      "XXL",
+      "54",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-003",
+   "pieceId": "white-tee",
+   "name": "Everyday crew tee, 3-pack",
+   "tier": "budget",
+   "colour": "white",
+   "hex": "#f5f5f2",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "generic",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 18,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-004",
+   "pieceId": "white-tee",
+   "name": "Slub cotton tee",
+   "tier": "mid",
+   "colour": "off-white",
+   "hex": "#f1ece1",
+   "style": "relaxed",
+   "fit": "relaxed",
+   "fitInfo": "named",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 24,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-005",
+   "pieceId": "white-tee",
+   "name": "Tall-fit crew tee",
+   "tier": "budget",
+   "colour": "white",
+   "hex": "#f8f8f6",
+   "style": "classic",
+   "fit": "tall",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 16,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "40",
+      "30"
+     ],
+     [
+      "M",
+      "44",
+      "31"
+     ],
+     [
+      "L",
+      "48",
+      "32"
+     ],
+     [
+      "XL",
+      "52",
+      "33"
+     ],
+     [
+      "XXL",
+      "56",
+      "34"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-006",
+   "pieceId": "white-tee",
+   "name": "Supima V-neck",
+   "tier": "mid",
+   "colour": "white",
+   "hex": "#fafaf8",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "named",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 22,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-007",
+   "pieceId": "white-tee",
+   "name": "Organic cotton pocket tee",
+   "tier": "mid",
+   "colour": "cream",
+   "hex": "#efe7d6",
+   "style": "relaxed",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 26,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "40",
+      "28"
+     ],
+     [
+      "M",
+      "44",
+      "29"
+     ],
+     [
+      "L",
+      "48",
+      "30"
+     ],
+     [
+      "XL",
+      "52",
+      "31"
+     ],
+     [
+      "XXL",
+      "56",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-008",
+   "pieceId": "crewneck",
+   "name": "Merino crewneck",
+   "tier": "premium",
+   "colour": "burgundy",
+   "hex": "#6e1f33",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 78,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "38",
+      "28"
+     ],
+     [
+      "M",
+      "42",
+      "29"
+     ],
+     [
+      "L",
+      "46",
+      "30"
+     ],
+     [
+      "XL",
+      "50",
+      "31"
+     ],
+     [
+      "XXL",
+      "54",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-009",
+   "pieceId": "crewneck",
+   "name": "Cotton crewneck",
+   "tier": "mid",
+   "colour": "navy",
+   "hex": "#22304f",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 58,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "40",
+      "28"
+     ],
+     [
+      "M",
+      "44",
+      "29"
+     ],
+     [
+      "L",
+      "48",
+      "30"
+     ],
+     [
+      "XL",
+      "52",
+      "31"
+     ],
+     [
+      "XXL",
+      "56",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-010",
+   "pieceId": "crewneck",
+   "name": "Lambswool crewneck",
+   "tier": "mid",
+   "colour": "camel",
+   "hex": "#b9875a",
+   "style": "textured",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 64,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-011",
+   "pieceId": "crewneck",
+   "name": "Cashmere-blend crewneck",
+   "tier": "premium",
+   "colour": "forest green",
+   "hex": "#24483a",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 89,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "38",
+      "28"
+     ],
+     [
+      "M",
+      "42",
+      "29"
+     ],
+     [
+      "L",
+      "46",
+      "30"
+     ],
+     [
+      "XL",
+      "50",
+      "31"
+     ],
+     [
+      "XXL",
+      "54",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-012",
+   "pieceId": "crewneck",
+   "name": "Waffle-knit crewneck",
+   "tier": "budget",
+   "colour": "oatmeal",
+   "hex": "#d8cbb3",
+   "style": "textured",
+   "fit": "relaxed",
+   "fitInfo": "generic",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 34,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-013",
+   "pieceId": "crewneck",
+   "name": "Fine-gauge crewneck",
+   "tier": "budget",
+   "colour": "charcoal",
+   "hex": "#3a3c40",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 39,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-014",
+   "pieceId": "crewneck",
+   "name": "Ribbed crewneck",
+   "tier": "mid",
+   "colour": "rust",
+   "hex": "#9a4a28",
+   "style": "textured",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 55,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "40",
+      "28"
+     ],
+     [
+      "M",
+      "44",
+      "29"
+     ],
+     [
+      "L",
+      "48",
+      "30"
+     ],
+     [
+      "XL",
+      "52",
+      "31"
+     ],
+     [
+      "XXL",
+      "56",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-015",
+   "pieceId": "crewneck",
+   "name": "Merino crewneck",
+   "tier": "mid",
+   "colour": "royal blue",
+   "hex": "#27408b",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 62,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "38",
+      "28"
+     ],
+     [
+      "M",
+      "42",
+      "29"
+     ],
+     [
+      "L",
+      "46",
+      "30"
+     ],
+     [
+      "XL",
+      "50",
+      "31"
+     ],
+     [
+      "XXL",
+      "54",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-016",
+   "pieceId": "oxford",
+   "name": "Button-down oxford",
+   "tier": "mid",
+   "colour": "light blue",
+   "hex": "#a9c3e0",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 58,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "38",
+      "28"
+     ],
+     [
+      "M",
+      "42",
+      "29"
+     ],
+     [
+      "L",
+      "46",
+      "30"
+     ],
+     [
+      "XL",
+      "50",
+      "31"
+     ],
+     [
+      "XXL",
+      "54",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-017",
+   "pieceId": "oxford",
+   "name": "Washed oxford",
+   "tier": "budget",
+   "colour": "white",
+   "hex": "#f6f6f3",
+   "style": "relaxed",
+   "fit": "regular",
+   "fitInfo": "generic",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 30,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-018",
+   "pieceId": "oxford",
+   "name": "Striped oxford",
+   "tier": "mid",
+   "colour": "blue stripe",
+   "hex": "#8fb0d6",
+   "style": "pattern",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 46,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-019",
+   "pieceId": "oxford",
+   "name": "Pinpoint oxford",
+   "tier": "premium",
+   "colour": "pink",
+   "hex": "#e6b8c2",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 74,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "38",
+      "28"
+     ],
+     [
+      "M",
+      "42",
+      "29"
+     ],
+     [
+      "L",
+      "46",
+      "30"
+     ],
+     [
+      "XL",
+      "50",
+      "31"
+     ],
+     [
+      "XXL",
+      "54",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-020",
+   "pieceId": "oxford",
+   "name": "Garment-dyed oxford",
+   "tier": "mid",
+   "colour": "sage",
+   "hex": "#9aab8f",
+   "style": "relaxed",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 52,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "40",
+      "28"
+     ],
+     [
+      "M",
+      "44",
+      "29"
+     ],
+     [
+      "L",
+      "48",
+      "30"
+     ],
+     [
+      "XL",
+      "52",
+      "31"
+     ],
+     [
+      "XXL",
+      "56",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-021",
+   "pieceId": "oxford",
+   "name": "Stretch oxford",
+   "tier": "budget",
+   "colour": "light blue",
+   "hex": "#b3cbe6",
+   "style": "classic",
+   "fit": "athletic",
+   "fitInfo": "named",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 35,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-022",
+   "pieceId": "oxford",
+   "name": "Heavy oxford",
+   "tier": "premium",
+   "colour": "white",
+   "hex": "#f9f9f6",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "price": 68,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Size",
+     "Garment chest",
+     "Length"
+    ],
+    "rows": [
+     [
+      "S",
+      "40",
+      "28"
+     ],
+     [
+      "M",
+      "44",
+      "29"
+     ],
+     [
+      "L",
+      "48",
+      "30"
+     ],
+     [
+      "XL",
+      "52",
+      "31"
+     ],
+     [
+      "XXL",
+      "56",
+      "32"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-023",
+   "pieceId": "white-dress-shirt",
+   "name": "Poplin dress shirt",
+   "tier": "mid",
+   "colour": "white",
+   "hex": "#fbfbfa",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "14.5",
+    "15",
+    "15.5",
+    "16",
+    "16.5",
+    "17"
+   ],
+   "price": 64,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Neck",
+     "Sleeve",
+     "Garment chest"
+    ],
+    "rows": [
+     [
+      "14.5",
+      "32/33",
+      "39"
+     ],
+     [
+      "15",
+      "32/33",
+      "41"
+     ],
+     [
+      "15.5",
+      "33/34",
+      "43"
+     ],
+     [
+      "16",
+      "34/35",
+      "45"
+     ],
+     [
+      "16.5",
+      "34/35",
+      "47"
+     ],
+     [
+      "17",
+      "35/36",
+      "49"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-024",
+   "pieceId": "white-dress-shirt",
+   "name": "Twill dress shirt",
+   "tier": "mid",
+   "colour": "white",
+   "hex": "#f8f8f6",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "14.5",
+    "15",
+    "15.5",
+    "16",
+    "16.5",
+    "17"
+   ],
+   "price": 58,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Neck",
+     "Sleeve",
+     "Garment chest"
+    ],
+    "rows": [
+     [
+      "14.5",
+      "32/33",
+      "41"
+     ],
+     [
+      "15",
+      "32/33",
+      "43"
+     ],
+     [
+      "15.5",
+      "33/34",
+      "45"
+     ],
+     [
+      "16",
+      "34/35",
+      "47"
+     ],
+     [
+      "16.5",
+      "34/35",
+      "49"
+     ],
+     [
+      "17",
+      "35/36",
+      "51"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-025",
+   "pieceId": "white-dress-shirt",
+   "name": "Non-iron dress shirt",
+   "tier": "budget",
+   "colour": "white",
+   "hex": "#f9f9f7",
+   "style": "easy care",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "14.5",
+    "15",
+    "15.5",
+    "16",
+    "16.5",
+    "17"
+   ],
+   "price": 38,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-026",
+   "pieceId": "white-dress-shirt",
+   "name": "Royal oxford dress shirt",
+   "tier": "premium",
+   "colour": "white",
+   "hex": "#fcfcfb",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "14.5",
+    "15",
+    "15.5",
+    "16",
+    "16.5",
+    "17"
+   ],
+   "price": 89,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Neck",
+     "Sleeve",
+     "Garment chest"
+    ],
+    "rows": [
+     [
+      "14.5",
+      "32/33",
+      "39"
+     ],
+     [
+      "15",
+      "32/33",
+      "41"
+     ],
+     [
+      "15.5",
+      "33/34",
+      "43"
+     ],
+     [
+      "16",
+      "34/35",
+      "45"
+     ],
+     [
+      "16.5",
+      "34/35",
+      "47"
+     ],
+     [
+      "17",
+      "35/36",
+      "49"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-027",
+   "pieceId": "white-dress-shirt",
+   "name": "Stretch dress shirt",
+   "tier": "budget",
+   "colour": "white",
+   "hex": "#f7f7f5",
+   "style": "easy care",
+   "fit": "athletic",
+   "fitInfo": "generic",
+   "sizes": [
+    "14.5",
+    "15",
+    "15.5",
+    "16",
+    "16.5",
+    "17"
+   ],
+   "price": 29,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-028",
+   "pieceId": "white-dress-shirt",
+   "name": "Spread-collar dress shirt",
+   "tier": "mid",
+   "colour": "white",
+   "hex": "#fafaf9",
+   "style": "classic",
+   "fit": "extra slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "14.5",
+    "15",
+    "15.5",
+    "16",
+    "16.5",
+    "17"
+   ],
+   "price": 69,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Neck",
+     "Sleeve",
+     "Garment chest"
+    ],
+    "rows": [
+     [
+      "14.5",
+      "32/33",
+      "38.5"
+     ],
+     [
+      "15",
+      "32/33",
+      "40.5"
+     ],
+     [
+      "15.5",
+      "33/34",
+      "42.5"
+     ],
+     [
+      "16",
+      "34/35",
+      "44.5"
+     ],
+     [
+      "16.5",
+      "34/35",
+      "46.5"
+     ],
+     [
+      "17",
+      "35/36",
+      "48.5"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-029",
+   "pieceId": "white-dress-shirt",
+   "name": "Made-to-measure style dress shirt",
+   "tier": "premium",
+   "colour": "white",
+   "hex": "#fdfdfc",
+   "style": "tailored",
+   "fit": "tailored",
+   "fitInfo": "chart",
+   "sizes": [
+    "14.5",
+    "15",
+    "15.5",
+    "16",
+    "16.5",
+    "17"
+   ],
+   "price": 79,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Neck",
+     "Sleeve",
+     "Garment chest"
+    ],
+    "rows": [
+     [
+      "14.5",
+      "32/33",
+      "39"
+     ],
+     [
+      "15",
+      "32/33",
+      "41"
+     ],
+     [
+      "15.5",
+      "33/34",
+      "43"
+     ],
+     [
+      "16",
+      "34/35",
+      "45"
+     ],
+     [
+      "16.5",
+      "34/35",
+      "47"
+     ],
+     [
+      "17",
+      "35/36",
+      "49"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-030",
+   "pieceId": "chinos",
+   "name": "Stretch chinos",
+   "tier": "mid",
+   "colour": "khaki",
+   "hex": "#b8a27a",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 62,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Waist",
+     "Inseams",
+     "Leg opening"
+    ],
+    "rows": [
+     [
+      "28",
+      "30, 32, 34",
+      "14.3"
+     ],
+     [
+      "30",
+      "30, 32, 34",
+      "14.5"
+     ],
+     [
+      "32",
+      "30, 32, 34",
+      "14.7"
+     ],
+     [
+      "34",
+      "30, 32, 34",
+      "14.9"
+     ],
+     [
+      "36",
+      "30, 32, 34",
+      "15.1"
+     ],
+     [
+      "38",
+      "30, 32, 34",
+      "15.3"
+     ],
+     [
+      "40",
+      "30, 32, 34",
+      "15.5"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-031",
+   "pieceId": "chinos",
+   "name": "Garment-dyed chinos",
+   "tier": "mid",
+   "colour": "olive",
+   "hex": "#5f6340",
+   "style": "relaxed",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 58,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Waist",
+     "Inseams",
+     "Leg opening"
+    ],
+    "rows": [
+     [
+      "28",
+      "30, 32, 34",
+      "16.3"
+     ],
+     [
+      "30",
+      "30, 32, 34",
+      "16.5"
+     ],
+     [
+      "32",
+      "30, 32, 34",
+      "16.7"
+     ],
+     [
+      "34",
+      "30, 32, 34",
+      "16.9"
+     ],
+     [
+      "36",
+      "30, 32, 34",
+      "17.1"
+     ],
+     [
+      "38",
+      "30, 32, 34",
+      "17.3"
+     ],
+     [
+      "40",
+      "30, 32, 34",
+      "17.5"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-032",
+   "pieceId": "chinos",
+   "name": "Pleated chinos",
+   "tier": "premium",
+   "colour": "stone",
+   "hex": "#cfc4ae",
+   "style": "tailored",
+   "fit": "relaxed",
+   "fitInfo": "named",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 78,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-033",
+   "pieceId": "chinos",
+   "name": "Everyday chinos",
+   "tier": "budget",
+   "colour": "navy",
+   "hex": "#263450",
+   "style": "classic",
+   "fit": "straight",
+   "fitInfo": "generic",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 30,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-034",
+   "pieceId": "chinos",
+   "name": "Flex chinos",
+   "tier": "budget",
+   "colour": "charcoal",
+   "hex": "#3f4146",
+   "style": "classic",
+   "fit": "athletic",
+   "fitInfo": "named",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 36,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-035",
+   "pieceId": "chinos",
+   "name": "Twill chinos",
+   "tier": "mid",
+   "colour": "brown",
+   "hex": "#5c4330",
+   "style": "classic",
+   "fit": "tapered",
+   "fitInfo": "chart",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 55,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Waist",
+     "Inseams",
+     "Leg opening"
+    ],
+    "rows": [
+     [
+      "28",
+      "30, 32, 34",
+      "13.8"
+     ],
+     [
+      "30",
+      "30, 32, 34",
+      "14.0"
+     ],
+     [
+      "32",
+      "30, 32, 34",
+      "14.2"
+     ],
+     [
+      "34",
+      "30, 32, 34",
+      "14.4"
+     ],
+     [
+      "36",
+      "30, 32, 34",
+      "14.6"
+     ],
+     [
+      "38",
+      "30, 32, 34",
+      "14.8"
+     ],
+     [
+      "40",
+      "30, 32, 34",
+      "15.0"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-036",
+   "pieceId": "chinos",
+   "name": "Cotton chinos",
+   "tier": "premium",
+   "colour": "burgundy",
+   "hex": "#5e2230",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 72,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Waist",
+     "Inseams",
+     "Leg opening"
+    ],
+    "rows": [
+     [
+      "28",
+      "30, 32, 34",
+      "14.3"
+     ],
+     [
+      "30",
+      "30, 32, 34",
+      "14.5"
+     ],
+     [
+      "32",
+      "30, 32, 34",
+      "14.7"
+     ],
+     [
+      "34",
+      "30, 32, 34",
+      "14.9"
+     ],
+     [
+      "36",
+      "30, 32, 34",
+      "15.1"
+     ],
+     [
+      "38",
+      "30, 32, 34",
+      "15.3"
+     ],
+     [
+      "40",
+      "30, 32, 34",
+      "15.5"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-037",
+   "pieceId": "dark-jeans",
+   "name": "Raw selvedge jeans",
+   "tier": "premium",
+   "colour": "indigo",
+   "hex": "#1f2a44",
+   "style": "classic",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 96,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Waist",
+     "Inseams",
+     "Leg opening"
+    ],
+    "rows": [
+     [
+      "28",
+      "30, 32, 34",
+      "14.3"
+     ],
+     [
+      "30",
+      "30, 32, 34",
+      "14.5"
+     ],
+     [
+      "32",
+      "30, 32, 34",
+      "14.7"
+     ],
+     [
+      "34",
+      "30, 32, 34",
+      "14.9"
+     ],
+     [
+      "36",
+      "30, 32, 34",
+      "15.1"
+     ],
+     [
+      "38",
+      "30, 32, 34",
+      "15.3"
+     ],
+     [
+      "40",
+      "30, 32, 34",
+      "15.5"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-038",
+   "pieceId": "dark-jeans",
+   "name": "Rinse wash jeans",
+   "tier": "mid",
+   "colour": "dark indigo",
+   "hex": "#1b243b",
+   "style": "classic",
+   "fit": "straight",
+   "fitInfo": "chart",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 68,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Waist",
+     "Inseams",
+     "Leg opening"
+    ],
+    "rows": [
+     [
+      "28",
+      "30, 32, 34",
+      "15.8"
+     ],
+     [
+      "30",
+      "30, 32, 34",
+      "16.0"
+     ],
+     [
+      "32",
+      "30, 32, 34",
+      "16.2"
+     ],
+     [
+      "34",
+      "30, 32, 34",
+      "16.4"
+     ],
+     [
+      "36",
+      "30, 32, 34",
+      "16.6"
+     ],
+     [
+      "38",
+      "30, 32, 34",
+      "16.8"
+     ],
+     [
+      "40",
+      "30, 32, 34",
+      "17.0"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-039",
+   "pieceId": "dark-jeans",
+   "name": "Black-blue jeans",
+   "tier": "mid",
+   "colour": "deep blue",
+   "hex": "#171d2e",
+   "style": "modern",
+   "fit": "tapered",
+   "fitInfo": "named",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 62,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-040",
+   "pieceId": "dark-jeans",
+   "name": "Stretch jeans",
+   "tier": "budget",
+   "colour": "dark indigo",
+   "hex": "#202b45",
+   "style": "classic",
+   "fit": "athletic",
+   "fitInfo": "generic",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 35,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-041",
+   "pieceId": "dark-jeans",
+   "name": "Black jeans",
+   "tier": "mid",
+   "colour": "black",
+   "hex": "#151518",
+   "style": "modern",
+   "fit": "slim",
+   "fitInfo": "chart",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 64,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Waist",
+     "Inseams",
+     "Leg opening"
+    ],
+    "rows": [
+     [
+      "28",
+      "30, 32, 34",
+      "14.3"
+     ],
+     [
+      "30",
+      "30, 32, 34",
+      "14.5"
+     ],
+     [
+      "32",
+      "30, 32, 34",
+      "14.7"
+     ],
+     [
+      "34",
+      "30, 32, 34",
+      "14.9"
+     ],
+     [
+      "36",
+      "30, 32, 34",
+      "15.1"
+     ],
+     [
+      "38",
+      "30, 32, 34",
+      "15.3"
+     ],
+     [
+      "40",
+      "30, 32, 34",
+      "15.5"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-042",
+   "pieceId": "dark-jeans",
+   "name": "Five-pocket jeans",
+   "tier": "budget",
+   "colour": "indigo",
+   "hex": "#243150",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 40,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-043",
+   "pieceId": "dark-jeans",
+   "name": "Japanese denim jeans",
+   "tier": "premium",
+   "colour": "indigo",
+   "hex": "#1d2740",
+   "style": "classic",
+   "fit": "tapered",
+   "fitInfo": "chart",
+   "sizes": [
+    "28x30",
+    "28x32",
+    "28x34",
+    "30x30",
+    "30x32",
+    "30x34",
+    "32x30",
+    "32x32",
+    "32x34",
+    "34x30",
+    "34x32",
+    "34x34",
+    "36x30",
+    "36x32",
+    "36x34",
+    "38x30",
+    "38x32",
+    "38x34",
+    "40x30",
+    "40x32",
+    "40x34"
+   ],
+   "price": 110,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Waist",
+     "Inseams",
+     "Leg opening"
+    ],
+    "rows": [
+     [
+      "28",
+      "30, 32, 34",
+      "13.8"
+     ],
+     [
+      "30",
+      "30, 32, 34",
+      "14.0"
+     ],
+     [
+      "32",
+      "30, 32, 34",
+      "14.2"
+     ],
+     [
+      "34",
+      "30, 32, 34",
+      "14.4"
+     ],
+     [
+      "36",
+      "30, 32, 34",
+      "14.6"
+     ],
+     [
+      "38",
+      "30, 32, 34",
+      "14.8"
+     ],
+     [
+      "40",
+      "30, 32, 34",
+      "15.0"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-044",
+   "pieceId": "dress-shoes",
+   "name": "Cap-toe oxfords",
+   "tier": "premium",
+   "colour": "dark brown",
+   "hex": "#3d2618",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 165,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "US size",
+     "Foot length",
+     "Widths"
+    ],
+    "rows": [
+     [
+      "7",
+      "9.2",
+      "D"
+     ],
+     [
+      "8",
+      "9.6",
+      "D"
+     ],
+     [
+      "9",
+      "9.9",
+      "D"
+     ],
+     [
+      "10",
+      "10.3",
+      "D"
+     ],
+     [
+      "11",
+      "10.6",
+      "D"
+     ],
+     [
+      "12",
+      "10.9",
+      "D"
+     ],
+     [
+      "13",
+      "11.3",
+      "D"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-045",
+   "pieceId": "dress-shoes",
+   "name": "Plain-toe derbies",
+   "tier": "mid",
+   "colour": "brown",
+   "hex": "#5a3a24",
+   "style": "classic",
+   "fit": "wide",
+   "fitInfo": "chart",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 128,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "US size",
+     "Foot length",
+     "Widths"
+    ],
+    "rows": [
+     [
+      "7",
+      "9.2",
+      "D, E, EE"
+     ],
+     [
+      "8",
+      "9.6",
+      "D, E, EE"
+     ],
+     [
+      "9",
+      "9.9",
+      "D, E, EE"
+     ],
+     [
+      "10",
+      "10.3",
+      "D, E, EE"
+     ],
+     [
+      "11",
+      "10.6",
+      "D, E, EE"
+     ],
+     [
+      "12",
+      "10.9",
+      "D, E, EE"
+     ],
+     [
+      "13",
+      "11.3",
+      "D, E, EE"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-046",
+   "pieceId": "dress-shoes",
+   "name": "Suede derbies",
+   "tier": "mid",
+   "colour": "chocolate",
+   "hex": "#4a2e20",
+   "style": "textured",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 110,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-047",
+   "pieceId": "dress-shoes",
+   "name": "Cap-toe oxfords",
+   "tier": "mid",
+   "colour": "black",
+   "hex": "#121212",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 120,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "US size",
+     "Foot length",
+     "Widths"
+    ],
+    "rows": [
+     [
+      "7",
+      "9.2",
+      "D"
+     ],
+     [
+      "8",
+      "9.6",
+      "D"
+     ],
+     [
+      "9",
+      "9.9",
+      "D"
+     ],
+     [
+      "10",
+      "10.3",
+      "D"
+     ],
+     [
+      "11",
+      "10.6",
+      "D"
+     ],
+     [
+      "12",
+      "10.9",
+      "D"
+     ],
+     [
+      "13",
+      "11.3",
+      "D"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-048",
+   "pieceId": "dress-shoes",
+   "name": "Penny loafers",
+   "tier": "premium",
+   "colour": "oxblood",
+   "hex": "#4b1a1c",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 148,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "US size",
+     "Foot length",
+     "Widths"
+    ],
+    "rows": [
+     [
+      "7",
+      "9.2",
+      "D"
+     ],
+     [
+      "8",
+      "9.6",
+      "D"
+     ],
+     [
+      "9",
+      "9.9",
+      "D"
+     ],
+     [
+      "10",
+      "10.3",
+      "D"
+     ],
+     [
+      "11",
+      "10.6",
+      "D"
+     ],
+     [
+      "12",
+      "10.9",
+      "D"
+     ],
+     [
+      "13",
+      "11.3",
+      "D"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-049",
+   "pieceId": "dress-shoes",
+   "name": "Wingtip brogues",
+   "tier": "budget",
+   "colour": "tan",
+   "hex": "#a06a3c",
+   "style": "pattern",
+   "fit": "regular",
+   "fitInfo": "generic",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 75,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-050",
+   "pieceId": "dress-shoes",
+   "name": "Chelsea boots",
+   "tier": "mid",
+   "colour": "dark brown",
+   "hex": "#3a2416",
+   "style": "modern",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 140,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-051",
+   "pieceId": "white-sneakers",
+   "name": "Leather court sneakers",
+   "tier": "premium",
+   "colour": "white",
+   "hex": "#f7f7f5",
+   "style": "minimal",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 98,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "US size",
+     "Foot length",
+     "Widths"
+    ],
+    "rows": [
+     [
+      "7",
+      "9.2",
+      "D"
+     ],
+     [
+      "8",
+      "9.6",
+      "D"
+     ],
+     [
+      "9",
+      "9.9",
+      "D"
+     ],
+     [
+      "10",
+      "10.3",
+      "D"
+     ],
+     [
+      "11",
+      "10.6",
+      "D"
+     ],
+     [
+      "12",
+      "10.9",
+      "D"
+     ],
+     [
+      "13",
+      "11.3",
+      "D"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-052",
+   "pieceId": "white-sneakers",
+   "name": "Canvas low-tops",
+   "tier": "budget",
+   "colour": "white",
+   "hex": "#f4f3ef",
+   "style": "casual",
+   "fit": "regular",
+   "fitInfo": "generic",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 45,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-053",
+   "pieceId": "white-sneakers",
+   "name": "Retro runners",
+   "tier": "mid",
+   "colour": "white and grey",
+   "hex": "#e3e3e1",
+   "style": "sporty",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 84,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-054",
+   "pieceId": "white-sneakers",
+   "name": "Minimal leather sneakers",
+   "tier": "mid",
+   "colour": "off-white",
+   "hex": "#efeae0",
+   "style": "minimal",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 79,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "US size",
+     "Foot length",
+     "Widths"
+    ],
+    "rows": [
+     [
+      "7",
+      "9.2",
+      "D"
+     ],
+     [
+      "8",
+      "9.6",
+      "D"
+     ],
+     [
+      "9",
+      "9.9",
+      "D"
+     ],
+     [
+      "10",
+      "10.3",
+      "D"
+     ],
+     [
+      "11",
+      "10.6",
+      "D"
+     ],
+     [
+      "12",
+      "10.9",
+      "D"
+     ],
+     [
+      "13",
+      "11.3",
+      "D"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-055",
+   "pieceId": "white-sneakers",
+   "name": "Tennis sneakers",
+   "tier": "mid",
+   "colour": "white",
+   "hex": "#fafaf8",
+   "style": "classic",
+   "fit": "wide",
+   "fitInfo": "chart",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 70,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "US size",
+     "Foot length",
+     "Widths"
+    ],
+    "rows": [
+     [
+      "7",
+      "9.2",
+      "D, E, EE"
+     ],
+     [
+      "8",
+      "9.6",
+      "D, E, EE"
+     ],
+     [
+      "9",
+      "9.9",
+      "D, E, EE"
+     ],
+     [
+      "10",
+      "10.3",
+      "D, E, EE"
+     ],
+     [
+      "11",
+      "10.6",
+      "D, E, EE"
+     ],
+     [
+      "12",
+      "10.9",
+      "D, E, EE"
+     ],
+     [
+      "13",
+      "11.3",
+      "D, E, EE"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-056",
+   "pieceId": "white-sneakers",
+   "name": "Vulcanised sneakers",
+   "tier": "budget",
+   "colour": "white",
+   "hex": "#f6f6f4",
+   "style": "casual",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 52,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-057",
+   "pieceId": "white-sneakers",
+   "name": "Suede-trim court sneakers",
+   "tier": "premium",
+   "colour": "white and tan",
+   "hex": "#ece6dc",
+   "style": "minimal",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "price": 120,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "US size",
+     "Foot length",
+     "Widths"
+    ],
+    "rows": [
+     [
+      "7",
+      "9.2",
+      "D"
+     ],
+     [
+      "8",
+      "9.6",
+      "D"
+     ],
+     [
+      "9",
+      "9.9",
+      "D"
+     ],
+     [
+      "10",
+      "10.3",
+      "D"
+     ],
+     [
+      "11",
+      "10.6",
+      "D"
+     ],
+     [
+      "12",
+      "10.9",
+      "D"
+     ],
+     [
+      "13",
+      "11.3",
+      "D"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-058",
+   "pieceId": "belt",
+   "name": "Smooth leather belt",
+   "tier": "mid",
+   "colour": "dark brown",
+   "hex": "#3b2416",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "30",
+    "32",
+    "34",
+    "36",
+    "38",
+    "40",
+    "42"
+   ],
+   "price": 42,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Belt size",
+     "Fits trouser waist",
+     "Total length"
+    ],
+    "rows": [
+     [
+      "30",
+      "28",
+      "35"
+     ],
+     [
+      "32",
+      "30",
+      "37"
+     ],
+     [
+      "34",
+      "32",
+      "39"
+     ],
+     [
+      "36",
+      "34",
+      "41"
+     ],
+     [
+      "38",
+      "36",
+      "43"
+     ],
+     [
+      "40",
+      "38",
+      "45"
+     ],
+     [
+      "42",
+      "40",
+      "47"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-059",
+   "pieceId": "belt",
+   "name": "Suede belt",
+   "tier": "mid",
+   "colour": "brown",
+   "hex": "#6a4a31",
+   "style": "textured",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "30",
+    "32",
+    "34",
+    "36",
+    "38",
+    "40",
+    "42"
+   ],
+   "price": 36,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-060",
+   "pieceId": "belt",
+   "name": "Reversible belt",
+   "tier": "budget",
+   "colour": "brown and black",
+   "hex": "#2b1d15",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "generic",
+   "sizes": [
+    "30",
+    "32",
+    "34",
+    "36",
+    "38",
+    "40",
+    "42"
+   ],
+   "price": 25,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-061",
+   "pieceId": "belt",
+   "name": "Dress belt",
+   "tier": "premium",
+   "colour": "black",
+   "hex": "#141414",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "30",
+    "32",
+    "34",
+    "36",
+    "38",
+    "40",
+    "42"
+   ],
+   "price": 55,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Belt size",
+     "Fits trouser waist",
+     "Total length"
+    ],
+    "rows": [
+     [
+      "30",
+      "28",
+      "35"
+     ],
+     [
+      "32",
+      "30",
+      "37"
+     ],
+     [
+      "34",
+      "32",
+      "39"
+     ],
+     [
+      "36",
+      "34",
+      "41"
+     ],
+     [
+      "38",
+      "36",
+      "43"
+     ],
+     [
+      "40",
+      "38",
+      "45"
+     ],
+     [
+      "42",
+      "40",
+      "47"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-062",
+   "pieceId": "belt",
+   "name": "Leather belt",
+   "tier": "budget",
+   "colour": "tan",
+   "hex": "#9c6a3d",
+   "style": "casual",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "30",
+    "32",
+    "34",
+    "36",
+    "38",
+    "40",
+    "42"
+   ],
+   "price": 22,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Belt size",
+     "Fits trouser waist",
+     "Total length"
+    ],
+    "rows": [
+     [
+      "30",
+      "28",
+      "35"
+     ],
+     [
+      "32",
+      "30",
+      "37"
+     ],
+     [
+      "34",
+      "32",
+      "39"
+     ],
+     [
+      "36",
+      "34",
+      "41"
+     ],
+     [
+      "38",
+      "36",
+      "43"
+     ],
+     [
+      "40",
+      "38",
+      "45"
+     ],
+     [
+      "42",
+      "40",
+      "47"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "l1-063",
+   "pieceId": "belt",
+   "name": "Braided belt",
+   "tier": "mid",
+   "colour": "cognac",
+   "hex": "#8a4b24",
+   "style": "textured",
+   "fit": "regular",
+   "fitInfo": "named",
+   "sizes": [
+    "30",
+    "32",
+    "34",
+    "36",
+    "38",
+    "40",
+    "42"
+   ],
+   "price": 38,
+   "currency": "USD",
+   "example": true,
+   "url": null
+  },
+  {
+   "id": "l1-064",
+   "pieceId": "belt",
+   "name": "Bridle leather belt",
+   "tier": "premium",
+   "colour": "oxblood",
+   "hex": "#4a1a1d",
+   "style": "classic",
+   "fit": "regular",
+   "fitInfo": "chart",
+   "sizes": [
+    "30",
+    "32",
+    "34",
+    "36",
+    "38",
+    "40",
+    "42"
+   ],
+   "price": 64,
+   "currency": "USD",
+   "example": true,
+   "url": null,
+   "sizeChart": {
+    "columns": [
+     "Belt size",
+     "Fits trouser waist",
+     "Total length"
+    ],
+    "rows": [
+     [
+      "30",
+      "28",
+      "35"
+     ],
+     [
+      "32",
+      "30",
+      "37"
+     ],
+     [
+      "34",
+      "32",
+      "39"
+     ],
+     [
+      "36",
+      "34",
+      "41"
+     ],
+     [
+      "38",
+      "36",
+      "43"
+     ],
+     [
+      "40",
+      "38",
+      "45"
+     ],
+     [
+      "42",
+      "40",
+      "47"
+     ]
+    ]
+   }
+  }
+ ]
+}

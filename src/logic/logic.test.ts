@@ -305,3 +305,40 @@ test('height from feet and inches', () => {
   assert.equal(headHeelOk({ x: 0, y: 100 }, { x: 0, y: 800 }, 1000), true);
   assert.equal(headHeelOk({ x: 0, y: 800 }, { x: 0, y: 100 }, 1000), false);
 });
+
+test('starter catalogue loads with every level one piece', () => {
+  assert.ok(SHOP.length >= 60);
+  for (const p of LEVEL_ONE) assert.ok(SHOP.some((s) => s.pieceId === p.id), p.id);
+  assert.ok(SHOP.every((s) => s.example));
+});
+
+test('a broken catalogue never replaces good items', async () => {
+  const { parseFeed } = await import('./feedFormat');
+  assert.equal(parseFeed(null), null);
+  assert.equal(parseFeed({ items: 'nope' }), null);
+  assert.equal(parseFeed({ items: [{ id: 'x', pieceId: 'hat', name: 'Hat', colour: 'red', price: 5 }] }), null);
+  const ok = parseFeed({ items: [{ id: 'x', pieceId: 'belt', name: 'Belt', colour: 'black', price: 20, hex: 'bad', url: 'http://x' }] })!;
+  assert.equal(ok.length, 1);
+  assert.equal(ok[0].hex, undefined);
+  assert.equal(ok[0].url, null);
+  assert.equal(ok[0].fitInfo, 'generic');
+});
+
+test('items in his palette come before ones outside it', async () => {
+  const { paletteFit } = await import('./logic');
+  const winter = PALETTES['Deep Winter'];
+  const base = { id: 'a', pieceId: 'crewneck', name: 'A', colour: 'c', style: 'classic', fit: 'regular', price: 10 };
+  assert.equal(paletteFit({ ...base, hex: '#7a1f3d' }, winter.colours, winter.avoid), 1);
+  assert.equal(paletteFit({ ...base, hex: '#c8873a' }, winter.colours, winter.avoid), 0);
+  assert.equal(paletteFit({ ...base, hex: '#6b6b6b' }, winter.colours, winter.avoid), 1);
+  assert.equal(paletteFit({ ...base, pieceId: 'white-tee', hex: '#ffffff' }, winter.colours, winter.avoid), 1);
+  const tops = Object.fromEntries(LEVEL_ONE.map((p) => [p.id, 1000]));
+  const next = nextItem({ seen: new Set(), owned: {}, topPrices: tops, taste: { colour: {}, style: {} }, onlyPiece: 'crewneck', palette: winter.colours, avoid: winter.avoid })!;
+  assert.equal(paletteFit(next, winter.colours, winter.avoid), 1);
+});
+
+test('listings that show their fit come first', () => {
+  const tops = Object.fromEntries(LEVEL_ONE.map((p) => [p.id, 1000]));
+  const next = nextItem({ seen: new Set(), owned: {}, topPrices: tops, taste: { colour: {}, style: {} }, onlyPiece: 'chinos' })!;
+  assert.equal(next.fitInfo, 'chart');
+});

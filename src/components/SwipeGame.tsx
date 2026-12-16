@@ -12,6 +12,7 @@ import {
 import { pieceById } from "@/logic/catalog";
 import { learn, nextItem, swipeKind, worksIn } from "@/logic/logic";
 import type { ShopItem, SwipeKind } from "@/logic/types";
+import { useFeed } from "@/logic/feed";
 import { useStore } from "@/state/store";
 import { SERIF, useTheme } from "@/state/theme";
 
@@ -24,6 +25,16 @@ const NOTE: Record<SwipeKind, string> = {
   pricey: "Too pricey: here is something cheaper",
   nope: "Got it: trying another colour or style",
 };
+
+const TIER = { budget: "budget pick", mid: "mid-range", premium: "premium" } as const;
+
+/** What the listing says about fit: measurements rank first, then a named fit, then plain sizes. */
+function fitLine(item: ShopItem): string {
+  if (item.fitInfo === "chart") return `${item.fit} fit · size chart with garment measurements`;
+  if (item.fitInfo === "named") return `${item.fit} fit`;
+  const sizes = item.sizes?.length ? `${item.sizes[0]} to ${item.sizes[item.sizes.length - 1]}` : "standard sizes";
+  return `${sizes} only, no fit details`;
+}
 
 export function SwipeGame({
   onlyPiece,
@@ -39,6 +50,7 @@ export function SwipeGame({
     { item: ShopItem; kind: SwipeKind } | undefined
   >();
   const [note, setNote] = useState("");
+  const feed = useFeed((f) => f.version);
   const item = useMemo(
     () =>
       nextItem({
@@ -49,8 +61,12 @@ export function SwipeGame({
         last,
         overBudget,
         onlyPiece,
+        palette: s.palette?.colours,
+        avoid: s.palette?.avoid,
       }),
-    [s.seen, s.owned, s.topPrices, s.taste, last, overBudget, onlyPiece],
+    // feed: a newer catalogue arrived, so pick again from it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [s.seen, s.owned, s.topPrices, s.taste, last, overBudget, onlyPiece, s.palette, feed],
   );
   const pos = useRef(new Animated.ValueXY()).current;
   const box = useRef<ComponentRef<typeof View>>(null);
@@ -185,6 +201,11 @@ export function SwipeGame({
               resizeMode="contain"
             />
             <View style={{ backgroundColor: t.bg, padding: 14, gap: 2 }}>
+              {item.example ? (
+                <Text style={{ color: t.mute, fontSize: 11, letterSpacing: 0.5 }}>
+                  EXAMPLE ITEM{item.tier ? ` · ${TIER[item.tier]}` : ""}
+                </Text>
+              ) : null}
               <Text style={{ fontFamily: SERIF, fontSize: 21, color: t.ink }}>
                 {item.name}
               </Text>
@@ -194,14 +215,30 @@ export function SwipeGame({
                   <Text style={{ color: t.a2 }}> · save up for this one</Text>
                 ) : null}
               </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                {item.hex ? (
+                  <View
+                    accessibilityLabel={`Colour: ${item.colour}`}
+                    style={{
+                      width: 14,
+                      height: 14,
+                      borderRadius: 7,
+                      backgroundColor: item.hex,
+                      borderWidth: 1,
+                      borderColor: t.line,
+                    }}
+                  />
+                ) : null}
+                <Text style={{ color: t.ink, fontSize: 13, flexShrink: 1 }}>
+                  {item.colour}
+                  {PHOTO_COLOUR[item.pieceId] && PHOTO_COLOUR[item.pieceId] !== item.colour
+                    ? ` (the photo shows ${PHOTO_COLOUR[item.pieceId]})`
+                    : ""}
+                </Text>
+              </View>
               <Text style={{ color: t.mute, fontSize: 12 }}>
-                {item.colour}
-                {PHOTO_COLOUR[item.pieceId] && PHOTO_COLOUR[item.pieceId] !== item.colour
-                  ? ` (the photo shows ${PHOTO_COLOUR[item.pieceId]})`
-                  : ""}{" "}
-                · {item.fit} fit · works in{" "}
-                {worksIn(item.pieceId, s.owned)} outfits · example image, not a
-                real product
+                {fitLine(item)} · works in {worksIn(item.pieceId, s.owned)} outfits
+                {item.example ? " · example photo, not a real product" : ""}
               </Text>
             </View>
           </Animated.View>

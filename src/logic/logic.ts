@@ -1,4 +1,5 @@
 import { LEVEL_ONE, SHOP, pieceById } from './catalog';
+import { toLab } from './season';
 import type { Category, ShopItem, SwipeKind } from './types';
 
 /** Sum of his top prices for every level one piece he doesn't own yet. */
@@ -41,6 +42,33 @@ export function learn(taste: Taste, item: ShopItem, kind: SwipeKind): Taste {
  * After "too pricey" it looks for the same piece about 15% cheaper; after "don't love it"
  * it tries the same piece in another colour, then another style.
  */
+/** Listings that show garment measurements fit better than a named fit, which beats plain S to XXL. */
+const FIT_RANK = { chart: 2, named: 1, generic: 0 } as const;
+
+/** Pieces where the colour is the piece itself, so his palette doesn't decide. */
+const COLOUR_IS_THE_PIECE = new Set(['white-tee', 'white-dress-shirt', 'white-sneakers']);
+
+const labOf = (h: string) => {
+  const n = parseInt(h.slice(1), 16);
+  return toLab([(n >> 16) & 255, (n >> 8) & 255, n & 255]);
+};
+const dE = (x: { L: number; a: number; b: number }, y: { L: number; a: number; b: number }) =>
+  Math.hypot(x.L - y.L, x.a - y.a, x.b - y.b);
+
+/**
+ * 1 when an item's colour suits his palette (white pieces always do), 0 when it doesn't, and 0.5 when we can't tell.
+ * In palette means close to one of his colours, or a quiet neutral that isn't close to a colour to avoid.
+ */
+export function paletteFit(item: ShopItem, palette?: string[], avoid?: string[]): number {
+  if (COLOUR_IS_THE_PIECE.has(item.pieceId)) return 1;
+  if (!palette?.length || !item.hex) return 0.5;
+  const c = labOf(item.hex);
+  if (palette.some((p) => dE(c, labOf(p)) < 30)) return 1;
+  const nearAvoid = (avoid ?? []).some((p) => dE(c, labOf(p)) < 15);
+  if (!nearAvoid && Math.hypot(c.a, c.b) < 15) return 1;
+  return 0;
+}
+
 export function nextItem(opts: {
   seen: Set<string>;
   owned: Record<string, unknown>;
@@ -49,6 +77,9 @@ export function nextItem(opts: {
   last?: { item: ShopItem; kind: SwipeKind };
   overBudget?: boolean;
   onlyPiece?: string;
+  /** His palette's colours and the colours it says to avoid, as hex. */
+  palette?: string[];
+  avoid?: string[];
 }): ShopItem | null {
   const limit = (pieceId: string) => {
     const top = opts.topPrices[pieceId] ?? pieceById(pieceId)?.suggestedTop ?? 0;
@@ -64,14 +95,23 @@ export function nextItem(opts: {
   }
   if (last?.kind === 'nope') {
     const same = pool.filter((s) => s.pieceId === last.item.pieceId);
-    const otherColour = same.find((s) => s.colour !== last.item.colour && s.style === last.item.style);
+    const otherColour = same
+      .filter((s) => s.colour !== last.item.colour && s.style === last.item.style)
+      .sort((a, b) => paletteFit(b, opts.palette, opts.avoid) - paletteFit(a, opts.palette, opts.avoid))[0];
     if (otherColour) return otherColour;
     const otherStyle = same.find((s) => s.style !== last.item.style);
     if (otherStyle) return otherStyle;
   }
   const score = (s: ShopItem) => (opts.taste.colour[s.colour] ?? 0) + (opts.taste.style[s.style] ?? 0);
   const order = LEVEL_ONE.map((p) => p.id);
-  return [...pool].sort((a, b) => score(b) - score(a) || order.indexOf(a.pieceId) - order.indexOf(b.pieceId))[0];
+  const fitIn = (s: ShopItem) => paletteFit(s, opts.palette, opts.avoid);
+  return [...pool].sort(
+    (a, b) =>
+      fitIn(b) - fitIn(a) ||
+      FIT_RANK[b.fitInfo ?? 'generic'] - FIT_RANK[a.fitInfo ?? 'generic'] ||
+      score(b) - score(a) ||
+      order.indexOf(a.pieceId) - order.indexOf(b.pieceId),
+  )[0];
 }
 
 /** "Works in N outfits": how many outfits this piece makes with what he owns. */

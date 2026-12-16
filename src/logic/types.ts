@@ -8,6 +8,11 @@ export type Piece = {
   suggestedTop: number;
 };
 
+export type SizeChart = { columns: string[]; rows: string[][] };
+
+/** How much a listing says about its fit: garment measurements, a named fit only, or plain S/M/L. Measurements rank first. */
+export type FitInfo = 'chart' | 'named' | 'generic';
+
 export type ShopItem = {
   id: string;
   pieceId: string;
@@ -16,6 +21,16 @@ export type ShopItem = {
   style: string;
   fit: string;
   price: number;
+  /** The item's own colour, for matching against his palette. */
+  hex?: string;
+  tier?: 'budget' | 'mid' | 'premium';
+  fitInfo?: FitInfo;
+  sizes?: string[];
+  sizeChart?: SizeChart;
+  /** True for the starter catalogue: example items, not real products. */
+  example?: boolean;
+  /** The product page, once items come from a real store feed. */
+  url?: string | null;
 };
 
 export type SwipeKind = 'wish' | 'saved' | 'pricey' | 'nope';
