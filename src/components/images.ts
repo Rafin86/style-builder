@@ -33,12 +33,12 @@ export const photoBg = (pieceId: string) => PHOTO_BG[pieceId] ?? '#dcdbd7';
 /** The colour each example photo shows, so a card can say when an item's colour differs from its photo. */
 export const PHOTO_COLOUR: Record<string, string> = {
   'white-tee': 'white',
-  crewneck: 'burgundy',
+  crewneck: 'navy',
   oxford: 'light blue',
   'white-dress-shirt': 'white',
   chinos: 'khaki',
   'dark-jeans': 'indigo',
   'dress-shoes': 'dark brown',
   'white-sneakers': 'white',
-  belt: 'dark brown',
+  belt: 'brown',
 };

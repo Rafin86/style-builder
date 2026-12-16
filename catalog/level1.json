@@ -220,7 +220,7 @@
   {
    "id": "l1-006",
    "pieceId": "white-tee",
-   "name": "Supima V-neck",
+   "name": "Supima crew tee",
    "tier": "mid",
    "colour": "white",
    "hex": "#fafaf8",
@@ -242,7 +242,7 @@
   {
    "id": "l1-007",
    "pieceId": "white-tee",
-   "name": "Organic cotton pocket tee",
+   "name": "Organic cotton crew tee",
    "tier": "mid",
    "colour": "cream",
    "hex": "#efe7d6",
@@ -488,11 +488,11 @@
   {
    "id": "l1-012",
    "pieceId": "crewneck",
-   "name": "Waffle-knit crewneck",
+   "name": "Cotton-blend crewneck",
    "tier": "budget",
    "colour": "oatmeal",
    "hex": "#d8cbb3",
-   "style": "textured",
+   "style": "classic",
    "fit": "relaxed",
    "fitInfo": "generic",
    "sizes": [
@@ -532,11 +532,11 @@
   {
    "id": "l1-014",
    "pieceId": "crewneck",
-   "name": "Ribbed crewneck",
+   "name": "Shetland wool crewneck",
    "tier": "mid",
    "colour": "rust",
    "hex": "#9a4a28",
-   "style": "textured",
+   "style": "classic",
    "fit": "regular",
    "fitInfo": "chart",
    "sizes": [
@@ -722,11 +722,11 @@
   {
    "id": "l1-018",
    "pieceId": "oxford",
-   "name": "Striped oxford",
+   "name": "Brushed oxford",
    "tier": "mid",
-   "colour": "blue stripe",
-   "hex": "#8fb0d6",
-   "style": "pattern",
+   "colour": "navy",
+   "hex": "#2a3550",
+   "style": "classic",
    "fit": "regular",
    "fitInfo": "named",
    "sizes": [
@@ -1454,7 +1454,7 @@
   {
    "id": "l1-032",
    "pieceId": "chinos",
-   "name": "Pleated chinos",
+   "name": "Tailored chinos",
    "tier": "premium",
    "colour": "stone",
    "hex": "#cfc4ae",
@@ -2242,7 +2242,7 @@
   {
    "id": "l1-045",
    "pieceId": "dress-shoes",
-   "name": "Plain-toe derbies",
+   "name": "Wide-fit cap-toe oxfords",
    "tier": "mid",
    "colour": "brown",
    "hex": "#5a3a24",
@@ -2310,11 +2310,11 @@
   {
    "id": "l1-046",
    "pieceId": "dress-shoes",
-   "name": "Suede derbies",
+   "name": "Calf leather cap-toe oxfords",
    "tier": "mid",
    "colour": "chocolate",
    "hex": "#4a2e20",
-   "style": "textured",
+   "style": "classic",
    "fit": "regular",
    "fitInfo": "named",
    "sizes": [
@@ -2402,7 +2402,7 @@
   {
    "id": "l1-048",
    "pieceId": "dress-shoes",
-   "name": "Penny loafers",
+   "name": "Burnished cap-toe oxfords",
    "tier": "premium",
    "colour": "oxblood",
    "hex": "#4b1a1c",
@@ -2470,11 +2470,11 @@
   {
    "id": "l1-049",
    "pieceId": "dress-shoes",
-   "name": "Wingtip brogues",
+   "name": "Everyday cap-toe oxfords",
    "tier": "budget",
    "colour": "tan",
    "hex": "#a06a3c",
-   "style": "pattern",
+   "style": "classic",
    "fit": "regular",
    "fitInfo": "generic",
    "sizes": [
@@ -2494,11 +2494,11 @@
   {
    "id": "l1-050",
    "pieceId": "dress-shoes",
-   "name": "Chelsea boots",
+   "name": "Goodyear-welted cap-toe oxfords",
    "tier": "mid",
    "colour": "dark brown",
    "hex": "#3a2416",
-   "style": "modern",
+   "style": "classic",
    "fit": "regular",
    "fitInfo": "named",
    "sizes": [
@@ -2610,11 +2610,11 @@
   {
    "id": "l1-053",
    "pieceId": "white-sneakers",
-   "name": "Retro runners",
+   "name": "Two-tone court sneakers",
    "tier": "mid",
    "colour": "white and grey",
    "hex": "#e3e3e1",
-   "style": "sporty",
+   "style": "minimal",
    "fit": "regular",
    "fitInfo": "named",
    "sizes": [
@@ -3114,11 +3114,11 @@
   {
    "id": "l1-063",
    "pieceId": "belt",
-   "name": "Braided belt",
+   "name": "Stitched leather belt",
    "tier": "mid",
    "colour": "cognac",
    "hex": "#8a4b24",
-   "style": "textured",
+   "style": "classic",
    "fit": "regular",
    "fitInfo": "named",
    "sizes": [

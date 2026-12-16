@@ -350,3 +350,12 @@ test('lists saved before the new catalogue still find their items', async () => 
   assert.equal(LEGACY_ITEMS.s16.name, 'Raw selvedge jeans');
   assert.ok(!SHOP.some((s) => s.id in LEGACY_ITEMS));
 });
+
+test('outfit count falls back to level one when he owns nothing', async () => {
+  const { worksIn, worksInLevel } = await import('./logic');
+  assert.equal(worksIn('crewneck', {}), 0);
+  assert.equal(worksInLevel('crewneck'), 4);
+  assert.equal(worksInLevel('chinos'), 8);
+  assert.equal(worksInLevel('dress-shoes'), 8);
+  assert.equal(worksIn('crewneck', { chinos: 'yes', 'dress-shoes': 'yes' }), 1);
+});

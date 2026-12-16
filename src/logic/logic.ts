@@ -114,10 +114,16 @@ export function nextItem(opts: {
   )[0];
 }
 
+/** How many outfits this piece makes once all of level one is in the wardrobe. */
+export function worksInLevel(pieceId: string): number {
+  return worksIn(pieceId, Object.fromEntries(LEVEL_ONE.map((p) => [p.id, 'yes'])));
+}
+
 /** "Works in N outfits": how many outfits this piece makes with what he owns. */
 export function worksIn(pieceId: string, owned: Record<string, unknown>): number {
   const cat = pieceById(pieceId)?.category;
-  const count = (c: Category) => LEVEL_ONE.filter((p) => p.category === c && (owned[p.id] || p.id === pieceId)).length;
+  // Its own slot is filled by this piece, so only the other slots count what he owns.
+  const count = (c: Category) => (c === cat ? 1 : LEVEL_ONE.filter((p) => p.category === c && owned[p.id]).length);
   if (cat === 'extra') return count('top') * count('bottom') * count('shoes');
   return count('top') * count('bottom') * count('shoes');
 }

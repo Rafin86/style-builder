@@ -10,7 +10,7 @@ import {
 } from "react-native";
 
 import { pieceById } from "@/logic/catalog";
-import { learn, nextItem, swipeKind, worksIn } from "@/logic/logic";
+import { learn, nextItem, swipeKind, worksIn, worksInLevel } from "@/logic/logic";
 import type { ShopItem, SwipeKind } from "@/logic/types";
 import { useFeed } from "@/logic/feed";
 import { useStore } from "@/state/store";
@@ -44,6 +44,13 @@ function SwipeHint({ text, style }: { text: string; style: object }) {
       <Text style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}>{text}</Text>
     </View>
   );
+}
+
+/** With what he owns when that makes outfits, otherwise how many level one outfits the piece goes into. */
+function outfitLine(pieceId: string, owned: Record<string, unknown>): string {
+  const n = worksIn(pieceId, owned);
+  if (n > 0) return `works in ${n} outfit${n === 1 ? "" : "s"} with what you own`;
+  return `goes into ${worksInLevel(pieceId)} level one outfits`;
 }
 
 const TIER = { budget: "budget pick", mid: "mid-range", premium: "premium" } as const;
@@ -286,7 +293,7 @@ export function SwipeGame({
                 </Text>
               </View>
               <Text style={{ color: t.mute, fontSize: 12 }}>
-                {fitLine(item)} · works in {worksIn(item.pieceId, s.owned)} outfits
+                {fitLine(item)} · {outfitLine(item.pieceId, s.owned)}
                 {item.example ? " · example photo, not a real product" : ""}
               </Text>
             </View>
