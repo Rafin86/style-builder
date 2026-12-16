@@ -4,7 +4,7 @@ import { pieceById } from '@/logic/catalog';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
 
-import { PIECE_IMAGE } from './images';
+import { PIECE_IMAGE, photoBg } from './images';
 
 /** A capsule piece tile: solid border when owned, dotted when still needed. */
 export function Thumb({ pieceId, size, onPress, done, showName = true }: { pieceId: string; size: number; onPress?: () => void; done?: boolean; showName?: boolean }) {
@@ -18,7 +18,7 @@ export function Thumb({ pieceId, size, onPress, done, showName = true }: { piece
           width: size,
           height: size,
           borderRadius: 2,
-          backgroundColor: '#f3f2ef',
+          backgroundColor: isPhoto ? '#000' : photoBg(pieceId),
           borderWidth: 2,
           borderStyle: owned ? 'solid' : 'dashed',
           borderColor: owned ? t.a1 : t.mute,

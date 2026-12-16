@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { PIECE_IMAGE } from '@/components/images';
+import { PIECE_IMAGE, photoBg } from '@/components/images';
 import { GradientHeart, Label, Screen } from '@/components/ui';
 import { shopById } from '@/logic/catalog';
 import { useStore } from '@/state/store';
@@ -51,7 +51,7 @@ export default function Lists() {
             if (!it) return null;
             return (
               <View key={id} style={{ width: '47%', gap: 4 }}>
-                <View style={{ aspectRatio: 0.8, backgroundColor: '#f3f2ef', borderRadius: 2, overflow: 'hidden' }}>
+                <View style={{ aspectRatio: 0.8, backgroundColor: photoBg(it.pieceId), borderRadius: 2, overflow: 'hidden' }}>
                   <Image source={PIECE_IMAGE[it.pieceId]} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
                   {edit ? (
                     <Pressable

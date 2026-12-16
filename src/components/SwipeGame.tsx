@@ -16,7 +16,7 @@ import { useFeed } from "@/logic/feed";
 import { useStore } from "@/state/store";
 import { SERIF, useTheme } from "@/state/theme";
 
-import { PHOTO_COLOUR, PIECE_IMAGE } from "./images";
+import { PHOTO_COLOUR, PIECE_IMAGE, photoBg } from "./images";
 import { SwipeTutorial } from "./SwipeTutorial";
 
 const NOTE: Record<SwipeKind, string> = {
@@ -195,11 +195,13 @@ export function SwipeGame({
               ],
             }}
           >
-            <Image
-              source={PIECE_IMAGE[item.pieceId]}
-              style={{ flex: 1, width: "100%" }}
-              resizeMode="contain"
-            />
+            <View style={{ flex: 1, backgroundColor: photoBg(item.pieceId) }}>
+              <Image
+                source={PIECE_IMAGE[item.pieceId]}
+                style={{ width: "100%", height: "100%" }}
+                resizeMode="contain"
+              />
+            </View>
             <View style={{ backgroundColor: t.bg, padding: 14, gap: 2 }}>
               {item.example ? (
                 <Text style={{ color: t.mute, fontSize: 11, letterSpacing: 0.5 }}>

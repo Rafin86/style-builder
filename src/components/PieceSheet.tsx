@@ -7,7 +7,7 @@ import { choosePhoto, takePhoto } from '@/logic/camera';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
-import { PIECE_IMAGE } from './images';
+import { PIECE_IMAGE, photoBg } from './images';
 import { Button, Field, Label } from './ui';
 
 /** The full-screen piece: picture, name, why, top price, and for a piece he doesn't own, add a photo or shop for it. */
@@ -31,8 +31,10 @@ export function PieceSheet({ pieceId, onDone, onLeave }: { pieceId: string; onDo
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 24, paddingTop: 56, gap: 16 }} keyboardShouldPersistTaps="handled">
       <View style={{ backgroundColor: t.surface, borderRadius: 3, overflow: 'hidden', borderWidth: 2, borderColor: owned ? t.a1 : 'transparent' }}>
-        {/* The example photos are square, so a square frame filled edge to edge leaves no strips beside them. */}
-        <Image source={isPhoto ? { uri: owned } : PIECE_IMAGE[pieceId]} style={{ width: '100%', aspectRatio: 1 }} resizeMode="cover" />
+        {/* A square frame painted in the photo's own backdrop grey, with the whole photo inside it: nothing is cut off and there are no strips. */}
+        <View style={{ width: '100%', aspectRatio: 1, backgroundColor: isPhoto ? '#000' : photoBg(pieceId) }}>
+          <Image source={isPhoto ? { uri: owned } : PIECE_IMAGE[pieceId]} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+        </View>
         {!isPhoto ? <Text style={{ position: 'absolute', bottom: 8, left: 10, fontSize: 10, color: '#6c6e70' }}>Example image, not a real product</Text> : null}
       </View>
       <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>{piece.name}</Text>

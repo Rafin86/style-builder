@@ -16,6 +16,20 @@ export const PIECE_IMAGE: Record<string, number> = {
  
  
 
+/** The grey each example photo's backdrop fades to, so a frame painted in it shows the whole photo with no strips or crop. */
+export const PHOTO_BG: Record<string, string> = {
+  'white-tee': '#d6d5d1',
+  crewneck: '#dbdad8',
+  oxford: '#dcdbd7',
+  'white-dress-shirt': '#d0cfcb',
+  chinos: '#e0dfdd',
+  'dark-jeans': '#e0dfdd',
+  'dress-shoes': '#dcdad6',
+  'white-sneakers': '#d8d4d1',
+  belt: '#dedcd8',
+};
+export const photoBg = (pieceId: string) => PHOTO_BG[pieceId] ?? '#dcdbd7';
+
 /** The colour each example photo shows, so a card can say when an item's colour differs from its photo. */
 export const PHOTO_COLOUR: Record<string, string> = {
   'white-tee': 'white',
