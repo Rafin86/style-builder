@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Alert, ScrollView, Text, View } from 'react-native';
 
+import { TailorNote } from '@/components/TailorNote';
 import { Card, GradientBar, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
 import { foundationTotal, monthsToGoal } from '@/logic/logic';
@@ -53,6 +54,7 @@ export default function Profile() {
             {'\n'}Inseam {m.inseam || '–'} · Neck {m.neck || '–'} · Sleeve {m.sleeve || '–'} · Shoulders {m.shoulders || '–'}
           </Text>
           <Text style={{ color: t.mute, fontSize: 11 }}>Inches</Text>
+          {s.measuredFrom === 'photo' ? <TailorNote short /> : null}
         </Card>
         <Card edge={t.a2} style={{ gap: 8 }}>
           {row('Budget', edit('Edit', () => router.push('/setup/capsule')))}

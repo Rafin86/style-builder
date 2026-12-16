@@ -15,6 +15,8 @@ type State = {
   measurePhoto: string | null;
   measureSidePhoto: string | null;
   measurements: Measurements;
+  /** Where the numbers came from: estimated from his photos, or measured with a tape. */
+  measuredFrom: 'photo' | 'tape' | null;
   topPrices: Record<string, number>;
   tourDone: Record<string, boolean>;
   monthly: number;
@@ -44,6 +46,7 @@ const initial = {
   measurePhoto: null,
   measureSidePhoto: null,
   measurements: EMPTY_MEASUREMENTS,
+  measuredFrom: null,
   topPrices: Object.fromEntries(LEVEL_ONE.map((p) => [p.id, p.suggestedTop])),
   tourDone: {},
   monthly: 0,

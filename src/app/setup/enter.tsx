@@ -2,6 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, Text } from 'react-native';
 
+import { TailorNote } from '@/components/TailorNote';
+
 import { Button, Field, H1 } from '@/components/ui';
 import type { Measurements } from '@/logic/types';
 import { useStore } from '@/state/store';
@@ -26,7 +28,7 @@ export default function Enter() {
   const [m, setM] = useState<Measurements>(stored);
   const filled = STEPS.every((s) => m[s.key].trim() !== '');
   const next = () => {
-    set({ measurements: m });
+    set({ measurements: m, measuredFrom: mode === 'check' ? 'photo' : 'tape' });
     if (setupDone) router.back();
     else router.replace('/setup/capsule');
   };
@@ -39,6 +41,7 @@ export default function Enter() {
             ? 'Here is what the app came up with. Change any number that looks off. (Test version: these are sample numbers.)'
             : 'In inches. Use a soft tape, stand relaxed, snug not tight. A helper makes shoulders, sleeve and inseam easier.'}
         </Text>
+        {mode === 'check' ? <TailorNote /> : null}
         {STEPS.map((s) => (
           <Field key={s.key} label={s.label} hint={s.how} value={m[s.key]} onChange={(v) => setM({ ...m, [s.key]: v })} />
         ))}

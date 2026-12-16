@@ -29,7 +29,7 @@ export default function Measure() {
   const takeSide = async () => {
     const uri = await takePhoto();
     if (!uri) return;
-    set({ measureSidePhoto: uri, measurements: SAMPLE });
+    set({ measureSidePhoto: uri, measurements: SAMPLE, measuredFrom: 'photo' });
     setStep('front');
     router.push({ pathname: '/setup/enter', params: { mode: 'check' } });
   };
