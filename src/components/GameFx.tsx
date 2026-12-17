@@ -41,7 +41,11 @@ function playSound(name: SoundName) {
 function buzz(f: Fx) {
   if (Platform.OS === 'web') return;
   if (f.goalJustMet || f.levelUp) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  else if (f.action === 'swipe') void Haptics.selectionAsync();
+  else if (f.action === 'swipe') {
+    // Two taps close together, a firm one then a light one, so a swipe feels like a little win.
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setTimeout(() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light), 90);
+  }
   else void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 }
 
@@ -54,6 +58,7 @@ export function GameFx() {
   const [moment, setMoment] = useState<Moment | null>(null);
   const [gain, setGain] = useState<{ id: number; xp: number } | null>(null);
   const rise = useRef(new Animated.Value(0)).current;
+  const pop = useRef(new Animated.Value(0)).current;
   const show = useRef(new Animated.Value(0)).current;
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -88,7 +93,11 @@ export function GameFx() {
     if (s.sounds) playSound(fx.levelUp ? 'levelup' : fx.goalJustMet || fx.action !== 'swipe' ? 'chime' : 'swipe');
     setGain({ id: fx.id, xp: fx.xp });
     rise.setValue(0);
-    Animated.timing(rise, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    pop.setValue(0);
+    Animated.parallel([
+      Animated.timing(rise, { toValue: 1, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }),
+    ]).start();
     const today = dayKey(new Date());
     const ctx = { streak: s.streak, today, xp: s.xp };
     const event = fx.levelUp ? 'level' : fx.goalJustMet ? 'goal' : fx.action === 'outfit' ? 'outfit' : fx.action === 'measure' ? 'measure' : null;
@@ -105,14 +114,20 @@ export function GameFx() {
     [],
   );
 
-  const gainY = rise.interpolate({ inputRange: [0, 1], outputRange: [0, -36] });
+  const gainY = rise.interpolate({ inputRange: [0, 1], outputRange: [10, -48] });
+  const gainS = pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
   const gainO = rise.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] });
   const cardY = show.interpolate({ inputRange: [0, 1], outputRange: [80, 0] });
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
       {gain ? (
-        <Animated.View key={gain.id} style={{ position: 'absolute', top: insets.top + 54, alignSelf: 'center', opacity: gainO, transform: [{ translateY: gainY }] }}>
-          <Text style={{ color: t.a1, fontWeight: '700', fontSize: 15 }}>+{gain.xp} XP</Text>
+        <Animated.View
+          key={gain.id}
+          style={{ position: 'absolute', top: insets.top + 70, alignSelf: 'center', alignItems: 'center', opacity: gainO, transform: [{ translateY: gainY }, { scale: gainS }] }}>
+          <Sparks id={gain.id} colours={t.grad} />
+          <View style={{ backgroundColor: t.a1, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6, elevation: 4, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>
+            <Text style={{ color: t.a1ink, fontWeight: '800', fontSize: 22 }}>+{gain.xp} XP</Text>
+          </View>
         </Animated.View>
       ) : null}
       {moment ? (
@@ -182,6 +197,39 @@ function Confetti({ colours }: { colours: string[] }) {
           }}
         />
       ))}
+    </View>
+  );
+}
+
+/** Eight small sparks that fly out from the +XP badge. */
+function Sparks({ id, colours }: { id: number; colours: string[] }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    v.setValue(0);
+    Animated.timing(v, { toValue: 1, duration: 520, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [id, v]);
+  return (
+    <View style={{ position: 'absolute', top: 20, left: '50%' }}>
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        return (
+          <Animated.View
+            key={i}
+            style={{
+              position: 'absolute',
+              width: 7,
+              height: 7,
+              borderRadius: 4,
+              backgroundColor: colours[i % colours.length],
+              opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }),
+              transform: [
+                { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(a) * 62] }) },
+                { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(a) * 34] }) },
+              ],
+            }}
+          />
+        );
+      })}
     </View>
   );
 }
