@@ -469,6 +469,9 @@ test('mascot tint: palette accent, or the deepest colour when the accent is pale
   assert.equal(mascotTint('#f2e3c9'), '#f2e3c9');
   // On a dark card the fallback is the lightest colour instead.
   assert.equal(mascotTint('#2a2c30', ['#2a2c30', '#f2e3c9', '#7a2e42'], '#1d1f21'), '#f2e3c9');
+  // A gold accent would hide the yellow tape on the polo, so the deepest other colour is used.
+  assert.equal(mascotTint('#e0a83a', ['#e0a83a', '#9fb3c8', '#4a2f2a']), '#4a2f2a');
+  assert.equal(mascotTint('#c98fa0', ['#c98fa0', '#2b2f45'], '#1d1f21'), '#c98fa0');
   assert.equal(CREAM, '#f5f0e6');
   assert.equal(MASCOT_FRAMES.length, 9);
 });
