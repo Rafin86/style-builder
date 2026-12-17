@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 
 import { TailorNote } from '@/components/TailorNote';
@@ -8,6 +7,7 @@ import { levelFor } from '@/logic/game';
 import { foundationTotal, monthsToGoal } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
+import { go } from '@/components/Iris';
 
 export default function Profile() {
   const t = useTheme();
@@ -40,7 +40,7 @@ export default function Profile() {
           </Text>
         </View>
         <Card edge={t.a2} style={{ gap: 8 }}>
-          {row('Points and path', edit('See your path', () => router.push('/path')))}
+          {row('Points and path', edit('See your path', () => go.push('/path')))}
           <Text style={{ color: t.ink, fontSize: 14 }}>
             {s.xp} XP · {levelFor(s.xp).level.name}
           </Text>
@@ -50,7 +50,7 @@ export default function Profile() {
           </View>
         </Card>
         <Card edge={t.a2} style={{ gap: 10 }}>
-          {row('Your palette', edit('Retake photo', () => router.push('/setup/photo')))}
+          {row('Your palette', edit('Retake photo', () => go.push('/setup/photo')))}
           <Text style={{ fontFamily: SERIF, fontSize: 18, color: t.ink }}>{s.palette?.name ?? 'Not set yet'}</Text>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {(s.palette?.colours ?? []).map((c) => (
@@ -62,8 +62,8 @@ export default function Profile() {
           {row(
             'Measurements',
             <View style={{ flexDirection: 'row', gap: 16 }}>
-              {edit('Measure again', () => router.push('/setup/measure'))}
-              {edit('Edit', () => router.push('/setup/enter'))}
+              {edit('Measure again', () => go.push('/setup/measure'))}
+              {edit('Edit', () => go.push('/setup/enter'))}
             </View>,
           )}
           <Text style={{ color: t.ink, fontSize: 14, lineHeight: 22 }}>
@@ -75,7 +75,7 @@ export default function Profile() {
           {s.measuredFrom === 'photo' ? <TailorNote short /> : null}
         </Card>
         <Card edge={t.a2} style={{ gap: 8 }}>
-          {row('Budget', edit('Edit', () => router.push('/setup/capsule')))}
+          {row('Budget', edit('Edit', () => go.push('/setup/capsule')))}
           <Text style={{ color: t.ink, fontSize: 14, lineHeight: 22 }}>
             ${s.monthly} a month · ${s.saved} saved
             {'\n'}${total} left to finish level one{months != null ? ` · about ${months} month${months === 1 ? '' : 's'}` : ''}
@@ -90,7 +90,7 @@ export default function Profile() {
                 style: 'destructive',
                 onPress: () => {
                   s.reset();
-                  router.replace('/');
+                  go.replace('/');
                 },
               },
             ])

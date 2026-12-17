@@ -1,11 +1,12 @@
-import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { DAILY_SWIPES, dayKey, goalMet, levelFor, liveStreak } from '@/logic/game';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
 import { GradientBar } from './ui';
+import { Tap } from './Tap';
+import { go } from './Iris';
 
 /** Home card: today's goal, the streak, and points toward the next level. Tapping it opens the level path. */
 export function StreakCard() {
@@ -18,8 +19,8 @@ export function StreakCard() {
   const swipes = streak.today === today ? streak.todaySwipes : 0;
   const lv = levelFor(xp);
   return (
-    <Pressable
-      onPress={() => router.push('/path')}
+    <Tap
+      onPress={() => go.push('/path')}
       accessibilityLabel="Your streak and level path"
       style={{ backgroundColor: t.surface, borderRadius: 3, padding: 14, gap: 8, borderLeftWidth: 3, borderLeftColor: t.a3 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -37,6 +38,6 @@ export function StreakCard() {
       <Text style={{ color: t.mute, fontSize: 12 }}>
         {lv.level.name} · {xp} XP{lv.next ? ` · ${lv.toNext} to ${lv.next.name}` : ''} ›
       </Text>
-    </Pressable>
+    </Tap>
   );
 }

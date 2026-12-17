@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { SERIF } from '@/state/theme';
+import { Tap } from './Tap';
 
 const INK = '#ffffff';
 
@@ -44,7 +45,7 @@ export function SwipeTutorial({ onClose }: { onClose: () => void }) {
     </View>
   );
   return (
-    <Pressable
+    <Tap
       onPress={onClose}
       accessibilityRole="button"
       accessibilityLabel="How to play. The See out of budget items switch also shows pieces up to 25% over the most you said you'd pay. Swipe the card up and left for too pricey, up and right for wish list, down and left for don't love it, down and right for I like this. Tap to close."
@@ -76,6 +77,6 @@ export function SwipeTutorial({ onClose }: { onClose: () => void }) {
           </View>
         </>
       ) : null}
-    </Pressable>
+    </Tap>
   );
 }

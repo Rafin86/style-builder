@@ -1,12 +1,13 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 
 import { PIECE_IMAGE, photoBg } from '@/components/images';
 import { GradientHeart, Label, Screen } from '@/components/ui';
 import { shopById } from '@/logic/catalog';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
+import { Tap } from '@/components/Tap';
+import { go } from '@/components/Iris';
 
 export default function Lists() {
   const t = useTheme();
@@ -25,7 +26,7 @@ export default function Lists() {
     <Screen>
       <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 14, flex: 1 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text onPress={() => router.back()} style={{ color: t.mute, fontSize: 14 }}>
+          <Text onPress={() => go.back()} style={{ color: t.mute, fontSize: 14 }}>
             ‹ Back
           </Text>
           <Text onPress={() => setEdit(!edit)} style={{ color: t.a1, fontSize: 14, fontWeight: '600' }}>
@@ -38,11 +39,11 @@ export default function Lists() {
         </View>
         <View style={{ flexDirection: 'row', gap: 20 }}>
           {(['wish', 'saved'] as const).map((k) => (
-            <Pressable key={k} onPress={() => setTab(k)} style={{ paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: tab === k ? t.a3 : 'transparent' }}>
+            <Tap key={k} onPress={() => setTab(k)} style={{ paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: tab === k ? t.a3 : 'transparent' }}>
               <Text style={{ color: tab === k ? t.a3 : t.mute, fontSize: 14, fontWeight: tab === k ? '700' : '400' }}>
                 {k === 'wish' ? `Wish list (${wishItems.length})` : `Saved (${savedItems.length})`}
               </Text>
-            </Pressable>
+            </Tap>
           ))}
         </View>
         <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 24 }}>
@@ -59,12 +60,12 @@ export default function Lists() {
                 <View style={{ aspectRatio: 0.8, backgroundColor: photoBg(it.pieceId), borderRadius: 2, overflow: 'hidden' }}>
                   <Image source={PIECE_IMAGE[it.pieceId]} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
                   {edit ? (
-                    <Pressable
+                    <Tap
                       onPress={() => remove(id, tab)}
                       accessibilityLabel={`Remove ${it.name}`}
                       style={{ position: 'absolute', top: 6, right: 6, backgroundColor: t.ink, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ color: t.bg, fontSize: 14 }}>×</Text>
-                    </Pressable>
+                    </Tap>
                   ) : null}
                 </View>
                 <Text numberOfLines={1} style={{ color: t.ink, fontSize: 13 }}>

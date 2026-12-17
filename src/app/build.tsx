@@ -1,6 +1,5 @@
-import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 
 import { PIECE_IMAGE } from '@/components/images';
 import { Button, Hint, Label, Screen } from '@/components/ui';
@@ -8,6 +7,8 @@ import { LEVEL_ONE, pieceById } from '@/logic/catalog';
 import type { Category } from '@/logic/types';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
+import { PopIn, Tap } from '@/components/Tap';
+import { go } from '@/components/Iris';
 
 type Slots = { top?: string; bottom?: string; shoes?: string; extras: string[] };
 
@@ -46,17 +47,23 @@ export default function Build() {
     setSlots({ extras: [] });
   };
   const slot = (id: string | undefined, label: string, flex: number) => (
-    <Pressable
+    <Tap
       onPress={() => id && setSlots((s) => ({ ...s, [pieceById(id)!.category]: undefined }))}
       style={{ flex, backgroundColor: t.surface, borderRadius: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-      {id ? <Image source={img(id)} style={{ width: '100%', height: '100%' }} resizeMode="contain" /> : <Label>{label}</Label>}
-    </Pressable>
+      {id ? (
+        <PopIn key={id} style={{ width: '100%', height: '100%' }}>
+          <Image source={img(id)} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+        </PopIn>
+      ) : (
+        <Label>{label}</Label>
+      )}
+    </Tap>
   );
 
   return (
     <Screen>
       <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 8, gap: 12 }}>
-        <Text onPress={() => router.back()} style={{ color: t.mute, fontSize: 14 }}>
+        <Text onPress={() => go.back()} style={{ color: t.mute, fontSize: 14 }}>
           ‹ Back
         </Text>
         <Text style={{ fontFamily: SERIF, fontSize: 28, color: t.ink }}>Build an outfit</Text>
@@ -69,9 +76,9 @@ export default function Build() {
           {slots.extras.length ? (
             <View style={{ flex: 1, gap: 8 }}>
               {slots.extras.map((id) => (
-                <Pressable key={id} onPress={() => setSlots((s) => ({ ...s, extras: s.extras.filter((e) => e !== id) }))} style={{ flex: 1, backgroundColor: t.surface, borderRadius: 2, overflow: 'hidden', maxHeight: 140 }}>
+                <Tap key={id} onPress={() => setSlots((s) => ({ ...s, extras: s.extras.filter((e) => e !== id) }))} style={{ flex: 1, backgroundColor: t.surface, borderRadius: 2, overflow: 'hidden', maxHeight: 140 }}>
                   <Image source={img(id)} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
-                </Pressable>
+                </Tap>
               ))}
             </View>
           ) : null}
@@ -81,14 +88,14 @@ export default function Build() {
           {pieces.map((p) => {
             const inIt = chosen.includes(p.id);
             return (
-              <Pressable key={p.id} onPress={(e) => tap(p.id, e.nativeEvent.timestamp)} style={{ width: 66, gap: 3 }}>
+              <Tap key={p.id} onPress={(e) => tap(p.id, e.nativeEvent.timestamp)} style={{ width: 66, gap: 3 }}>
                 <View style={{ width: 66, height: 66, borderRadius: 2, borderWidth: 2, borderColor: inIt ? t.a1 : t.line, backgroundColor: '#f3f2ef', overflow: 'hidden' }}>
                   <Image source={img(p.id)} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
                 </View>
                 <Text numberOfLines={1} style={{ fontSize: 10, color: t.ink }}>
                   {p.name}
                 </Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </ScrollView>

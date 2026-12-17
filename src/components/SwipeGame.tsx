@@ -3,7 +3,6 @@ import {
   Animated,
   Image,
   PanResponder,
-  Pressable,
   Switch,
   Text,
   View,
@@ -18,6 +17,7 @@ import { SERIF, useTheme } from "@/state/theme";
 
 import { PHOTO_COLOUR, PIECE_IMAGE, photoBg } from "./images";
 import { SwipeTutorial } from "./SwipeTutorial";
+import { Tap } from './Tap';
 
 const NOTE: Record<SwipeKind, string> = {
   wish: "Added to your wish list",
@@ -343,11 +343,11 @@ export function SwipeGame({
           >
             You&apos;ve seen everything in the example store
           </Text>
-          <Pressable onPress={() => s.set({ seen: [] })}>
+          <Tap onPress={() => s.set({ seen: [] })}>
             <Text style={{ color: t.a1, fontSize: 14, fontWeight: "600" }}>
               Start over
             </Text>
-          </Pressable>
+          </Tap>
         </View>
       )}
       <Text

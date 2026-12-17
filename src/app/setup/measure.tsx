@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -23,6 +22,7 @@ import {
 import { choosePhoto, takePhoto } from '@/logic/camera';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
+import { go } from '@/components/Iris';
 
 const FRONT_LABEL = 'Front silhouette: standing straight, facing the camera, arms slightly out from the body';
 const SIDE_LABEL = 'Side silhouette: standing straight, side on to the camera, arms down';
@@ -114,7 +114,7 @@ export default function Measure() {
     const tapeWaist = Number(tape);
     const final = useTape && tapeWaist > 0 ? withTapeWaist(estimate, tapeWaist) : estimate;
     s.set({ measurements: toMeasurements(final), measuredFrom: 'photo' });
-    router.push({ pathname: '/setup/enter', params: { mode: 'check', tape: useTape ? '1' : '0' } });
+    go.push({ pathname: '/setup/enter', params: { mode: 'check', tape: useTape ? '1' : '0' } });
   };
 
   const figure = (name: SvgName, label: string, width: `${number}%`) => (
@@ -278,7 +278,7 @@ export default function Measure() {
         ))}
       </View>
       <Button title="Start" onPress={() => setStep('height')} />
-      <Button title="Enter them myself" outline onPress={() => router.push('/setup/enter')} />
+      <Button title="Enter them myself" outline onPress={() => go.push('/setup/enter')} />
       <Card style={{ flexDirection: 'row', gap: 14, alignItems: 'center', marginTop: 10 }}>
         <Svg width={54} height={54} viewBox="0 0 54 54">
           <Circle cx="20" cy="12" r="7" fill={t.ink} />

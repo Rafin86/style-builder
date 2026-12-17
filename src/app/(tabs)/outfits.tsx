@@ -1,6 +1,5 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { PIECE_IMAGE } from '@/components/images';
 import { Button, Label, Screen } from '@/components/ui';
@@ -9,6 +8,8 @@ import { outfitUnlocked } from '@/logic/logic';
 import type { Outfit } from '@/logic/types';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
+import { Tap } from '@/components/Tap';
+import { go } from '@/components/Iris';
 
 function Collage({ outfit, w }: { outfit: Outfit; w: number }) {
   const t = useTheme();
@@ -51,7 +52,7 @@ export default function Outfits() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontFamily: SERIF, fontSize: 28, color: t.ink }}>Outfits</Text>
           {outfitUnlocked(owned) ? (
-            <Text onPress={() => router.push('/build')} style={{ color: t.a1, fontSize: 14, fontWeight: '600' }}>
+            <Text onPress={() => go.push('/build')} style={{ color: t.a1, fontSize: 14, fontWeight: '600' }}>
               + New
             </Text>
           ) : null}
@@ -61,7 +62,7 @@ export default function Outfits() {
             <Text style={{ color: t.mute, fontSize: 15, lineHeight: 22 }}>
               {outfitUnlocked(owned) ? 'No outfits yet. Build your first one.' : 'Your outfits show here once you own a top, a bottom and shoes and build one.'}
             </Text>
-            {outfitUnlocked(owned) ? <Button title="Build an outfit" onPress={() => router.push('/build')} /> : null}
+            {outfitUnlocked(owned) ? <Button title="Build an outfit" onPress={() => go.push('/build')} /> : null}
           </View>
         ) : (
           <>
@@ -80,9 +81,9 @@ export default function Outfits() {
             />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {(['all', 'saved', 'worn'] as const).map((f) => (
-                <Pressable key={f} onPress={() => setFilter(f)} style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 14, backgroundColor: filter === f ? t.a1 : t.surface }}>
+                <Tap key={f} onPress={() => setFilter(f)} style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 14, backgroundColor: filter === f ? t.a1 : t.surface }}>
                   <Text style={{ color: filter === f ? t.a1ink : t.ink, fontSize: 13 }}>{f === 'all' ? 'All' : f === 'saved' ? 'Saved' : 'Worn'}</Text>
-                </Pressable>
+                </Tap>
               ))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>

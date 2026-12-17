@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 
 import { PaletteSvg } from '@/components/PaletteSvg';
@@ -6,6 +5,7 @@ import { Body, Button, H1 } from '@/components/ui';
 import { takePhoto } from '@/logic/camera';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
+import { go } from '@/components/Iris';
 
 export default function PalettePhoto() {
   const t = useTheme();
@@ -14,7 +14,7 @@ export default function PalettePhoto() {
     const uri = await takePhoto();
     if (!uri) return;
     set({ colourPhoto: uri });
-    router.replace('/setup/tap');
+    go.replace('/setup/tap');
   };
   const steps = ['Get a white piece of paper', 'Open your camera', 'Take a picture'];
   return (

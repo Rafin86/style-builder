@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Mascot } from '@/components/Mascot';
@@ -7,6 +6,7 @@ import { LEVEL_ONE } from '@/logic/catalog';
 import { DAILY_SWIPES, dayKey, LEVELS, levelFor, liveStreak, XP_FOR } from '@/logic/game';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
+import { go } from '@/components/Iris';
 
 /** The four levels as a path, from Foundation at the top to Signature, with the mascot standing at his level. */
 export default function Path() {
@@ -20,7 +20,7 @@ export default function Path() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40, gap: 18 }}>
-        <Text onPress={() => router.back()} style={{ color: t.mute, fontSize: 14 }}>
+        <Text onPress={() => go.back()} style={{ color: t.mute, fontSize: 14 }}>
           ‹ Back
         </Text>
         <Text style={{ fontFamily: SERIF, fontSize: 28, color: t.ink }}>Your path</Text>

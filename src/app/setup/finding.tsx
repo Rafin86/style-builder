@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { SAMPLE_PALETTE } from '@/logic/palette';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
+import { go } from '@/components/Iris';
 
 export default function Finding() {
   const t = useTheme();
@@ -12,7 +12,7 @@ export default function Finding() {
   useEffect(() => {
     const id = setTimeout(() => {
       set({ palette: SAMPLE_PALETTE });
-      router.replace({ pathname: '/setup/palette', params: { burst: '1' } });
+      go.replace({ pathname: '/setup/palette', params: { burst: '1' } });
     }, 2200);
     return () => clearTimeout(id);
   }, [set]);

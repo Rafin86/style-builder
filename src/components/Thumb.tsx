@@ -1,10 +1,11 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 
 import { pieceById } from '@/logic/catalog';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
 
 import { PIECE_IMAGE, photoBg } from './images';
+import { Tap } from './Tap';
 
 /** A capsule piece tile: solid border when owned, dotted when still needed. */
 export function Thumb({ pieceId, size, onPress, done, showName = true }: { pieceId: string; size: number; onPress?: () => void; done?: boolean; showName?: boolean }) {
@@ -12,7 +13,7 @@ export function Thumb({ pieceId, size, onPress, done, showName = true }: { piece
   const owned = useStore((s) => s.owned[pieceId]);
   const isPhoto = owned && owned !== 'yes';
   return (
-    <Pressable onPress={onPress} style={{ width: size, gap: 4 }}>
+    <Tap onPress={onPress} depth={0.86} style={{ width: size, gap: 4 }}>
       <View
         style={{
           width: size,
@@ -36,6 +37,6 @@ export function Thumb({ pieceId, size, onPress, done, showName = true }: { piece
           {pieceById(pieceId)?.name}
         </Text>
       ) : null}
-    </Pressable>
+    </Tap>
   );
 }

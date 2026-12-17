@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, Text } from 'react-native';
 
@@ -7,6 +7,7 @@ import { Button, Field, H1 } from '@/components/ui';
 import type { Measurements } from '@/logic/types';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
+import { go } from '@/components/Iris';
 
 const STEPS: { key: keyof Measurements; label: string; how: string }[] = [
   { key: 'chest', label: 'Chest', how: 'Under the arms, around the fullest part. Arms down, breathing normally.' },
@@ -30,8 +31,8 @@ export default function Enter() {
   const next = () => {
     set({ measurements: m, measuredFrom: mode === 'check' ? 'photo' : 'tape' });
     award('measure');
-    if (setupDone) router.back();
-    else router.replace('/setup/capsule');
+    if (setupDone) go.back();
+    else go.replace('/setup/capsule');
   };
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.bg }}>

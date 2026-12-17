@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { PaletteSvg } from '@/components/PaletteSvg';
 import { StreakCard } from '@/components/StreakCard';
@@ -10,6 +10,8 @@ import { LEVEL_ONE } from '@/logic/catalog';
 import { outfitUnlocked } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
+import { Tap } from '@/components/Tap';
+import { go } from '@/components/Iris';
 
 export default function Home() {
   const t = useTheme();
@@ -28,15 +30,15 @@ export default function Home() {
       <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 12, gap: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontFamily: SERIF, fontSize: 28, color: t.ink }}>Home</Text>
-          <Pressable onPress={() => router.push('/lists')} accessibilityLabel="Wish list and saved list" hitSlop={12}>
+          <Tap onPress={() => go.push('/lists')} accessibilityLabel="Wish list and saved list" hitSlop={12}>
             <GradientHeart size={26} />
-          </Pressable>
+          </Tap>
         </View>
         <StreakCard />
-        <Pressable
+        <Tap
           onPress={() => {
             set({ bubbleSeen: true });
-            router.navigate('/shop');
+            go.navigate('/shop');
           }}
           style={[big, { borderLeftWidth: 3, borderLeftColor: t.a1, zIndex: 2 }]}>
           <View style={{ flex: 1, minHeight: 60, alignItems: 'center' }}>
@@ -50,8 +52,8 @@ export default function Home() {
               <Bubble text="Let's play a game to learn your style" tail="up" />
             </View>
           ) : null}
-        </Pressable>
-        <Pressable disabled={!unlocked} onPress={() => router.push('/build')} style={[big, { borderLeftWidth: 3, borderLeftColor: unlocked ? t.a2 : 'transparent' }]}>
+        </Tap>
+        <Tap disabled={!unlocked} onPress={() => go.push('/build')} style={[big, { borderLeftWidth: 3, borderLeftColor: unlocked ? t.a2 : 'transparent' }]}>
           <View style={{ flex: 1, minHeight: 60, alignItems: 'center', opacity: unlocked ? 1 : 0.5 }}>
             <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1 }}>
               <PaletteSvg name="outfit" muted={!unlocked} background={t.surface} />
@@ -59,7 +61,7 @@ export default function Home() {
           </View>
           <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink, opacity: unlocked ? 1 : 0.42 }}>Build an outfit</Text>
           {!unlocked ? <Text style={{ fontSize: 11, color: t.mute, opacity: 0.8 }}>Unlocks once you own a top, a bottom and shoes</Text> : null}
-        </Pressable>
+        </Tap>
         <View style={{ gap: 8, paddingBottom: 12 }}>
           <Label>Level one wardrobe</Label>
           <ScrollView

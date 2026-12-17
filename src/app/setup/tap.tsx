@@ -1,5 +1,4 @@
 import { File } from 'expo-file-system';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
 
@@ -9,6 +8,7 @@ import { SAMPLE_PALETTE } from '@/logic/palette';
 import { hex, paperLooksOff, pickPalette, type Rgb } from '@/logic/season';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
+import { go } from '@/components/Iris';
 
 type Spot = 'paper' | 'cheek' | 'hair' | 'eye';
 type Tap = { u: number; v: number; rgb: Rgb };
@@ -57,7 +57,7 @@ export default function TapColours() {
 
   const sample = () => {
     set({ palette: SAMPLE_PALETTE });
-    router.replace({ pathname: '/setup/palette', params: { burst: '1' } });
+    go.replace({ pathname: '/setup/palette', params: { burst: '1' } });
   };
 
   if (failed || !uri) {
@@ -65,7 +65,7 @@ export default function TapColours() {
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 24, paddingTop: 64, gap: 22 }}>
         <H1>{"I couldn't read the colours in this photo"}</H1>
         <Body>Try taking it again with the camera button. {"If it still won't read, you can carry on with the sample palette for now."}</Body>
-        <Button title="Retake photo" onPress={() => router.replace('/setup/photo')} />
+        <Button title="Retake photo" onPress={() => go.replace('/setup/photo')} />
         <Button outline title="Use the sample palette" onPress={sample} />
       </ScrollView>
     );
@@ -115,7 +115,7 @@ export default function TapColours() {
     if (!cheek || !hair || !eye) return;
     const p = pickPalette(cheek.rgb, hair.rgb, eye.rgb, noPaper ? undefined : paper?.rgb);
     set({ palette: { name: p.name, colours: p.colours, avoid: p.avoid, why: p.why, from: p.from } });
-    router.replace({ pathname: '/setup/palette', params: { burst: '1' } });
+    go.replace({ pathname: '/setup/palette', params: { burst: '1' } });
   };
 
   return (

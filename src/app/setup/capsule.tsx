@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { LEVEL_ONE } from '@/logic/catalog';
 import { foundationTotal, monthsToGoal } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
+import { go } from '@/components/Iris';
 
 export default function Capsule() {
   const t = useTheme();
@@ -61,7 +61,7 @@ export default function Capsule() {
             onDone={() => {
               setOpen(null);
               s.set({ setupDone: true });
-              router.replace('/home');
+              go.replace('/home');
             }}
           />
         ) : null}

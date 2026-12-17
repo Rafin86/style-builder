@@ -1,10 +1,11 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Burst } from '@/components/Burst';
 import { Body, Button, GradientBar, H1, Label } from '@/components/ui';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
+import { go } from '@/components/Iris';
 
 export default function YourPalette() {
   const t = useTheme();
@@ -47,7 +48,7 @@ export default function YourPalette() {
         ) : (
           <Text style={{ color: t.mute, fontSize: 12 }}>This is a sample palette. Retake the photo from Profile to read your own colours.</Text>
         )}
-        <Button title={setupDone ? 'Done' : 'Next'} onPress={() => (setupDone ? router.back() : router.replace('/setup/measure'))} />
+        <Button title={setupDone ? 'Done' : 'Next'} onPress={() => (setupDone ? go.back() : go.replace('/setup/measure'))} />
       </ScrollView>
       {burst ? <Burst colours={palette.colours} /> : null}
     </View>
