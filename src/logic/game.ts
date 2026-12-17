@@ -21,9 +21,24 @@ export type Streak = {
   today: string | null;
   todaySwipes: number;
   todayOutfits: number;
+  /** Streak freezes in hand. Each one covers one missed day. Saved data from before freezes has none. */
+  freezes?: number;
 };
 
-export const EMPTY_STREAK: Streak = { count: 0, best: 0, lastDay: null, today: null, todaySwipes: 0, todayOutfits: 0 };
+export const EMPTY_STREAK: Streak = { count: 0, best: 0, lastDay: null, today: null, todaySwipes: 0, todayOutfits: 0, freezes: 0 };
+
+/** A freeze is earned every this many days in a row, and he can hold this many at once. */
+export const FREEZE_EVERY = 7;
+export const MAX_FREEZES = 2;
+
+/** About one swipe in this many gives a bonus burst on top of the usual points. */
+export const BONUS_ODDS = 8;
+export const BONUS_XP = 10;
+
+/** Bonus points for a swipe, given a random number from 0 to 1. Kept apart from Math.random so it can be tested. */
+export function bonusFor(action: GameAction, roll: number): number {
+  return action === 'swipe' && roll < 1 / BONUS_ODDS ? BONUS_XP : 0;
+}
 
 export type LevelStep = { id: string; name: string; xp: number; blurb: string };
 
@@ -57,21 +72,36 @@ export function goalMet(s: Streak, today: string): boolean {
   return s.today === today && (s.todaySwipes >= DAILY_SWIPES || s.todayOutfits >= 1);
 }
 
-/** The streak as it stands today: it drops to 0 once a whole day has gone by without the goal. */
+/** Whole days missed since the goal was last met, not counting today, which can still be done. */
+function missedDays(s: Streak, today: string): number {
+  return s.lastDay ? Math.max(0, daysBetween(s.lastDay, today) - 1) : 0;
+}
+
+/** True when the days he missed are all covered by freezes he holds, so the streak is still alive. */
+export function freezeCovers(s: Streak, today: string): boolean {
+  const missed = missedDays(s, today);
+  return missed > 0 && missed <= (s.freezes ?? 0);
+}
+
+/** The streak as it stands today: it drops to 0 once a whole day has gone by without the goal, unless freezes cover it. */
 export function liveStreak(s: Streak, today: string): number {
   if (!s.lastDay) return 0;
-  return daysBetween(s.lastDay, today) <= 1 ? s.count : 0;
+  return missedDays(s, today) === 0 || freezeCovers(s, today) ? s.count : 0;
 }
 
 /** True when the goal was met before but yesterday was missed, so the mascot can nudge. */
 export function missedYesterday(s: Streak, today: string): boolean {
-  return !!s.lastDay && daysBetween(s.lastDay, today) >= 2;
+  return missedDays(s, today) > 0;
 }
 
 /**
  * Records one action. Returns the new streak and whether this action is the one that met today's goal.
  */
-export function recordAction(s: Streak, action: GameAction, now: Date): { streak: Streak; goalJustMet: boolean } {
+export function recordAction(
+  s: Streak,
+  action: GameAction,
+  now: Date,
+): { streak: Streak; goalJustMet: boolean; freezeEarned: boolean; freezeUsed: boolean } {
   const today = dayKey(now);
   const fresh = s.today === today ? s : { ...s, today, todaySwipes: 0, todayOutfits: 0 };
   const before = goalMet(fresh, today);
@@ -80,9 +110,25 @@ export function recordAction(s: Streak, action: GameAction, now: Date): { streak
     todaySwipes: fresh.todaySwipes + (action === 'swipe' ? 1 : 0),
     todayOutfits: fresh.todayOutfits + (action === 'outfit' ? 1 : 0),
   };
-  if (before || !goalMet(next, today)) return { streak: next, goalJustMet: false };
-  const count = next.lastDay && next.lastDay === shiftDay(today, -1) ? next.count + 1 : 1;
-  return { streak: { ...next, count, best: Math.max(next.best, count), lastDay: today }, goalJustMet: true };
+  if (before || !goalMet(next, today)) return { streak: next, goalJustMet: false, freezeEarned: false, freezeUsed: false };
+  let freezes = next.freezes ?? 0;
+  let count = 1;
+  let freezeUsed = false;
+  if (next.lastDay && next.lastDay === shiftDay(today, -1)) count = next.count + 1;
+  else if (freezeCovers(next, today)) {
+    // The missed days are covered: spend one freeze for each and carry the streak on.
+    freezes -= missedDays(next, today);
+    count = next.count + 1;
+    freezeUsed = true;
+  }
+  const freezeEarned = count % FREEZE_EVERY === 0 && freezes < MAX_FREEZES;
+  if (freezeEarned) freezes += 1;
+  return {
+    streak: { ...next, count, best: Math.max(next.best, count), lastDay: today, freezes },
+    goalJustMet: true,
+    freezeEarned,
+    freezeUsed,
+  };
 }
 
 /** The level reached for a points total. */
@@ -98,13 +144,17 @@ export function levelFor(xp: number): { index: number; level: LevelStep; next: L
 /** What the mascot says. Kept short; it picks the most useful line. */
 export function mascotLine(
   ctx: { streak: Streak; today: string; xp: number },
-  event?: 'goal' | 'outfit' | 'level' | 'measure',
+  event?: 'goal' | 'outfit' | 'level' | 'measure' | 'bonus' | 'freeze' | 'saved',
 ): string {
   const live = liveStreak(ctx.streak, ctx.today);
   if (event === 'level') return `You reached ${levelFor(ctx.xp).level.name}. Nice work.`;
+  if (event === 'freeze') return `${live} days in a row. You earned a streak freeze, so one missed day won't break it.`;
+  if (event === 'saved') return `A streak freeze covered the day you missed. Still ${live} days in a row.`;
+  if (event === 'bonus') return `Bonus! That swipe was worth ${BONUS_XP} extra points.`;
   if (event === 'goal') return live > 1 ? `${live} days in a row. Keep it going tomorrow.` : 'Goal met for today. See you tomorrow.';
   if (event === 'outfit') return 'Good outfit. That one counts for today.';
   if (event === 'measure') return 'Measurements saved. Every pick fits better now.';
+  if (freezeCovers(ctx.streak, ctx.today)) return `A streak freeze is holding your ${live} day streak. ${DAILY_SWIPES} swipes today keeps it.`;
   if (missedYesterday(ctx.streak, ctx.today)) return `You missed a day. ${DAILY_SWIPES} swipes starts a new streak.`;
   if (goalMet(ctx.streak, ctx.today)) return live > 1 ? `${live} day streak. Today is done.` : 'Today is done.';
   const left = DAILY_SWIPES - (ctx.streak.today === ctx.today ? ctx.streak.todaySwipes : 0);

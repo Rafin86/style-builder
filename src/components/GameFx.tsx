@@ -1,10 +1,11 @@
 import * as Haptics from 'expo-haptics';
 import { createVideoPlayer, type VideoPlayer } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { dayKey, mascotLine, missedYesterday } from '@/logic/game';
+import { dayKey, freezeCovers, mascotLine, missedYesterday } from '@/logic/game';
+import type { MascotPose } from '@/logic/mascot';
 import { useFx, type Fx } from '@/state/fx';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
@@ -14,11 +15,12 @@ import { Mascot } from './Mascot';
 /**
  * Sounds play through the video player that is already in the app, so no new package is needed.
  * Each sound is made once and replayed from the start. If a phone can't play one, the app stays quiet.
+ * chime-points and chime-levelup are Bizz's sounds; until his files land they are copies of the earlier chimes.
  */
 const SOUND_FILES = {
   swipe: require('../../assets/sounds/swipe.wav'),
-  chime: require('../../assets/sounds/chime.wav'),
-  levelup: require('../../assets/sounds/levelup.wav'),
+  points: require('../../assets/sounds/chime-points.wav'),
+  levelup: require('../../assets/sounds/chime-levelup.wav'),
 };
 type SoundName = keyof typeof SOUND_FILES;
 const players: Partial<Record<SoundName, VideoPlayer>> = {};
@@ -38,29 +40,49 @@ function playSound(name: SoundName) {
   }
 }
 
+function soundFor(f: Fx): SoundName {
+  if (f.levelUp || f.bonus) return 'levelup';
+  if (f.action === 'swipe' && !f.goalJustMet) return 'swipe';
+  return 'points';
+}
+
 function buzz(f: Fx) {
   if (Platform.OS === 'web') return;
-  if (f.goalJustMet || f.levelUp) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  if (f.bonus) {
+    // A bonus gets the strongest buzz: a success pattern, then a heavy thump.
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setTimeout(() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 160);
+  } else if (f.goalJustMet || f.levelUp) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   else if (f.action === 'swipe') {
     // Two taps close together, a firm one then a light one, so a swipe feels like a little win.
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setTimeout(() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light), 90);
-  }
-  else void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  } else void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 }
 
-type Moment = { id: number; line: string; mood: 'cheer' | 'nudge' };
+type Moment = { id: number; line: string; pose: MascotPose; confetti: boolean };
 
-/** Sits over every screen: the buzz, the sound, a floating "+XP", and the mascot for bigger moments. */
+/** Where the Style IQ badge sits: the top right corner, under the status bar. */
+const BADGE_W = 104;
+const BADGE_H = 34;
+const BADGE_RIGHT = 12;
+
+/** Sits over every screen: the buzz, the sound, the points flying into the Style IQ badge, and the mascot for bigger moments. */
 export function GameFx() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [moment, setMoment] = useState<Moment | null>(null);
-  const [gain, setGain] = useState<{ id: number; xp: number } | null>(null);
-  const rise = useRef(new Animated.Value(0)).current;
+  const [gain, setGain] = useState<{ id: number; xp: number; bonus: number } | null>(null);
+  const [iq, setIq] = useState<number | null>(null);
   const pop = useRef(new Animated.Value(0)).current;
+  const fly = useRef(new Animated.Value(0)).current;
+  const badge = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(1)).current;
+  const count = useRef(new Animated.Value(0)).current;
   const show = useRef(new Animated.Value(0)).current;
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const badgeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showMoment = (m: Moment) => {
     setMoment(m);
@@ -72,6 +94,12 @@ export function GameFx() {
     }, 3200);
   };
 
+  // The badge counts up as the points land.
+  useEffect(() => {
+    const id = count.addListener(({ value }) => setIq(Math.round(value)));
+    return () => count.removeListener(id);
+  }, [count]);
+
   // A nudge from the mascot when he opens the app after missing a day. Once a day at most.
   useEffect(() => {
     const check = () => {
@@ -79,7 +107,8 @@ export function GameFx() {
       const today = dayKey(new Date());
       if (s.setupDone && s.nudgedOn !== today && missedYesterday(s.streak, today)) {
         s.set({ nudgedOn: today });
-        showMoment({ id: Date.now(), line: mascotLine({ streak: s.streak, today, xp: s.xp }), mood: 'nudge' });
+        const pose = freezeCovers(s.streak, today) ? 'thinking' : 'nudge';
+        showMoment({ id: Date.now(), line: mascotLine({ streak: s.streak, today, xp: s.xp }), pose, confetti: false });
       }
     };
     if (useStore.persist.hasHydrated()) check();
@@ -90,18 +119,53 @@ export function GameFx() {
   const react = (fx: Fx) => {
     const s = useStore.getState();
     buzz(fx);
-    if (s.sounds) playSound(fx.levelUp ? 'levelup' : fx.goalJustMet || fx.action !== 'swipe' ? 'chime' : 'swipe');
-    setGain({ id: fx.id, xp: fx.xp });
-    rise.setValue(0);
+    if (s.sounds) playSound(soundFor(fx));
+
+    // The points pop in at the top, then fly into the Style IQ badge, which counts up and pulses.
+    setGain({ id: fx.id, xp: fx.xp, bonus: fx.bonus });
+    if (badgeTimer.current) clearTimeout(badgeTimer.current);
     pop.setValue(0);
+    fly.setValue(0);
+    count.stopAnimation();
+    count.setValue(fx.before);
+    setIq(fx.before);
     Animated.parallel([
-      Animated.timing(rise, { toValue: 1, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }),
+      Animated.timing(badge, { toValue: 1, duration: 180, useNativeDriver: true }),
     ]).start();
+    Animated.sequence([
+      Animated.delay(fx.bonus ? 620 : 300),
+      Animated.timing(fly, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+    ]).start(({ finished }) => {
+      if (!finished) return;
+      pulse.setValue(1.3);
+      Animated.spring(pulse, { toValue: 1, friction: 3, tension: 180, useNativeDriver: true }).start();
+      Animated.timing(count, { toValue: fx.total, duration: 360, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+      badgeTimer.current = setTimeout(() => {
+        Animated.timing(badge, { toValue: 0, duration: 260, useNativeDriver: true }).start();
+      }, 1300);
+    });
+
     const today = dayKey(new Date());
     const ctx = { streak: s.streak, today, xp: s.xp };
-    const event = fx.levelUp ? 'level' : fx.goalJustMet ? 'goal' : fx.action === 'outfit' ? 'outfit' : fx.action === 'measure' ? 'measure' : null;
-    if (event) showMoment({ id: fx.id, line: mascotLine(ctx, event), mood: 'cheer' });
+    const event = fx.levelUp
+      ? 'level'
+      : fx.freezeUsed
+        ? 'saved'
+        : fx.freezeEarned
+          ? 'freeze'
+          : fx.goalJustMet
+            ? 'goal'
+            : fx.action === 'outfit'
+              ? 'outfit'
+              : fx.action === 'measure'
+                ? 'measure'
+                : fx.bonus
+                  ? 'bonus'
+                  : null;
+    if (!event) return;
+    const pose: MascotPose = event === 'level' || event === 'goal' || event === 'bonus' ? 'celebrate' : 'points';
+    showMoment({ id: fx.id, line: mascotLine(ctx, event), pose, confetti: pose === 'celebrate' });
   };
   // React to each reward as it is pushed.
   useEffect(
@@ -114,19 +178,75 @@ export function GameFx() {
     [],
   );
 
-  const gainY = rise.interpolate({ inputRange: [0, 1], outputRange: [10, -48] });
-  const gainS = pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
-  const gainO = rise.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] });
+  // From the middle of the screen to the middle of the badge.
+  const startY = insets.top + 70;
+  const dx = width - BADGE_RIGHT - BADGE_W / 2 - width / 2;
+  const dy = insets.top + 8 + BADGE_H / 2 - (startY + 20);
+  const gainX = fly.interpolate({ inputRange: [0, 1], outputRange: [0, dx] });
+  const gainY = fly.interpolate({ inputRange: [0, 1], outputRange: [0, dy] });
+  const gainS = Animated.multiply(
+    pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
+    fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0.3] }),
+  );
+  const gainO = fly.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] });
   const cardY = show.interpolate({ inputRange: [0, 1], outputRange: [80, 0] });
+  const big = !!gain?.bonus;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+      {iq !== null ? (
+        <Animated.View
+          style={{
+            position: 'absolute',
+            top: insets.top + 8,
+            right: BADGE_RIGHT,
+            width: BADGE_W,
+            height: BADGE_H,
+            borderRadius: BADGE_H / 2,
+            backgroundColor: t.surface,
+            borderWidth: 2,
+            borderColor: t.a1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            opacity: badge,
+            transform: [{ scale: pulse }],
+            elevation: 4,
+            shadowColor: '#000',
+            shadowOpacity: 0.15,
+            shadowRadius: 6,
+            shadowOffset: { width: 0, height: 2 },
+          }}>
+          <Text style={{ fontSize: 9, fontWeight: '700', letterSpacing: 0.8, color: t.mute }}>STYLE IQ</Text>
+          <Text style={{ fontSize: 15, fontWeight: '800', color: t.ink }}>{iq}</Text>
+        </Animated.View>
+      ) : null}
       {gain ? (
         <Animated.View
           key={gain.id}
-          style={{ position: 'absolute', top: insets.top + 70, alignSelf: 'center', alignItems: 'center', opacity: gainO, transform: [{ translateY: gainY }, { scale: gainS }] }}>
-          <Sparks id={gain.id} colours={t.grad} />
-          <View style={{ backgroundColor: t.a1, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6, elevation: 4, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>
-            <Text style={{ color: t.a1ink, fontWeight: '800', fontSize: 22 }}>+{gain.xp} XP</Text>
+          style={{
+            position: 'absolute',
+            top: startY,
+            alignSelf: 'center',
+            alignItems: 'center',
+            opacity: gainO,
+            transform: [{ translateX: gainX }, { translateY: gainY }, { scale: gainS }],
+          }}>
+          {big ? <Confetti colours={t.grad} count={28} reach={1.8} style={{ left: '50%', top: 22 }} /> : <Sparks id={gain.id} colours={t.grad} />}
+          {big ? <Text style={{ color: t.a1, fontWeight: '900', fontSize: 13, letterSpacing: 2, marginBottom: 2 }}>BONUS</Text> : null}
+          <View
+            style={{
+              backgroundColor: t.a1,
+              borderRadius: 20,
+              paddingHorizontal: big ? 20 : 16,
+              paddingVertical: big ? 8 : 6,
+              elevation: 4,
+              shadowColor: '#000',
+              shadowOpacity: 0.18,
+              shadowRadius: 6,
+              shadowOffset: { width: 0, height: 2 },
+            }}>
+            <Text style={{ color: t.a1ink, fontWeight: '800', fontSize: big ? 28 : 22 }}>+{gain.xp} XP</Text>
           </View>
         </Animated.View>
       ) : null}
@@ -152,8 +272,8 @@ export function GameFx() {
             shadowRadius: 10,
             shadowOffset: { width: 0, height: 4 },
           }}>
-          {moment.mood === 'cheer' ? <Confetti colours={t.grad} /> : null}
-          <Mascot size={64} mood={moment.mood} />
+          {moment.confetti ? <Confetti colours={t.grad} /> : null}
+          <Mascot size={64} pose={moment.pose} />
           <Text style={{ flex: 1, color: t.ink, fontSize: 15, lineHeight: 21 }}>{moment.line}</Text>
         </Animated.View>
       ) : null}
@@ -161,24 +281,34 @@ export function GameFx() {
   );
 }
 
-/** A small burst of palette-coloured pieces behind the mascot. */
-function Confetti({ colours }: { colours: string[] }) {
+/** A burst of palette-coloured pieces. The bonus uses a bigger one around the points. */
+function Confetti({
+  colours,
+  count = 16,
+  reach = 1,
+  style = { left: 44, top: 40 },
+}: {
+  colours: string[];
+  count?: number;
+  reach?: number;
+  style?: object;
+}) {
   const bits = useRef(
-    Array.from({ length: 16 }, (_, i) => ({
+    Array.from({ length: count }, (_, i) => ({
       colour: colours[i % colours.length],
-      angle: -Math.PI / 2 + ((i / 15) - 0.5) * Math.PI * 1.4,
-      dist: 50 + ((i * 29) % 50),
+      angle: reach > 1 ? (i / count) * Math.PI * 2 : -Math.PI / 2 + ((i / (count - 1)) - 0.5) * Math.PI * 1.4,
+      dist: (50 + ((i * 29) % 50)) * reach,
       v: new Animated.Value(0),
     })),
   ).current;
   useEffect(() => {
     Animated.stagger(
-      18,
+      reach > 1 ? 8 : 18,
       bits.map((b) => Animated.timing(b.v, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true })),
     ).start();
-  }, [bits]);
+  }, [bits, reach]);
   return (
-    <View style={{ position: 'absolute', left: 44, top: 40 }}>
+    <View style={[{ position: 'absolute' }, style]}>
       {bits.map((b, i) => (
         <Animated.View
           key={i}

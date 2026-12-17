@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { LEVEL_ONE, shopById } from '@/logic/catalog';
-import { EMPTY_STREAK, levelFor, recordAction, XP_FOR, type GameAction, type Streak } from '@/logic/game';
+import { bonusFor, EMPTY_STREAK, levelFor, recordAction, XP_FOR, type GameAction, type Streak } from '@/logic/game';
 import { LEGACY_ITEMS } from '@/logic/legacyItems';
 import type { Taste } from '@/logic/logic';
 import { SAMPLE_PALETTE, type Palette } from '@/logic/palette';
@@ -51,7 +51,8 @@ type State = {
   nudgedOn: string | null;
   set: (p: Partial<State>) => void;
   own: (pieceId: string, uri: string) => void;
-  swipe: (item: ShopItem, list: 'wish' | 'saved' | null) => void;
+  /** Records a swipe. Pass award false when the screen gives the points itself, at the moment the card leaves. */
+  swipe: (item: ShopItem, list: 'wish' | 'saved' | null, award?: boolean) => void;
   removeFromList: (itemId: string, list: 'wish' | 'saved') => void;
   addOutfit: (pieceIds: string[], wear: boolean) => void;
   award: (action: GameAction) => void;
@@ -101,20 +102,21 @@ export const useStore = create<State>()(
       award: (action) => {
         const s = get();
         if (action === 'measure' && s.measureRewarded) return;
-        const gain = XP_FOR[action];
-        const { streak, goalJustMet } = recordAction(s.streak, action, new Date());
+        const bonus = bonusFor(action, Math.random());
+        const gain = XP_FOR[action] + bonus;
+        const { streak, goalJustMet, freezeEarned, freezeUsed } = recordAction(s.streak, action, new Date());
         const levelUp = levelFor(s.xp + gain).index > levelFor(s.xp).index;
         set({ xp: s.xp + gain, streak, measureRewarded: s.measureRewarded || action === 'measure' });
-        pushFx({ action, xp: gain, goalJustMet, levelUp });
+        pushFx({ action, xp: gain, bonus, before: s.xp, total: s.xp + gain, goalJustMet, levelUp, freezeEarned, freezeUsed });
       },
-      swipe: (item, list) => {
+      swipe: (item, list, award = true) => {
         set((s) => ({
           seen: [...s.seen, item.id],
           kept: list ? { ...s.kept, [item.id]: item } : s.kept,
           wish: list === 'wish' && !s.wish.includes(item.id) ? [...s.wish, item.id] : s.wish,
           savedList: list === 'saved' && !s.savedList.includes(item.id) ? [...s.savedList, item.id] : s.savedList,
         }));
-        get().award('swipe');
+        if (award) get().award('swipe');
       },
       removeFromList: (itemId, list) =>
         set((s) => (list === 'wish' ? { wish: s.wish.filter((i) => i !== itemId) } : { savedList: s.savedList.filter((i) => i !== itemId) })),

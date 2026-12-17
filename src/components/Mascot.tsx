@@ -1,52 +1,103 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Easing } from 'react-native';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Image, View, type ImageSourcePropType } from 'react-native';
 
+import { CREAM, mascotTint, POSE_FRAMES, type MascotPose } from '@/logic/mascot';
+import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
 
 /**
- * The mascot: a simple drawn stand-in for Bizz, dressed in the palette colours.
- * "cheer" raises both arms and hops; "nudge" waves one arm. Swap the drawing for Bizz art later.
+ * Bizz's robot, in two layers per frame: a white shell tinted with his palette colour, and the shading on top.
+ * The files in assets/mascot are placeholders until Bizz's art lands; swap them in with the same names and
+ * nothing else changes.
  */
-export function Mascot({ size = 72, mood = 'cheer' }: { size?: number; mood?: 'cheer' | 'nudge' | 'idle' }) {
+const LAYERS: Record<string, { shell: ImageSourcePropType; detail: ImageSourcePropType }> = {
+  wave: { shell: require('../../assets/mascot/mascot-wave-shell.png'), detail: require('../../assets/mascot/mascot-wave-detail.png') },
+  'wave-2': { shell: require('../../assets/mascot/mascot-wave-2-shell.png'), detail: require('../../assets/mascot/mascot-wave-2-detail.png') },
+  'wave-3': { shell: require('../../assets/mascot/mascot-wave-3-shell.png'), detail: require('../../assets/mascot/mascot-wave-3-detail.png') },
+  points: { shell: require('../../assets/mascot/mascot-points-shell.png'), detail: require('../../assets/mascot/mascot-points-detail.png') },
+  celebrate: { shell: require('../../assets/mascot/mascot-celebrate-shell.png'), detail: require('../../assets/mascot/mascot-celebrate-detail.png') },
+  'celebrate-2': {
+    shell: require('../../assets/mascot/mascot-celebrate-2-shell.png'),
+    detail: require('../../assets/mascot/mascot-celebrate-2-detail.png'),
+  },
+  'celebrate-3': {
+    shell: require('../../assets/mascot/mascot-celebrate-3-shell.png'),
+    detail: require('../../assets/mascot/mascot-celebrate-3-detail.png'),
+  },
+  nudge: { shell: require('../../assets/mascot/mascot-nudge-shell.png'), detail: require('../../assets/mascot/mascot-nudge-detail.png') },
+  thinking: { shell: require('../../assets/mascot/mascot-thinking-shell.png'), detail: require('../../assets/mascot/mascot-thinking-detail.png') },
+};
+
+/** How long each animation frame shows. */
+const FRAME_MS = 140;
+
+const MOOD_POSE: Record<'cheer' | 'nudge' | 'idle', MascotPose> = { cheer: 'celebrate', nudge: 'nudge', idle: 'wave' };
+
+export function Mascot({
+  size = 72,
+  pose,
+  mood = 'cheer',
+  loops = 3,
+}: {
+  size?: number;
+  pose?: MascotPose;
+  /** Older name for a pose: cheer celebrates, nudge leans in, idle waves. */
+  mood?: 'cheer' | 'nudge' | 'idle';
+  /** How many times an animated pose plays through before it rests on its first frame. */
+  loops?: number;
+}) {
   const t = useTheme();
+  const palette = useStore((s) => s.palette?.colours);
+  const frames = POSE_FRAMES[pose ?? MOOD_POSE[mood]];
+  const drawn = useMemo(() => [...new Set(frames)], [frames]);
+  const tint = mascotTint(t.a1, t.hasPalette ? palette : undefined, t.dark ? t.surface : CREAM);
+
+  // Step through the frames. Every frame is drawn at once and only one is shown, so no frame waits to load.
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (frames.length < 2) return;
+    let n = 0;
+    const total = frames.length * loops;
+    const timer = setInterval(() => {
+      n += 1;
+      if (n >= total) clearInterval(timer);
+      setStep(n >= total ? 0 : n % frames.length);
+    }, FRAME_MS);
+    return () => {
+      clearInterval(timer);
+      setStep(0);
+    };
+  }, [frames, loops]);
+  const current = frames[step] ?? frames[0];
+
+  // A small hop for the poses that hold still, so they still feel alive.
   const hop = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (mood === 'idle') return;
+    if (frames.length > 1) return;
     const a = Animated.loop(
       Animated.sequence([
         Animated.timing(hop, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
         Animated.timing(hop, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
       ]),
-      { iterations: mood === 'cheer' ? 3 : 2 },
+      { iterations: 2 },
     );
     a.start();
     return () => a.stop();
-  }, [hop, mood]);
-  const ty = hop.interpolate({ inputRange: [0, 1], outputRange: [0, mood === 'cheer' ? -size * 0.14 : -size * 0.05] });
-  const rot = hop.interpolate({ inputRange: [0, 1], outputRange: ['0deg', mood === 'nudge' ? '-6deg' : '0deg'] });
-  const jacket = t.hasPalette ? t.a1 : t.ink;
-  const tie = t.hasPalette ? t.a2 : t.mute;
-  const skin = '#c99a77';
-  const arms =
-    mood === 'cheer'
-      ? 'M30 58 L18 34 M70 58 L82 34'
-      : mood === 'nudge'
-        ? 'M30 58 L22 80 M70 58 L84 38'
-        : 'M30 58 L22 82 M70 58 L78 82';
+  }, [frames, hop]);
+  const ty = hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.06] });
+
+  const box = { position: 'absolute' as const, left: 0, top: 0, width: size, height: size };
   return (
-    <Animated.View style={{ width: size, height: size, transform: [{ translateY: ty }, { rotate: rot }] }}>
-      <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Path d={arms} stroke={jacket} strokeWidth={9} strokeLinecap="round" fill="none" />
-        <Rect x={28} y={50} width={44} height={40} rx={14} fill={jacket} />
-        <Path d="M50 52 L45 62 L50 80 L55 62 Z" fill={tie} />
-        <Path d="M42 50 L50 58 L58 50 Z" fill="#ffffff" />
-        <Circle cx={50} cy={32} r={19} fill={skin} />
-        <Path d="M31 30 Q34 12 50 12 Q66 12 69 28 Q60 20 50 22 Q40 20 31 30 Z" fill="#2b2420" />
-        <Ellipse cx={43} cy={33} rx={2.2} ry={2.8} fill="#1d1d1d" />
-        <Ellipse cx={57} cy={33} rx={2.2} ry={2.8} fill="#1d1d1d" />
-        <Path d={mood === 'nudge' ? 'M44 42 Q50 44 56 42' : 'M43 40 Q50 47 57 40'} stroke="#1d1d1d" strokeWidth={2} fill="none" strokeLinecap="round" />
-      </Svg>
+    <Animated.View
+      style={{ width: size, height: size, transform: [{ translateY: ty }] }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants">
+      {drawn.map((name) => (
+        <View key={name} style={[box, { opacity: name === current ? 1 : 0 }]}>
+          <Image source={LAYERS[name].shell} style={[box, { tintColor: tint }]} resizeMode="contain" fadeDuration={0} />
+          <Image source={LAYERS[name].detail} style={box} resizeMode="contain" fadeDuration={0} />
+        </View>
+      ))}
     </Animated.View>
   );
 }

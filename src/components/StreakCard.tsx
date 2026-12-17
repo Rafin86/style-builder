@@ -18,6 +18,7 @@ export function StreakCard() {
   const done = goalMet(streak, today);
   const swipes = streak.today === today ? streak.todaySwipes : 0;
   const lv = levelFor(xp);
+  const freezes = streak.freezes ?? 0;
   return (
     <Tap
       onPress={() => go.push('/path')}
@@ -36,7 +37,9 @@ export function StreakCard() {
         </View>
       </View>
       <Text style={{ color: t.mute, fontSize: 12 }}>
-        {lv.level.name} · {xp} XP{lv.next ? ` · ${lv.toNext} to ${lv.next.name}` : ''} ›
+        {lv.level.name} · Style IQ {xp}
+        {lv.next ? ` · ${lv.toNext} to ${lv.next.name}` : ''}
+        {freezes ? ` · ${freezes} streak freeze${freezes === 1 ? '' : 's'}` : ''} ›
       </Text>
     </Tap>
   );

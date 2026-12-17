@@ -417,3 +417,58 @@ test('mascot nudges after a missed day and cheers a met goal', async () => {
   assert.match(mascotLine({ streak, today: '2026-12-14', xp: 0 }), /keeps your 3 day streak/);
   assert.match(mascotLine({ streak: { ...streak, lastDay: '2026-12-16', today: '2026-12-16', count: 4 }, today: '2026-12-16', xp: 0 }, 'goal'), /4 days in a row/);
 });
+
+test('streak freeze: earned every 7 days, covers a missed day, capped at 2', async () => {
+  const { EMPTY_STREAK, recordAction, liveStreak, freezeCovers, MAX_FREEZES } = await import('./game');
+  let s = EMPTY_STREAK;
+  let earned = 0;
+  for (let d = 1; d <= 7; d++) {
+    const r = recordAction(s, 'outfit', new Date(2026, 11, d, 12));
+    if (r.freezeEarned) earned++;
+    s = r.streak;
+  }
+  assert.equal(s.count, 7);
+  assert.equal(earned, 1);
+  assert.equal(s.freezes, 1);
+  // Missed Dec 8: the freeze holds the streak on Dec 9 and is spent when the goal is met.
+  assert.equal(freezeCovers(s, '2026-12-09'), true);
+  assert.equal(liveStreak(s, '2026-12-09'), 7);
+  const back = recordAction(s, 'outfit', new Date(2026, 11, 9, 12));
+  assert.equal(back.freezeUsed, true);
+  assert.equal(back.streak.count, 8);
+  assert.equal(back.streak.freezes, 0);
+  // Two missed days with one freeze: the streak starts over.
+  const two = recordAction({ ...s, freezes: 1 }, 'outfit', new Date(2026, 11, 10, 12));
+  assert.equal(two.freezeUsed, false);
+  assert.equal(two.streak.count, 1);
+  // Never more than the cap.
+  const full = recordAction({ ...s, count: 13, lastDay: '2026-12-13', freezes: MAX_FREEZES }, 'outfit', new Date(2026, 11, 14, 12));
+  assert.equal(full.streak.count, 14);
+  assert.equal(full.freezeEarned, false);
+  assert.equal(full.streak.freezes, MAX_FREEZES);
+});
+
+test('streaks saved before freezes still work', async () => {
+  const { recordAction, liveStreak } = await import('./game');
+  const old = { count: 3, best: 3, lastDay: '2026-12-13', today: '2026-12-13', todaySwipes: 10, todayOutfits: 0 };
+  assert.equal(liveStreak(old, '2026-12-15'), 0);
+  assert.equal(recordAction(old, 'outfit', new Date(2026, 11, 14, 9)).streak.count, 4);
+});
+
+test('bonus burst: only on swipes, about one in eight', async () => {
+  const { bonusFor, BONUS_ODDS, BONUS_XP } = await import('./game');
+  assert.equal(bonusFor('swipe', 0.01), BONUS_XP);
+  assert.equal(bonusFor('swipe', 1 / BONUS_ODDS + 0.01), 0);
+  assert.equal(bonusFor('outfit', 0.01), 0);
+});
+
+test('mascot tint: palette accent, or the deepest colour when the accent is pale on cream', async () => {
+  const { mascotTint, CREAM, MASCOT_FRAMES } = await import('./mascot');
+  assert.equal(mascotTint('#7a2e42', ['#e8d9c8', '#7a2e42', '#2b2f45']), '#7a2e42');
+  assert.equal(mascotTint('#f2e3c9', ['#f2e3c9', '#9fb3c8', '#2b2f45']), '#2b2f45');
+  assert.equal(mascotTint('#f2e3c9'), '#f2e3c9');
+  // On a dark card the fallback is the lightest colour instead.
+  assert.equal(mascotTint('#2a2c30', ['#2a2c30', '#f2e3c9', '#7a2e42'], '#1d1f21'), '#f2e3c9');
+  assert.equal(CREAM, '#f5f0e6');
+  assert.equal(MASCOT_FRAMES.length, 9);
+});

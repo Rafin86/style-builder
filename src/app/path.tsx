@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { Mascot } from '@/components/Mascot';
 import { GradientBar, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
-import { DAILY_SWIPES, dayKey, LEVELS, levelFor, liveStreak, XP_FOR } from '@/logic/game';
+import { DAILY_SWIPES, dayKey, FREEZE_EVERY, LEVELS, levelFor, liveStreak, MAX_FREEZES, XP_FOR, BONUS_XP } from '@/logic/game';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 import { go } from '@/components/Iris';
@@ -26,7 +26,7 @@ export default function Path() {
         <Text style={{ fontFamily: SERIF, fontSize: 28, color: t.ink }}>Your path</Text>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {[
-            [`${xp}`, 'XP'],
+            [`${xp}`, 'Style IQ'],
             [`${live}`, 'day streak'],
             [`${streak.best}`, 'best streak'],
           ].map(([n, l]) => (
@@ -36,6 +36,11 @@ export default function Path() {
             </View>
           ))}
         </View>
+        <Text style={{ color: t.mute, fontSize: 13, lineHeight: 19, marginTop: -6 }}>
+          {(streak.freezes ?? 0) > 0
+            ? `You hold ${streak.freezes} streak freeze${streak.freezes === 1 ? '' : 's'}. Each one covers a missed day.`
+            : `Every ${FREEZE_EVERY} days in a row earns a streak freeze, which covers a missed day. You can hold ${MAX_FREEZES}.`}
+        </Text>
         <View>
           {LEVELS.map((L, i) => {
             const reached = i <= lv.index;
@@ -66,7 +71,7 @@ export default function Path() {
                       {reached ? L.blurb : `Opens at ${L.xp} XP`}
                     </Text>
                   </View>
-                  {here ? <Mascot size={52} mood="idle" /> : null}
+                  {here ? <Mascot size={56} pose={live > 0 ? 'wave' : 'thinking'} loops={2} /> : null}
                 </View>
                 {here && lv.next ? (
                   <View style={{ width: '78%', paddingLeft: 66, paddingTop: 6, gap: 4 }}>
@@ -88,6 +93,7 @@ export default function Path() {
             {'\n'}Mark a piece as owned: {XP_FOR.own}
             {'\n'}Build an outfit: {XP_FOR.outfit}
             {'\n'}Save your measurements: {XP_FOR.measure}, once
+            {'\n'}Now and then a swipe gives a bonus: {BONUS_XP} more
           </Text>
           <Text style={{ color: t.mute, fontSize: 12, lineHeight: 18 }}>
             Keep a streak by doing {DAILY_SWIPES} swipes or building one outfit each day. Range, Elevate and Signature open by XP here; their own items come in a later version.

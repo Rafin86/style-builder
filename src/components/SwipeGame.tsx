@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   Animated,
+  Dimensions,
   Image,
   PanResponder,
   Switch,
@@ -101,6 +102,8 @@ export function SwipeGame({
   const itemRef = useRef<ShopItem | null>(null);
   itemRef.current = item;
 
+  /** True once this swipe's points have gone out. */
+  const rewarded = useRef(false);
   const decide = (kind: SwipeKind) => {
     const it = itemRef.current;
     if (!it) return;
@@ -109,13 +112,24 @@ export function SwipeGame({
     st.swipe(
       it,
       kind === "wish" ? "wish" : kind === "saved" ? "saved" : null,
+      false,
     );
+    // The points normally land as the card leaves the screen (see fling); this catches a swipe that never got there.
+    if (!rewarded.current) st.award("swipe");
     setLast({ item: it, kind });
     setNote(NOTE[kind]);
     pos.setValue({ x: 0, y: 0 });
   };
   const fling = (kind: SwipeKind) => {
     const dir = kind === "wish" || kind === "saved" ? 1 : -1;
+    // The reaction (points, chime and buzz) fires on the frame the card clears the edge of the screen.
+    const edge = Math.min(Dimensions.get("window").width * 0.95, 570);
+    rewarded.current = false;
+    const watch = pos.x.addListener(({ value }) => {
+      if (rewarded.current || Math.abs(value) < edge) return;
+      rewarded.current = true;
+      useStore.getState().award("swipe");
+    });
     Animated.timing(pos, {
       toValue: {
         x: dir * 600,
@@ -123,7 +137,10 @@ export function SwipeGame({
       },
       duration: 220,
       useNativeDriver: false,
-    }).start(() => decide(kind));
+    }).start(() => {
+      pos.x.removeListener(watch);
+      decide(kind);
+    });
   };
   // Faint hints: fade in while a finger is on the card, out on release.
   const hint = useRef(new Animated.Value(0)).current;
