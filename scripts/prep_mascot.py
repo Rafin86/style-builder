@@ -1,7 +1,7 @@
 """Prepare Bizz's mascot layers for the app.
 
 - Lines up the extra animation frames with the first frame of their pose, by where the legs stand,
-  so the robot doesn't shuffle sideways while it waves or celebrates. Shell and detail move together.
+  so the robot doesn't shuffle sideways while it waves or celebrates. All of a frame's layers move together.
 - Scales from 1024 to 512 (the app shows the mascot at 52 to 64 points, so 512 is still sharp on any phone).
 Usage: python3 -I prep_mascot.py <bizz_dir> <out_dir>
 """
@@ -30,8 +30,11 @@ def main(src, out):
         for p in rest:
             shift[p] = int(round(b - legs_mid(src, p)))
     for p in ALL:
-        for layer in ('shell', 'detail'):
-            im = Image.open(f'{src}/mascot-{p}-{layer}.png').convert('RGBA')
+        for layer in ('shell', 'body', 'top', 'bottom', 'detail'):
+            path = f'{src}/mascot-{p}-{layer}.png'
+            if not os.path.exists(path):
+                continue
+            im = Image.open(path).convert('RGBA')
             if shift[p]:
                 moved = Image.new('RGBA', im.size, (0, 0, 0, 0))
                 moved.paste(im, (shift[p], 0))
