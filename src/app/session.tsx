@@ -12,7 +12,7 @@ import { RiseIn, Tap } from '@/components/Tap';
 import { Button, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
 import { DAILY_SWIPES, dayKey, liveStreak } from '@/logic/game';
-import { hex, lessonFor, SESSION_CAP_MS, type Choice, type Lesson, type Look, type SessionTiming } from '@/logic/lessons';
+import { hex, lessonFor, type Choice, type Lesson, type Look, type SessionTiming } from '@/logic/lessons';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
@@ -70,7 +70,7 @@ function StepBar({ on, now, name, colour, track }: { on: boolean; now: boolean; 
 /**
  * The daily session, as style coaching: the coach's lesson in a chat bubble, warm-up swipes, practice on the
  * lesson's rule, his own pick, and a finish screen that repeats the rule.
- * Capped at two minutes; each step's time is logged for tuning the lessons.
+ * Self-paced: nothing moves on by itself, and the lesson can be re-read at any time. Each step's time is logged for tuning the lessons.
  */
 export default function Session() {
   const t = useTheme();
@@ -83,10 +83,9 @@ export default function Session() {
   const cards = useMemo(() => warmupCards(owned), [owned]);
   const [step, setStep] = useState<Step>('lesson');
   const [pick, setPick] = useState<Choice | null>(null);
-  const [overTime, setOverTime] = useState(false);
+  const [reread, setReread] = useState(false);
 
   // Timing: when each step started, and how long each took.
-  const started = useRef(0);
   const stepStart = useRef(0);
   const times = useRef<Partial<Record<Step, number>>>({});
   const logged = useRef(false);
@@ -129,18 +128,9 @@ export default function Session() {
     s.award('session');
   }, [step, pick, lesson]);
 
-  // The two-minute cap: past it, he goes straight to the finish.
+  // Self-paced (Daniel, Dec 18): no time limit moves him on. The log still records how long each step took.
   useEffect(() => {
-    started.current = Date.now();
     stepStart.current = Date.now();
-    const id = setInterval(() => {
-      if (stepRef.current === 'finish') return;
-      if (Date.now() - started.current > SESSION_CAP_MS) {
-        setOverTime(true);
-        goTo('finish');
-      }
-    }, 1000);
-    return () => clearInterval(id);
   }, []);
 
   // Leaving early still logs where he got to, which is the useful part for trimming lessons.
@@ -175,11 +165,18 @@ export default function Session() {
           <Text numberOfLines={1} style={{ color: t.mute, fontSize: 12, fontWeight: '700', letterSpacing: 1.1 }}>
             STYLE COACHING · LESSON {lesson.day}: {lesson.title.toUpperCase()}
           </Text>
+          {step === 'warmup' || step === 'apply' ? (
+            <Tap onPress={() => setReread(true)} accessibilityLabel="Read the lesson again" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -4 }}>
+              <CoachIcon size={22} />
+              <Text style={{ color: t.a1, fontSize: 13, fontWeight: '700' }}>‹ Re-read the lesson</Text>
+            </Tap>
+          ) : null}
           {step === 'lesson' || step === 'warmup' ? <Warmup cards={cards} onDone={() => goTo('apply')} /> : null}
           {step === 'apply' ? <Practice lesson={lesson} pick={pick} onPick={setPick} onDone={() => goTo('finish')} /> : null}
-          {step === 'finish' ? <Finish lesson={lesson} pick={pick} overTime={overTime} onDone={done} /> : null}
+          {step === 'finish' ? <Finish lesson={lesson} pick={pick} onDone={done} /> : null}
         </View>
         {step === 'lesson' ? <CoachBubble lesson={lesson} onClose={() => goTo('warmup')} /> : null}
+        {reread ? <CoachBubble lesson={lesson} again onClose={() => setReread(false)} /> : null}
       </View>
     </Screen>
   );
@@ -389,6 +386,9 @@ function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choi
       <View style={{ minHeight: 26, justifyContent: 'center' }}>
         {pick ? <PopText style={{ fontFamily: SERIF, fontSize: 18, color: t.ink, textAlign: 'center' }}>{pick.line}</PopText> : null}
       </View>
+      <Tap onPress={() => setPhase('check')} accessibilityLabel="Back to the rule check" style={{ alignSelf: 'center' }}>
+        <Text style={{ color: t.mute, fontSize: 14 }}>‹ Back to the rule check</Text>
+      </Tap>
       <Pop bump={pick?.label ?? ''} from={0.92}>
         <Button title="Wear it" disabled={!pick} onPress={onDone} style={{ marginBottom: 8 }} />
       </Pop>
@@ -397,7 +397,7 @@ function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choi
 }
 
 /** Step 4: confetti, Style IQ counting up, the streak flame growing, then today's rule again and tomorrow. */
-function Finish({ lesson, pick, overTime, onDone }: { lesson: Lesson; pick: Choice | null; overTime: boolean; onDone: () => void }) {
+function Finish({ lesson, pick, onDone }: { lesson: Lesson; pick: Choice | null; onDone: () => void }) {
   const t = useTheme();
   // The score before this session's points land, so it can count up to the new one.
   const [from] = useState(() => useStore.getState().xp);
@@ -408,7 +408,7 @@ function Finish({ lesson, pick, overTime, onDone }: { lesson: Lesson; pick: Choi
   return (
     <View style={{ flex: 1, gap: 12, alignItems: 'center' }}>
       <RiseIn style={{ alignSelf: 'flex-start' }}>
-        <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>{overTime ? 'Time is up. Nice work.' : 'Session done'}</Text>
+        <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>Session done</Text>
       </RiseIn>
       <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
         <Pop bump="finish" from={0.6}>

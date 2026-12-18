@@ -105,41 +105,47 @@ function Typing() {
 }
 
 /**
- * The lesson, as a message from the coach that pops up when the session opens.
- * It types for a moment, then the bubble springs in with the rule and an example.
- * A tap anywhere outside the bubble closes it and starts the game.
+ * The lesson, as messages from the coach that pop up when the session opens. Self-paced (Daniel, Dec 18: "If it's
+ * moving too fast, it defeats the purpose"): the coach types once, then nothing moves on until he taps. Each bubble
+ * has Back and Next, so he can re-read; on the last one, Start (or a tap outside) begins the game.
+ * The session can open it again at any time from "Re-read the lesson".
  */
-export function CoachBubble({ lesson, onClose }: { lesson: Lesson; onClose: () => void }) {
+export function CoachBubble({ lesson, onClose, again }: { lesson: Lesson; onClose: () => void; again?: boolean }) {
   const t = useTheme();
-  const [typed, setTyped] = useState(false);
+  const pages = [
+    { kicker: `STYLE COACHING · LESSON ${lesson.day}`, title: lesson.title, body: lesson.rule, big: true },
+    { kicker: 'FOR EXAMPLE', title: null, body: lesson.example, big: false },
+  ];
+  const [typed, setTyped] = useState(!!again);
+  const [page, setPage] = useState(0);
   const dim = useRef(new Animated.Value(0)).current;
-  const pop = useRef(new Animated.Value(0)).current;
-  const hint = useRef(new Animated.Value(0)).current;
+  const pop = useRef(new Animated.Value(again ? 1 : 0)).current;
+  const turn = useRef(new Animated.Value(1)).current;
   const closing = useRef(false);
+  const last = page === pages.length - 1;
 
   useEffect(() => {
     Animated.timing(dim, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+    if (again) return;
     const id = setTimeout(() => {
       setTyped(true);
       if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
-      // The hint breathes in once the bubble has landed.
-      Animated.sequence([
-        Animated.delay(900),
-        Animated.loop(
-          Animated.sequence([
-            Animated.timing(hint, { toValue: 1, duration: 700, useNativeDriver: true }),
-            Animated.timing(hint, { toValue: 0.45, duration: 700, useNativeDriver: true }),
-          ]),
-        ),
-      ]).start();
+      Animated.spring(pop, { toValue: 1, friction: 6, tension: 110, useNativeDriver: true }).start();
     }, 850);
     return () => clearTimeout(id);
-  }, [dim, pop, hint]);
+  }, [dim, pop, again]);
+
+  const goPage = (to: number) => {
+    if (to < 0 || to >= pages.length || to === page) return;
+    if (Platform.OS !== 'web') void Haptics.selectionAsync();
+    turn.setValue(0);
+    setPage(to);
+    Animated.spring(turn, { toValue: 1, friction: 7, tension: 120, useNativeDriver: true }).start();
+  };
 
   const close = () => {
-    // Only once the lesson is showing, so a tap while it types can't skip it unread.
-    if (!typed || closing.current) return;
+    // Only from the last bubble, so a stray tap can't skip the lesson unread.
+    if (!typed || !last || closing.current) return;
     closing.current = true;
     if (Platform.OS !== 'web') void Haptics.selectionAsync();
     Animated.parallel([
@@ -148,9 +154,10 @@ export function CoachBubble({ lesson, onClose }: { lesson: Lesson; onClose: () =
     ]).start(() => onClose());
   };
 
+  const p = pages[page];
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-      <Pressable onPress={close} accessibilityLabel="Close the lesson and start" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+      <Pressable onPress={close} accessibilityLabel="Close the lesson" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
         <Animated.View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', opacity: dim }} />
       </Pressable>
       <View pointerEvents="box-none" style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 10 }}>
@@ -162,13 +169,35 @@ export function CoachBubble({ lesson, onClose }: { lesson: Lesson; onClose: () =
               transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
             }}>
             {/* The bubble takes its own taps, so reading it never closes it. */}
-            <Pressable onPress={() => {}} style={{ backgroundColor: t.bg, borderRadius: 22, borderBottomLeftRadius: 6, padding: 20, gap: 10, boxShadow: '0 10px 30px rgba(0,0,0,0.35)' }}>
-              <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.3 }}>STYLE COACHING · LESSON {lesson.day}</Text>
-              <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>{lesson.title}</Text>
-              <Text style={{ fontSize: 18, lineHeight: 25, color: t.ink }}>{lesson.rule}</Text>
-              <View style={{ height: 1, backgroundColor: t.line, marginVertical: 2 }} />
-              <Text style={{ color: t.mute, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 }}>FOR EXAMPLE</Text>
-              <Text style={{ fontSize: 15, lineHeight: 21, color: t.mute }}>{lesson.example}</Text>
+            <Pressable onPress={() => {}} style={{ backgroundColor: t.bg, borderRadius: 22, borderBottomLeftRadius: 6, padding: 20, gap: 12, boxShadow: '0 10px 30px rgba(0,0,0,0.35)' }}>
+              <Animated.View
+                style={{
+                  gap: 10,
+                  minHeight: 150,
+                  opacity: turn,
+                  transform: [{ translateY: turn.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
+                }}>
+                <Text style={{ color: page === 0 ? t.a1 : t.mute, fontSize: 12, fontWeight: '800', letterSpacing: 1.3 }}>{p.kicker}</Text>
+                {p.title ? <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>{p.title}</Text> : null}
+                <Text style={{ fontSize: p.big ? 18 : 17, lineHeight: p.big ? 25 : 24, color: t.ink }}>{p.body}</Text>
+              </Animated.View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
+                <Pressable onPress={() => goPage(page - 1)} disabled={page === 0} hitSlop={12} accessibilityLabel="Back to the last bubble">
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: page === 0 ? t.line : t.ink }}>‹ Back</Text>
+                </Pressable>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {pages.map((_, i) => (
+                    <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === page ? t.a1 : t.line }} />
+                  ))}
+                </View>
+                <Pressable
+                  onPress={() => (last ? close() : goPage(page + 1))}
+                  hitSlop={12}
+                  accessibilityLabel={last ? 'Start' : 'Next bubble'}
+                  style={{ backgroundColor: t.a1, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 8 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: t.a1ink }}>{last ? (again ? 'Back to it' : 'Start') : 'Next ›'}</Text>
+                </Pressable>
+              </View>
             </Pressable>
           </Animated.View>
         ) : (
@@ -180,9 +209,11 @@ export function CoachBubble({ lesson, onClose }: { lesson: Lesson; onClose: () =
           <CoachIcon />
           <Text style={{ color: '#ffffff', fontSize: 14, fontWeight: '600' }}>Your style coach</Text>
         </Animated.View>
-        <Animated.Text pointerEvents="none" style={{ color: '#ffffff', fontSize: 15, textAlign: 'center', marginTop: 18, opacity: hint }}>
-          Tap anywhere outside to start
-        </Animated.Text>
+        {typed ? (
+          <Text pointerEvents="none" style={{ color: '#ffffff', fontSize: 14, textAlign: 'center', marginTop: 14, opacity: 0.8 }}>
+            {last ? 'Take your time. Tap Start, or anywhere outside, when you are ready.' : 'Take your time. Tap Next when you are ready.'}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
