@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   Animated,
+  Easing,
   Image,
   PanResponder,
   Switch,
@@ -12,13 +13,11 @@ import { pieceById } from "@/logic/catalog";
 import { learn, nextItem, swipeKind, whyItWorks } from "@/logic/logic";
 import type { ShopItem, SwipeKind } from "@/logic/types";
 import { useFeed } from "@/logic/feed";
-import type { ReactionName } from "@/logic/rig";
-import { useFx } from "@/state/fx";
 import { useStore } from "@/state/store";
 import { SERIF, useTheme } from "@/state/theme";
 
 import { PHOTO_COLOUR, PIECE_IMAGE, photoBg } from "./images";
-import { Mascot } from "./Mascot";
+import { Pop } from "./Juice";
 import { SwipeTutorial } from "./SwipeTutorial";
 import { Tap } from './Tap';
 
@@ -74,7 +73,7 @@ export function SwipeGame({
     { item: ShopItem; kind: SwipeKind } | undefined
   >();
   const [note, setNote] = useState("");
-  const [nod, setNod] = useState<{ n: number; reaction: ReactionName }>({ n: 0, reaction: "nod" });
+  const [bump, setBump] = useState(0);
   const feed = useFeed((f) => f.version);
   const item = useMemo(
     () =>
@@ -94,6 +93,7 @@ export function SwipeGame({
     [s.seen, s.owned, s.topPrices, s.taste, last, overBudget, onlyPiece, s.palette, feed],
   );
   const pos = useRef(new Animated.ValueXY()).current;
+  const enter = useRef(new Animated.Value(1)).current;
   const box = useRef<ComponentRef<typeof View>>(null);
   const cardTop = useRef(0);
   const cardH = useRef(400);
@@ -122,31 +122,27 @@ export function SwipeGame({
     setLast({ item: it, kind });
     setNote(NOTE[kind]);
     pos.setValue({ x: 0, y: 0 });
+    // The next card springs up from a little smaller, so each swipe lands with a bounce.
+    enter.setValue(0.86);
+    Animated.spring(enter, { toValue: 1, friction: 5, tension: 160, useNativeDriver: false }).start();
   };
   const fling = (kind: SwipeKind) => {
     const dir = kind === "wish" || kind === "saved" ? 1 : -1;
-    // The reward (points, chime, buzz and a nod from the robot) fires the moment his finger lets go,
+    // The reward (points, chime and buzz) fires the moment his finger lets go,
     // so it lands well inside 100 ms of the swipe. The card then flies off quickly.
     rewarded.current = true;
     useStore.getState().award("swipe");
-    setNod((n) => ({ n: n.n + 1, reaction: "nod" }));
+    setBump((n) => n + 1);
     Animated.timing(pos, {
       toValue: {
         x: dir * 600,
         y: kind === "wish" || kind === "pricey" ? -120 : 120,
       },
-      duration: 180,
+      duration: 190,
+      easing: Easing.in(Easing.quad),
       useNativeDriver: false,
     }).start(() => decide(kind));
   };
-  // A bonus swipe gets the big jump instead of the nod.
-  useEffect(
-    () =>
-      useFx.subscribe(({ fx }) => {
-        if (fx?.action === "swipe" && fx.bonus) setNod((n) => ({ n: n.n + 1, reaction: "levelUp" }));
-      }),
-    [],
-  );
   // Faint hints: fade in while a finger is on the card, out on release.
   const hint = useRef(new Animated.Value(0)).current;
   const hintsOn = useRef(s.swipeHints);
@@ -161,7 +157,7 @@ export function SwipeGame({
       onPanResponderGrant: () => showHints(true),
       onPanResponderTerminate: () => {
         showHints(false);
-        Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
+        Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 5, tension: 140, useNativeDriver: false }).start();
       },
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 6,
       onPanResponderMove: Animated.event([null, { dx: pos.x, dy: pos.y }], {
@@ -174,6 +170,8 @@ export function SwipeGame({
         else
           Animated.spring(pos, {
             toValue: { x: 0, y: 0 },
+            friction: 5,
+            tension: 140,
             useNativeDriver: false,
           }).start();
       },
@@ -181,7 +179,7 @@ export function SwipeGame({
   ).current;
   const rotate = pos.x.interpolate({
     inputRange: [-300, 0, 300],
-    outputRange: ["-12deg", "0deg", "12deg"],
+    outputRange: ["-16deg", "0deg", "16deg"],
   });
 
   return (
@@ -262,6 +260,7 @@ export function SwipeGame({
                 { translateX: pos.x },
                 { translateY: pos.y },
                 { rotate },
+                { scale: enter },
               ],
             }}
           >
@@ -373,7 +372,7 @@ export function SwipeGame({
         </View>
       )}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 16 }}>
-        {s.rigMascot ? <Mascot size={48} reaction={nod.n ? nod.reaction : "idle"} play={nod.n} /> : null}
+        <Pop bump={bump} style={{ flexShrink: 1 }}>
         <Text
           style={{
             color: t.mute,
@@ -385,6 +384,7 @@ export function SwipeGame({
         >
           {note}
         </Text>
+        </Pop>
       </View>
       {item && !s.swipeHelpSeen ? (
         <SwipeTutorial onClose={() => s.set({ swipeHelpSeen: true })} />

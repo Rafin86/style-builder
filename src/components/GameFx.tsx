@@ -5,13 +5,11 @@ import { Animated, Easing, Platform, Text, useWindowDimensions, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dayKey, iqMilestoneCrossed, mascotLine, missedYesterday, streakMilestone } from '@/logic/game';
-import type { ReactionName } from '@/logic/rig';
-import type { MascotPose } from '@/logic/mascot';
 import { useFx, type Fx } from '@/state/fx';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
 
-import { Mascot } from './Mascot';
+import { MomentIcon } from './Juice';
 
 /**
  * Sounds play through the video player that is already in the app, so no new package is needed.
@@ -61,14 +59,15 @@ function buzz(f: Fx) {
   } else void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 }
 
-type Moment = { id: number; line: string; pose: MascotPose; reaction?: ReactionName; confetti: boolean };
+/** A bigger moment: a line in a card that springs up, with a popping icon and, for the big ones, confetti. */
+type Moment = { id: number; line: string; icon: 'flame' | 'star'; confetti: boolean };
 
 /** Where the Style IQ badge sits: the top right corner, under the status bar. */
 const BADGE_W = 104;
 const BADGE_H = 34;
 const BADGE_RIGHT = 12;
 
-/** Sits over every screen: the buzz, the sound, the points flying into the Style IQ badge, and the mascot for bigger moments. */
+/** Sits over every screen: the buzz, the sound, the points flying into the Style IQ badge, and a pop-up card for bigger moments. */
 export function GameFx() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -89,7 +88,7 @@ export function GameFx() {
     setMoment(m);
     if (hideTimer.current) clearTimeout(hideTimer.current);
     show.setValue(0);
-    Animated.spring(show, { toValue: 1, useNativeDriver: true, friction: 6 }).start();
+    Animated.spring(show, { toValue: 1, useNativeDriver: true, friction: 5, tension: 120 }).start();
     hideTimer.current = setTimeout(() => {
       Animated.timing(show, { toValue: 0, duration: 300, useNativeDriver: true }).start(() => setMoment(null));
     }, 3200);
@@ -101,19 +100,18 @@ export function GameFx() {
     return () => count.removeListener(id);
   }, [count]);
 
-  // A nudge from the mascot when he opens the app after missing a day. Once a day at most.
+  // A nudge when he opens the app after missing a day. Once a day at most.
   useEffect(() => {
     const check = () => {
       const s = useStore.getState();
       const today = dayKey(new Date());
       if (s.setupDone && s.nudgedOn !== today && missedYesterday(s.streak, today)) {
         s.set({ nudgedOn: today });
-        // A warm welcome back rather than a telling-off: he hops and waves, then says how to pick it up again.
+        // A warm welcome back rather than a telling-off, saying how to pick it up again.
         showMoment({
           id: Date.now(),
           line: mascotLine({ streak: s.streak, today, xp: s.xp }, 'comeback'),
-          pose: 'wave',
-          reaction: 'comeback',
+          icon: 'flame',
           confetti: false,
         });
       }
@@ -146,7 +144,9 @@ export function GameFx() {
       Animated.timing(fly, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
     ]).start(({ finished }) => {
       if (!finished) return;
-      pulse.setValue(1.3);
+      pulse.setValue(1.35);
+      // A light tap as the points land, so the bump is felt as well as seen.
+      if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       Animated.spring(pulse, { toValue: 1, friction: 3, tension: 180, useNativeDriver: true }).start();
       Animated.timing(count, { toValue: fx.total, duration: 360, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
       badgeTimer.current = setTimeout(() => {
@@ -177,12 +177,13 @@ export function GameFx() {
     const mark = iqMilestoneCrossed(fx.before, fx.total);
     const big = fx.levelUp ? null : streakMilestone(s.streak, today, fx.goalJustMet) ? 'streakMilestone' : mark ? 'iqMilestone' : null;
     if (big) {
-      showMoment({ id: fx.id, line: mascotLine({ ...ctx, mark: mark ?? undefined }, big), pose: 'celebrate', reaction: 'levelUp', confetti: true });
+      showMoment({ id: fx.id, line: mascotLine({ ...ctx, mark: mark ?? undefined }, big), icon: big === 'streakMilestone' ? 'flame' : 'star', confetti: true });
       return;
     }
     if (!event) return;
-    const pose: MascotPose = event === 'level' || event === 'goal' || event === 'bonus' ? 'celebrate' : 'points';
-    showMoment({ id: fx.id, line: mascotLine(ctx, event), pose, confetti: pose === 'celebrate' });
+    const cheer = event === 'level' || event === 'goal' || event === 'bonus';
+    const flame = event === 'goal' || event === 'freeze' || event === 'saved';
+    showMoment({ id: fx.id, line: mascotLine(ctx, event), icon: flame ? 'flame' : 'star', confetti: cheer });
   };
   // React to each reward as it is pushed.
   useEffect(
@@ -276,7 +277,7 @@ export function GameFx() {
             right: 16,
             bottom: insets.bottom + 74,
             opacity: show,
-            transform: [{ translateY: cardY }],
+            transform: [{ translateY: cardY }, { scale: show.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }],
             flexDirection: 'row',
             alignItems: 'center',
             gap: 12,
@@ -290,7 +291,7 @@ export function GameFx() {
             shadowOffset: { width: 0, height: 4 },
           }}>
           {moment.confetti ? <Confetti colours={t.grad} /> : null}
-          <Mascot size={64} pose={moment.pose} reaction={moment.reaction} />
+          <MomentIcon kind={moment.icon} colour={t.a1} ink={t.a1ink} />
           <Text style={{ flex: 1, color: t.ink, fontSize: 15, lineHeight: 21 }}>{moment.line}</Text>
         </Animated.View>
       ) : null}
@@ -299,7 +300,7 @@ export function GameFx() {
 }
 
 /** A burst of palette-coloured pieces. The bonus uses a bigger one around the points. */
-function Confetti({
+export function Confetti({
   colours,
   count = 16,
   reach = 1,
@@ -349,7 +350,7 @@ function Confetti({
 }
 
 /** Eight small sparks that fly out from the +XP badge. */
-function Sparks({ id, colours }: { id: number; colours: string[] }) {
+export function Sparks({ id, colours }: { id: number; colours: string[] }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     v.setValue(0);

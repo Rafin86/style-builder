@@ -1,5 +1,6 @@
+import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
@@ -32,12 +33,23 @@ export function Body({ children, style }: { children: ReactNode; style?: StylePr
 /** Sharp-edged button that hovers on a thin shadow and sinks when pressed. */
 export function Button({ title, onPress, outline, disabled, style }: { title: string; onPress?: () => void; outline?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
+  // 0 resting, 1 held. Held, it sinks onto its shadow and squashes wide; let go, it springs back past
+  // full size and settles, with a light tap you can feel.
   const y = useRef(new Animated.Value(0)).current;
-  const to = (v: number) => Animated.spring(y, { toValue: v, useNativeDriver: true, speed: 40, bounciness: v ? 0 : 8 }).start();
+  const to = (v: number) =>
+    Animated.spring(y, v ? { toValue: 1, useNativeDriver: true, speed: 60, bounciness: 0 } : { toValue: 0, useNativeDriver: true, speed: 16, bounciness: 16 }).start();
   const bg = outline ? t.bg : t.hasPalette ? t.a1 : t.btn;
   const fg = outline ? (t.hasPalette ? t.a1 : t.ink) : t.hasPalette ? t.a1ink : t.btnInk;
   return (
-    <Pressable disabled={disabled} onPress={onPress} onPressIn={() => to(1)} onPressOut={() => to(0)} style={style}>
+    <Pressable
+      disabled={disabled}
+      onPress={() => {
+        if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress?.();
+      }}
+      onPressIn={() => to(1)}
+      onPressOut={() => to(0)}
+      style={style}>
       <Animated.View
         style={{
           backgroundColor: bg,
@@ -52,8 +64,12 @@ export function Button({ title, onPress, outline, disabled, style }: { title: st
           shadowOpacity: 0.18,
           shadowRadius: 6,
           shadowOffset: { width: 0, height: 4 },
-          elevation: y.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) as unknown as number,
-          transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, 4] }) }],
+          elevation: y.interpolate({ inputRange: [0, 1], outputRange: [4, 0], extrapolate: 'clamp' }) as unknown as number,
+          transform: [
+            { translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, 4] }) },
+            { scaleX: y.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) },
+            { scaleY: y.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] }) },
+          ],
         }}>
         <Text style={{ color: fg, fontSize: 12, fontWeight: '600', letterSpacing: 1.7, textTransform: 'uppercase' }}>{title}</Text>
       </Animated.View>
@@ -118,9 +134,15 @@ export function GradientHeart({ size = 22 }: { size?: number }) {
 export function GradientBar({ height = 3, progress = 1, track }: { height?: number; progress?: number; track?: boolean }) {
   const t = useTheme();
   const n = t.grad.length;
+  // The fill springs to its new length, so every gain is seen sliding up rather than jumping.
+  const target = Math.max(0, Math.min(1, progress));
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(v, { toValue: target, friction: 7, tension: 60, useNativeDriver: true }).start();
+  }, [target, v]);
   return (
     <View style={{ height, backgroundColor: track ? t.line : 'transparent', borderRadius: height, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.max(0, Math.min(1, progress)) * 100}%`, height }}>
+      <Animated.View style={{ width: '100%', height, transformOrigin: 'left', transform: [{ scaleX: v }] }}>
         <Svg width="100%" height={height} preserveAspectRatio="none" viewBox="0 0 100 1">
           <Defs>
             <LinearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
@@ -131,7 +153,7 @@ export function GradientBar({ height = 3, progress = 1, track }: { height?: numb
           </Defs>
           <Rect x="0" y="0" width="100" height="1" fill="url(#bg)" />
         </Svg>
-      </View>
+      </Animated.View>
     </View>
   );
 }

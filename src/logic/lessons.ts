@@ -1,9 +1,9 @@
 /**
- * The daily session's lessons. Foundation week 1 is Bizz's: the tailor demonstrates one idea on himself
+ * The daily session's lessons. Foundation week 1 is Bizz's: the outfit demonstrates one idea
  * with live colour, then he picks one of a few looks. Plain data and logic, so it can be tested.
  */
 
-/** Named colours for the lessons, tuned to read well when the robot's white clothes are tinted. */
+/** Named colours for the lessons, tuned to read well on the flat-laid garments. */
 export const C = {
   navy: '#26345A',
   charcoal: '#3B4148',
@@ -22,7 +22,7 @@ export const C = {
 
 export type ColourName = keyof typeof C;
 
-/** What the robot wears. Shoes and belt are left at Bizz's own colours when not given. */
+/** The outfit shown. Shoes and belt stay a plain brown when not given. */
 export type Look = { top: ColourName; bottom: ColourName; shoes?: ColourName; belt?: ColourName };
 
 export type DemoFrame = { look: Look; caption: string };
@@ -32,7 +32,7 @@ export type Choice = { label: string; look: Look; line: string };
 export type Lesson = {
   day: number;
   title: string;
-  /** What the robot says as the lesson opens. */
+  /** The line that opens the lesson. */
   intro: string;
   demo: DemoFrame[];
   question: string;
@@ -51,7 +51,7 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
   {
     day: 1,
     title: 'Your Anchor',
-    intro: 'Watch my polo change. My slacks never do.',
+    intro: 'Watch the polo change. The slacks never do.',
     demo: [
       { look: base, caption: 'Navy polo is the anchor. Charcoal is the base.' },
       { look: { top: 'red', bottom: 'charcoal' }, caption: 'Red anchor. The base holds.' },
@@ -70,9 +70,9 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
   {
     day: 2,
     title: 'One Accent',
-    intro: 'See my yellow tape? That is the accent.',
+    intro: 'One accent color, in one place.',
     demo: [
-      { look: base, caption: 'Navy and charcoal. The yellow tape pops.' },
+      { look: base, caption: 'Navy and charcoal. Calm, but quiet.' },
       { look: { ...base, shoes: 'yellow' }, caption: 'Now the shoes carry the accent.' },
       { look: { ...base, belt: 'yellow' }, caption: 'Now the belt. One place at a time.' },
     ],
@@ -88,7 +88,7 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
   {
     day: 3,
     title: 'Light Top, Dark Bottom',
-    intro: 'Light on top, dark below. Then I flip it.',
+    intro: 'Light on top, dark below. Then flip it.',
     demo: [
       { look: { top: 'cream', bottom: 'navy' }, caption: 'Cream over navy. Grounded and easy.' },
       { look: { top: 'navy', bottom: 'cream' }, caption: 'Navy over cream. Bolder, more summer.' },
@@ -143,7 +143,7 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
   {
     day: 6,
     title: 'Match One Thing',
-    intro: 'Watch my shoes light up the polo.',
+    intro: 'Watch the shoes light up the polo.',
     demo: [
       { look: { top: 'burgundy', bottom: 'charcoal', shoes: 'burgundy' }, caption: 'Burgundy shoes repeat the polo.' },
       { look: { top: 'burgundy', bottom: 'charcoal', shoes: 'gray' }, caption: 'Gray shoes. The link is gone.' },
@@ -173,7 +173,7 @@ function favourite(picks: Pick[], slot: keyof Look, fallback: ColourName): Colou
   return best;
 }
 
-/** Day 7 is built from his own picks: the robot cycles them and lands on his top combination. */
+/** Day 7 is built from his own picks: the outfit cycles them and lands on his top combination. */
 export function daySeven(picks: Pick[]): Lesson {
   const mine = picks.filter((p) => p.day >= 1 && p.day <= 6);
   const top = favourite(mine, 'top', 'navy');

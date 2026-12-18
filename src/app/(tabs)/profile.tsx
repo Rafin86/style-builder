@@ -49,10 +49,6 @@ export default function Profile() {
             <Text style={{ color: t.ink, fontSize: 14 }}>Sounds</Text>
             <Switch value={s.sounds} onValueChange={(v) => s.set({ sounds: v })} trackColor={{ true: t.a1, false: t.line }} />
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ color: t.ink, fontSize: 14 }}>Moving tailor (test)</Text>
-            <Switch value={s.rigMascot} onValueChange={(v) => s.set({ rigMascot: v })} trackColor={{ true: t.a1, false: t.line }} />
-          </View>
           <Tap onPress={() => go.push('/timing')} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ color: t.ink, fontSize: 14 }}>Session timing (test)</Text>
             <Text style={{ color: t.mute, fontSize: 14 }}>{s.sessionLog.length} ›</Text>

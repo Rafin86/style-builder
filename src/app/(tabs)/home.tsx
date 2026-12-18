@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { Mascot } from '@/components/Mascot';
+import { Breathe, OutfitFlat } from '@/components/Juice';
 import { StreakCard } from '@/components/StreakCard';
 import { Thumb } from '@/components/Thumb';
 import { GradientHeart, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
 import { dayKey, goalMet } from '@/logic/game';
-import { lessonFor } from '@/logic/lessons';
+import { hex, lessonFor } from '@/logic/lessons';
 import { outfitUnlocked } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
@@ -24,6 +24,14 @@ export default function Home() {
   const done = goalMet(streak, dayKey(new Date()));
   const lesson = lessonFor(sessionsDone, picks);
   const set = useStore((s) => s.set);
+  // The big tile's outfit steps through the lesson's looks, so the colours keep flowing while he decides.
+  const [shown, setShown] = useState(0);
+  const [tileH, setTileH] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setShown((n) => n + 1), 2200);
+    return () => clearInterval(id);
+  }, []);
+  const look = lesson.demo[shown % lesson.demo.length].look;
   const unlocked = outfitUnlocked(owned);
   // The wardrobe row shows five whole tiles across the card width; the rest scroll in, one tile at a time.
   const [rowWidth, setRowWidth] = useState(0);
@@ -42,12 +50,13 @@ export default function Home() {
           </Tap>
         </View>
         <StreakCard />
+        <Breathe on={!done} style={{ flex: 2 }}>
         <Tap
           onPress={() => go.push('/session')}
           accessibilityLabel={done ? 'Try the next lesson early' : "Start today's session"}
-          style={[big, { flex: 2, borderLeftWidth: 3, borderLeftColor: t.a1, alignItems: 'center' }]}>
-          <View style={{ flex: 1, minHeight: 120, justifyContent: 'center' }}>
-            <Mascot size={150} reaction={done ? 'idle' : 'hello'} />
+          style={[big, { borderLeftWidth: 3, borderLeftColor: t.a1, alignItems: 'center' }]}>
+          <View style={{ flex: 1, minHeight: 120, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setTileH(e.nativeEvent.layout.height)}>
+            {tileH > 0 ? <OutfitFlat colours={{ top: hex(look.top)!, bottom: hex(look.bottom)!, shoes: hex(look.shoes), belt: hex(look.belt) }} height={Math.min(tileH, 220)} /> : null}
           </View>
           <Text style={{ color: t.mute, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' }}>
             Day {lesson.day} · {lesson.title}
@@ -57,6 +66,7 @@ export default function Home() {
           </Text>
           <Text style={{ color: t.mute, fontSize: 12 }}>{done ? 'Tap to try the next lesson early (test)' : 'About 2 minutes'}</Text>
         </Tap>
+        </Breathe>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Tap
             onPress={() => {

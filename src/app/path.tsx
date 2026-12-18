@@ -1,6 +1,6 @@
 import { ScrollView, Text, View } from 'react-native';
 
-import { Mascot } from '@/components/Mascot';
+import { Flame, Pop } from '@/components/Juice';
 import { GradientBar, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
 import { dayKey, FREEZE_EVERY, LEVELS, levelFor, liveStreak, MAX_FREEZES, XP_FOR, BONUS_XP } from '@/logic/game';
@@ -8,10 +8,10 @@ import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 import { go } from '@/components/Iris';
 
-/** Big enough on the path that his fedora and tape read clearly beside the level card. */
-const MASCOT_SIZE = 112;
+/** The flame that marks where he is on the path. */
+const MARK_SIZE = 46;
 
-/** The four levels as a path, from Foundation at the top to Signature, with the mascot standing at his level. */
+/** The four levels as a path, from Foundation at the top to Signature, with a flame flickering at his level. */
 export default function Path() {
   const t = useTheme();
   const xp = useStore((s) => s.xp);
@@ -74,7 +74,14 @@ export default function Path() {
                       {reached ? L.blurb : `Opens at ${L.xp} XP`}
                     </Text>
                   </View>
-                  {here ? <Mascot size={MASCOT_SIZE} pose={live > 0 ? 'wave' : 'thinking'} loops={2} /> : null}
+                  {here ? (
+                    <Pop bump="here" from={0.3}>
+                      <View style={{ alignItems: 'center' }}>
+                        <Flame size={MARK_SIZE} colour={t.a1} grow={live} />
+                        <Text style={{ fontSize: 10, fontWeight: '700', letterSpacing: 1, color: t.a1 }}>YOU</Text>
+                      </View>
+                    </Pop>
+                  ) : null}
                 </View>
                 {here && lv.next ? (
                   <View style={{ width: '78%', paddingLeft: 66, paddingTop: 6, gap: 4 }}>

@@ -4,6 +4,7 @@ import { dayKey, goalMet, levelFor, liveStreak } from '@/logic/game';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
+import { Flame, PopText } from './Juice';
 import { GradientBar } from './ui';
 import { Tap } from './Tap';
 import { go } from './Iris';
@@ -24,8 +25,9 @@ export function StreakCard() {
       accessibilityLabel="Your streak and level path"
       style={{ backgroundColor: t.surface, borderRadius: 3, padding: 14, gap: 8, borderLeftWidth: 3, borderLeftColor: t.a3 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ alignItems: 'center', minWidth: 44 }}>
-          <Text style={{ fontFamily: SERIF, fontSize: 26, color: live ? t.ink : t.mute }}>{live}</Text>
+        <Flame size={34} colour={live ? t.a1 : t.line} inner={live ? '#FFD27A' : t.surface} grow={live} />
+        <View style={{ alignItems: 'center', minWidth: 30 }}>
+          <PopText style={{ fontFamily: SERIF, fontSize: 26, color: live ? t.ink : t.mute }}>{String(live)}</PopText>
           <Text style={{ fontSize: 9, letterSpacing: 1.2, textTransform: 'uppercase', color: t.mute }}>day{live === 1 ? '' : 's'}</Text>
         </View>
         <View style={{ flex: 1, gap: 4 }}>
