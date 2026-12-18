@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { LEVEL_ONE, shopById } from '@/logic/catalog';
 import { bonusFor, EMPTY_STREAK, levelFor, recordAction, XP_FOR, type GameAction, type Streak } from '@/logic/game';
 import { LEGACY_ITEMS } from '@/logic/legacyItems';
-import type { Taste } from '@/logic/logic';
+import { levelWardrobes, type Taste } from '@/logic/logic';
 import { SAMPLE_PALETTE, type Palette } from '@/logic/palette';
 import type { Measurements, Outfit, ShopItem } from '@/logic/types';
 
@@ -63,7 +63,8 @@ type State = {
   swipe: (item: ShopItem, list: 'wish' | 'saved' | null, award?: boolean) => void;
   removeFromList: (itemId: string, list: 'wish' | 'saved') => void;
   addOutfit: (pieceIds: string[], wear: boolean) => void;
-  award: (action: GameAction) => void;
+  /** prevOwned: what he owned before this action, when the action itself changed it (so owning the last piece can level him up). */
+  award: (action: GameAction, prevOwned?: Record<string, string>) => void;
   reset: () => void;
 };
 
@@ -107,17 +108,18 @@ export const useStore = create<State>()(
       ...initial,
       set: (p) => set(p),
       own: (pieceId, uri) => {
-        const had = !!get().owned[pieceId];
+        const prev = get().owned;
+        const had = !!prev[pieceId];
         set((s) => ({ owned: { ...s.owned, [pieceId]: uri } }));
-        if (!had) get().award('own');
+        if (!had) get().award('own', prev);
       },
-      award: (action) => {
+      award: (action, prevOwned) => {
         const s = get();
         if (action === 'measure' && s.measureRewarded) return;
         const bonus = bonusFor(action, Math.random());
         const gain = XP_FOR[action] + bonus;
         const { streak, goalJustMet, freezeEarned, freezeUsed } = recordAction(s.streak, action, new Date());
-        const levelUp = levelFor(s.xp + gain).index > levelFor(s.xp).index;
+        const levelUp = levelFor(s.xp + gain, levelWardrobes(s.owned)).index > levelFor(s.xp, levelWardrobes(prevOwned ?? s.owned)).index;
         set({ xp: s.xp + gain, streak, measureRewarded: s.measureRewarded || action === 'measure' });
         pushFx({ action, xp: gain, bonus, before: s.xp, total: s.xp + gain, goalJustMet, levelUp, freezeEarned, freezeUsed });
       },

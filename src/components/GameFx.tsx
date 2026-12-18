@@ -5,6 +5,7 @@ import { Animated, Easing, Platform, Text, useWindowDimensions, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dayKey, iqMilestoneCrossed, mascotLine, missedYesterday, streakMilestone } from '@/logic/game';
+import { levelWardrobes } from '@/logic/logic';
 import { useFx, type Fx } from '@/state/fx';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
@@ -155,7 +156,7 @@ export function GameFx() {
     });
 
     const today = dayKey(new Date());
-    const ctx = { streak: s.streak, today, xp: s.xp };
+    const ctx = { streak: s.streak, today, xp: s.xp, wardrobes: levelWardrobes(s.owned) };
     const event = fx.levelUp
       ? 'level'
       : fx.freezeUsed

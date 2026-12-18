@@ -4,7 +4,7 @@ import { TailorNote } from '@/components/TailorNote';
 import { Card, GradientBar, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
 import { levelFor } from '@/logic/game';
-import { foundationTotal, monthsToGoal } from '@/logic/logic';
+import { foundationTotal, levelWardrobes, monthsToGoal } from '@/logic/logic';
 import { colourName } from '@/logic/palette';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
@@ -43,7 +43,7 @@ export default function Profile() {
         <Card edge={t.a2} style={{ gap: 8 }}>
           {row('Points and path', edit('See your path', () => go.push('/path')))}
           <Text style={{ color: t.ink, fontSize: 14 }}>
-            {s.xp} XP · {levelFor(s.xp).level.name}
+            {s.xp} XP · {levelFor(s.xp, levelWardrobes(s.owned)).level.name}
           </Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ color: t.ink, fontSize: 14 }}>Sounds</Text>

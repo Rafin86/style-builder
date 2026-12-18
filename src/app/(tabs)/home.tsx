@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useRef } from 'react';
 import { Animated, Image, Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
 
 import { CoachIcon } from '@/components/Coach';
+import { Padlock } from '@/components/Padlock';
 import { PIECE_IMAGE, photoBg } from '@/components/images';
 import { Ring } from '@/components/ItemRing';
 import { Breathe, HeartButton } from '@/components/Juice';
@@ -191,11 +191,3 @@ function LockedBuild({ owned, style }: { owned: Record<string, string>; style: S
 }
 
 /** A small padlock, drawn so it matches the app's line icons. */
-function Padlock({ colour }: { colour: string }) {
-  return (
-    <Svg width={14} height={16} viewBox="0 0 14 16">
-      <Path d="M3.5 7V4.8a3.5 3.5 0 0 1 7 0V7" stroke={colour} strokeWidth={1.8} fill="none" />
-      <Rect x={1} y={7} width={12} height={8.5} rx={2} fill={colour} />
-    </Svg>
-  );
-}

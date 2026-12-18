@@ -2,6 +2,11 @@ import { LEVEL_ONE, SHOP, pieceById } from './catalog';
 import { toLab } from './season';
 import type { Category, ShopItem, SwipeKind } from './types';
 
+/** How much of each level's wardrobe he owns, by level. Only Level One has its pieces so far. */
+export function levelWardrobes(owned: Record<string, unknown>): { have: number; need: number }[] {
+  return [{ have: LEVEL_ONE.filter((p) => owned[p.id]).length, need: LEVEL_ONE.length }];
+}
+
 /** Sum of his top prices for every level one piece he doesn't own yet. */
 export function foundationTotal(topPrices: Record<string, number>, owned: Record<string, unknown>): number {
   return LEVEL_ONE.filter((p) => !owned[p.id]).reduce((sum, p) => sum + (topPrices[p.id] ?? p.suggestedTop), 0);
