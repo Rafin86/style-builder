@@ -58,8 +58,8 @@ export const MASCOT_FRAMES = [...new Set(Object.values(POSE_FRAMES).flat())];
 /**
  * The colour for the shell: the palette's accent, or, when the accent is too pale against cream,
  * the deepest colour in his palette. A gold accent close to the tape's yellow also falls back. With no palette the accent is used as it is.
- * In dark mode the app checks against the dark card instead, and the fallback is then his lightest colour:
- * the rule is the same, the palette colour that stands out most from what the robot sits on.
+ * The app checks against cream in both modes, since the polo now sits on his pearl white body, not the card.
+ * Another background can still be passed; the fallback is then the palette colour that stands out most from it.
  */
 export function mascotTint(accent: string, palette?: string[], against: string = CREAM): string {
   const fits = (c: string) => contrast(c, against) >= MIN_TINT_CONTRAST && !hidesTape(c);

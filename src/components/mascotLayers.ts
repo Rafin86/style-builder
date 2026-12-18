@@ -15,39 +15,57 @@ export type MascotLayers = {
 
 export const LAYERS: Record<string, MascotLayers> = {
   'wave': {
-    shell: require('../../assets/mascot/mascot-wave-shell.png'),
+    body: require('../../assets/mascot/mascot-wave-body.png'),
+    top: require('../../assets/mascot/mascot-wave-top.png'),
+    bottom: require('../../assets/mascot/mascot-wave-bottom.png'),
     detail: require('../../assets/mascot/mascot-wave-detail.png'),
   },
   'wave-2': {
-    shell: require('../../assets/mascot/mascot-wave-2-shell.png'),
+    body: require('../../assets/mascot/mascot-wave-2-body.png'),
+    top: require('../../assets/mascot/mascot-wave-2-top.png'),
+    bottom: require('../../assets/mascot/mascot-wave-2-bottom.png'),
     detail: require('../../assets/mascot/mascot-wave-2-detail.png'),
   },
   'wave-3': {
-    shell: require('../../assets/mascot/mascot-wave-3-shell.png'),
+    body: require('../../assets/mascot/mascot-wave-3-body.png'),
+    top: require('../../assets/mascot/mascot-wave-3-top.png'),
+    bottom: require('../../assets/mascot/mascot-wave-3-bottom.png'),
     detail: require('../../assets/mascot/mascot-wave-3-detail.png'),
   },
   'points': {
-    shell: require('../../assets/mascot/mascot-points-shell.png'),
+    body: require('../../assets/mascot/mascot-points-body.png'),
+    top: require('../../assets/mascot/mascot-points-top.png'),
+    bottom: require('../../assets/mascot/mascot-points-bottom.png'),
     detail: require('../../assets/mascot/mascot-points-detail.png'),
   },
   'celebrate': {
-    shell: require('../../assets/mascot/mascot-celebrate-shell.png'),
+    body: require('../../assets/mascot/mascot-celebrate-body.png'),
+    top: require('../../assets/mascot/mascot-celebrate-top.png'),
+    bottom: require('../../assets/mascot/mascot-celebrate-bottom.png'),
     detail: require('../../assets/mascot/mascot-celebrate-detail.png'),
   },
   'celebrate-2': {
-    shell: require('../../assets/mascot/mascot-celebrate-2-shell.png'),
+    body: require('../../assets/mascot/mascot-celebrate-2-body.png'),
+    top: require('../../assets/mascot/mascot-celebrate-2-top.png'),
+    bottom: require('../../assets/mascot/mascot-celebrate-2-bottom.png'),
     detail: require('../../assets/mascot/mascot-celebrate-2-detail.png'),
   },
   'celebrate-3': {
-    shell: require('../../assets/mascot/mascot-celebrate-3-shell.png'),
+    body: require('../../assets/mascot/mascot-celebrate-3-body.png'),
+    top: require('../../assets/mascot/mascot-celebrate-3-top.png'),
+    bottom: require('../../assets/mascot/mascot-celebrate-3-bottom.png'),
     detail: require('../../assets/mascot/mascot-celebrate-3-detail.png'),
   },
   'nudge': {
-    shell: require('../../assets/mascot/mascot-nudge-shell.png'),
+    body: require('../../assets/mascot/mascot-nudge-body.png'),
+    top: require('../../assets/mascot/mascot-nudge-top.png'),
+    bottom: require('../../assets/mascot/mascot-nudge-bottom.png'),
     detail: require('../../assets/mascot/mascot-nudge-detail.png'),
   },
   'thinking': {
-    shell: require('../../assets/mascot/mascot-thinking-shell.png'),
+    body: require('../../assets/mascot/mascot-thinking-body.png'),
+    top: require('../../assets/mascot/mascot-thinking-top.png'),
+    bottom: require('../../assets/mascot/mascot-thinking-bottom.png'),
     detail: require('../../assets/mascot/mascot-thinking-detail.png'),
   },
 };

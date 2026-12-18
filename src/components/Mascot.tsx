@@ -9,8 +9,8 @@ import { useTheme } from '@/state/theme';
 /**
  * Bizz's tailor robot. The robot stays pearl white in every palette; only his clothes take colour:
  * the polo takes the accent, the slacks a second palette colour that stands apart from it.
- * Each frame is body (pearl white, never tinted), top and bottom (tinted), then detail on top.
- * Until Bizz's split files land, a frame has the older one-piece shell instead, coloured pearl white.
+ * Each frame stacks, in Bizz's order: body (pearl white, never tinted), bottom (slacks), top (polo), then detail.
+ * A frame with only the older one-piece shell still draws, with the shell coloured pearl white.
  */
 /** How long each animation frame shows. */
 const FRAME_MS = 140;
@@ -35,7 +35,9 @@ export function Mascot({
   const frames = POSE_FRAMES[pose ?? MOOD_POSE[mood]];
   const drawn = useMemo(() => [...new Set(frames)], [frames]);
   const colours = t.hasPalette ? palette : undefined;
-  const top = mascotTint(t.a1, colours, t.dark ? t.surface : CREAM);
+  // The polo is checked against cream in both modes: his pearl white body outlines him on a dark card,
+  // so the polo can keep the palette's accent there too.
+  const top = mascotTint(t.a1, colours, CREAM);
   const bottom = slacksTint(top, colours);
 
   // Step through the frames. Every frame is drawn at once and only one is shown, so no frame waits to load.
@@ -86,8 +88,8 @@ export function Mascot({
             {split ? (
               <>
                 <Image source={L.body} style={box} resizeMode="contain" fadeDuration={0} />
-                <Image source={L.top} style={[box, { tintColor: top }]} resizeMode="contain" fadeDuration={0} />
                 <Image source={L.bottom} style={[box, { tintColor: bottom }]} resizeMode="contain" fadeDuration={0} />
+                <Image source={L.top} style={[box, { tintColor: top }]} resizeMode="contain" fadeDuration={0} />
               </>
             ) : (
               <Image source={L.shell} style={[box, { tintColor: PEARL }]} resizeMode="contain" fadeDuration={0} />
