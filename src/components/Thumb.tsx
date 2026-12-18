@@ -24,7 +24,7 @@ export function Thumb({ pieceId, size, onPress, done, showName = true }: { piece
           borderColor: owned ? t.a1 : 'transparent',
           overflow: 'hidden',
         }}>
-        <Image source={isPhoto ? { uri: owned } : PIECE_IMAGE[pieceId]} style={{ width: '100%', height: '100%', opacity: owned ? 1 : 0.6 }} resizeMode={isPhoto ? 'cover' : 'contain'} />
+        <Image source={isPhoto ? { uri: owned } : PIECE_IMAGE[pieceId]} style={{ width: '100%', height: '100%' }} resizeMode={isPhoto ? 'cover' : 'contain'} />
         {done ? (
           <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: t.a1, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: t.a1ink, fontSize: 11, fontWeight: '700' }}>✓</Text>

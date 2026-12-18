@@ -32,6 +32,8 @@ export function Ring({
   onFront,
   onPick,
   cardStyle,
+  stretch = 1,
+  solid = false,
 }: {
   count: number;
   width?: number;
@@ -41,6 +43,10 @@ export function Ring({
   onFront?: (i: number) => void;
   onPick?: (i: number, e: GestureResponderEvent) => void;
   cardStyle?: (i: number) => StyleProp<ViewStyle>;
+  /** Widens the ring sideways into an oval: side cards sit this much further out. */
+  stretch?: number;
+  /** Side cards stay at full strength instead of fading as they turn away. */
+  solid?: boolean;
 }) {
   const t = useTheme();
   const reps = count > 0 ? Math.ceil(MIN_CARDS / count) : 0;
@@ -111,13 +117,13 @@ export function Ring({
       const phase = Animated.modulo(Animated.add(Animated.multiply(pos, -1), i + n / 2 + n * 1000), Math.max(n, 1));
       const at = <T extends number | string>(out: T[]) => phase.interpolate({ inputRange: input, outputRange: out as never });
       return {
-        x: at(poses.map((p) => p.x)),
+        x: at(poses.map((p) => p.x * stretch)),
         scale: at(poses.map((p) => p.scale)),
-        opacity: at(poses.map((p) => p.opacity)),
+        opacity: at(poses.map((p) => (solid ? (p.opacity > 0 ? 1 : 0) : p.opacity))),
         turn: at(poses.map((p) => `${p.turn}deg`)),
       };
     });
-  }, [n, radius, pos]);
+  }, [n, radius, pos, stretch, solid]);
 
   if (!n) return null;
   const name = label?.(front % count);
