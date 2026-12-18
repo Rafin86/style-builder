@@ -5,6 +5,7 @@ import { LEVEL_ONE, SHOP } from './catalog';
 import { estimateBody, ellipseAround, headHeelOk, heightFrom, looksOff, toMeasurements, withTapeWaist, type FrontTaps, type SideTaps } from './body';
 import { decodeDc, sampleAt } from './jpegDc';
 import { contrast, themeColours } from './themeColours';
+import { iqTitle } from './game';
 import { PLAIN, PLAIN_444, PROGRESSIVE, ROTATED_6 } from './jpegFixtures';
 import { correct, fromLab, paperGains, paperLooksOff, pickPalette, PALETTES, scores, seasonFromScores, toLab, type Lab, type Rgb } from './season';
 import { foundationTotal, learn, monthsToGoal, nextItem, outfitUnlocked, swipeKind } from './logic';
@@ -565,4 +566,12 @@ test('Foundation week 1: seven lessons, real colours, day 5 neutrals only, day 7
   assert.equal(L.daySeven([]).choices.length, 3);
   const text = L.timingText([{ at: '2026-12-18 14:00', day: 1, title: 'Your Anchor', warmup: 20000, lesson: 50000, apply: 30000, finish: 30000 }]);
   assert.match(text, /total 130\.0s \(over 2 min\)/);
+});
+
+test('Style IQ titles follow the score', () => {
+  assert.equal(iqTitle(0), 'Style Builder');
+  assert.equal(iqTitle(119), 'Style Builder');
+  assert.equal(iqTitle(300), 'Style Sculptor');
+  assert.equal(iqTitle(950), 'Style Pro');
+  assert.equal(iqTitle(5000), 'Style Genius');
 });

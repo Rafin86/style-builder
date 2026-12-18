@@ -52,6 +52,25 @@ export const LEVELS: LevelStep[] = [
   { id: 'signature', name: 'Signature', xp: 4000, blurb: 'The pieces people remember you by' },
 ];
 
+/**
+ * Style IQ titles (Daniel's design, Dec 11): a ranking of their own, apart from the wardrobe levels.
+ * Thresholds are a first guess for testing. Still to come from his design: Style Scientist as a rung beside
+ * Style Pro, earned through intentional clashes, and a title that drops (with a heads-up) when his average dips.
+ */
+export const IQ_TITLES = [
+  { name: 'Style Builder', iq: 0 },
+  { name: 'Style Sculptor', iq: 300 },
+  { name: 'Style Pro', iq: 900 },
+  { name: 'Style Genius', iq: 2000 },
+] as const;
+
+/** His Style IQ title for this score. */
+export function iqTitle(iq: number): string {
+  let name: string = IQ_TITLES[0].name;
+  for (const t of IQ_TITLES) if (iq >= t.iq) name = t.name;
+  return name;
+}
+
 export function dayKey(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
