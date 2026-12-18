@@ -540,33 +540,62 @@ test('milestone cheers fire once at the right marks, and the comeback line is ki
   assert.match(g.mascotLine({ streak, today, xp: 0 }, 'comeback'), /^Welcome back\./);
 });
 
-test('Foundation week 1: seven lessons, real colours, day 5 neutrals only, day 7 from his picks', async () => {
+test('the curriculum: four levels, real colours, warm-ups that preview each rule, a path gated by level', async () => {
   const L = await import('./lessons');
-  assert.equal(L.FOUNDATION_WEEK_1.length, 6);
+  assert.equal(L.CURRICULUM.length, 27);
   const names = new Set(Object.keys(L.C));
-  for (const lesson of L.FOUNDATION_WEEK_1) {
-    assert.ok(lesson.demo.length >= 2 && lesson.choices.length >= 3 && lesson.choices.length <= 4, lesson.title);
-    for (const look of [...lesson.demo.map((d) => d.look), ...lesson.choices.map((c) => c.look)])
-      for (const c of Object.values(look)) assert.ok(names.has(c), `${lesson.title}: ${c}`);
+  const colours = (look: Record<string, unknown>) =>
+    (['top', 'bottom', 'shoes', 'belt', 'layer', 'tie'] as const).map((k) => look[k]).filter((c): c is string => typeof c === 'string');
+  L.CURRICULUM.forEach((stub, i) => {
+    const lesson = L.lessonAt(i, []);
+    assert.equal(lesson.day, i + 1, lesson.title);
+    assert.ok(lesson.choices.length >= 3 && lesson.choices.length <= 4, lesson.title);
+    assert.equal(lesson.warmup.cards.length, 5, lesson.title);
+    assert.ok(lesson.warmup.cards.some((c) => c.side === 0) && lesson.warmup.cards.some((c) => c.side === 1), lesson.title);
+    const looks = [lesson.check.right, lesson.check.wrong, ...lesson.choices.map((c) => c.look), ...lesson.warmup.cards.map((c) => c.look)];
+    for (const look of looks) for (const c of colours(look)) assert.ok(names.has(c), `${lesson.title}: ${c}`);
+    assert.ok(stub.level === lesson.level);
+  });
+  for (const level of L.LEVEL_ORDER) assert.ok(L.CURRICULUM.some((l) => l.level === level), level);
+  // Foundation's belt lessons onward keep belt and shoes matching in every right answer.
+  for (const lesson of L.CURRICULUM.slice(3, 8)) {
+    const r = lesson.check.right;
+    if (r.belt && r.shoes) assert.equal(r.belt, r.shoes, lesson.title);
   }
-  const d5 = L.FOUNDATION_WEEK_1[4];
-  assert.ok(d5.choices.every((c) => c.look.top !== 'burgundy'));
-  assert.deepEqual(d5.choices.map((c) => c.label), ['Charcoal', 'Navy', 'Olive', 'Cream']);
-  assert.equal(L.lessonFor(0, []).day, 1);
-  assert.equal(L.lessonFor(7, []).day, 1);
+  // The path: lesson 1 first; a locked level gives a review instead of moving on.
+  assert.equal(L.lessonFor(0, [], 0).day, 1);
+  assert.equal(L.lessonFor(9, [], 1).title, 'Add a Layer');
+  const locked = L.lessonFor(9, [], 0, 3);
+  assert.equal(locked.review, true);
+  assert.equal(locked.level, 'foundation');
+  assert.equal(L.lessonFor(40, [], 3, 0).review, true);
   const picks = [
     { day: 1, label: 'Burgundy', look: { top: 'burgundy', bottom: 'charcoal' } },
-    { day: 2, label: 'Rust', look: { top: 'navy', bottom: 'charcoal', belt: 'rust' } },
-    { day: 6, label: 'Belt', look: { top: 'burgundy', bottom: 'charcoal', belt: 'burgundy' } },
+    { day: 4, label: 'Black pair', look: { top: 'burgundy', bottom: 'charcoal', shoes: 'black', belt: 'black' } },
+    { day: 7, label: 'Burgundy', look: { top: 'burgundy', bottom: 'charcoal', shoes: 'burgundy', belt: 'burgundy' } },
   ] as const;
-  const d7 = L.lessonFor(6, [...picks]);
-  assert.equal(d7.day, 7);
-  assert.equal(d7.choices[0].look.top, 'burgundy');
-  assert.equal(d7.choices[0].look.bottom, 'charcoal');
-  assert.equal(d7.demo.length, 4);
-  assert.equal(L.daySeven([]).choices.length, 3);
+  const pal = L.lessonAt(8, [...picks]);
+  assert.equal(pal.title, 'Your Palette');
+  assert.equal(pal.choices[0].look.top, 'burgundy');
+  assert.equal(pal.choices[0].look.bottom, 'charcoal');
+  assert.equal(L.palette([]).choices.length, 3);
   const text = L.timingText([{ at: '2026-12-18 14:00', day: 1, title: 'Your Anchor', warmup: 20000, lesson: 50000, apply: 30000, finish: 30000 }]);
   assert.match(text, /total 130\.0s \(over 2 min\)/);
+});
+
+test('For you picks: one missing piece each, within his budget, dearest first', async () => {
+  const { forYouPicks } = await import('./logic');
+  const { SHOP } = await import('./catalog');
+  const all = forYouPicks(SHOP, {}, {}, ['#26345A']);
+  assert.ok(all.length > 0 && all.length <= 6);
+  assert.equal(new Set(all.map((p) => p.pieceId)).size, all.length);
+  const some = forYouPicks(SHOP, { 'white-tee': true }, {}, []);
+  assert.ok(!some.some((p) => p.pieceId === 'white-tee'));
+  assert.equal(forYouPicks(SHOP, {}, { 'white-tee': 1 }, []).some((p) => p.pieceId === 'white-tee'), false);
+  for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].price >= all[i].price);
+  const tee = forYouPicks(SHOP, {}, { 'white-tee': 40 }, [], 9).find((p) => p.pieceId === 'white-tee')!;
+  const tees = SHOP.filter((s) => s.pieceId === 'white-tee' && s.price <= 40);
+  assert.equal(tee.price, Math.max(...tees.map((s) => s.price)));
 });
 
 test('Style IQ titles follow the score', () => {

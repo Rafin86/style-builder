@@ -2,19 +2,35 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { ART_PAPER, OutfitArt } from '@/components/PieceArt';
+import { ART_PAPER, OutfitArt, type OutfitPart } from '@/components/PieceArt';
 import { PaletteSvg } from '@/components/PaletteSvg';
-import { hex, type Lesson, type Look } from '@/logic/lessons';
+import { hex, LEVEL_NAME, type ColourName, type Lesson, type Look } from '@/logic/lessons';
 import { SERIF, useTheme } from '@/state/theme';
 
 /**
  * A look drawn as an outfit in its colours: shirt, belt, pants and shoes on warm paper, in the style of
  * Daniel's Browse and Build art. The game uses drawings, not real items, so the colours do the teaching.
  */
-export function LookCard({ look, style, small }: { look: Look; style?: StyleProp<ViewStyle>; small?: boolean }) {
+export function LookCard({ look, style, small, only }: { look: Look; style?: StyleProp<ViewStyle>; small?: boolean; only?: OutfitPart }) {
+  const h = (c?: ColourName) => (c ? hex(c) : undefined);
   return (
-    <View style={[{ backgroundColor: ART_PAPER, borderRadius: 14, padding: small ? 4 : 10, overflow: 'hidden' }, style]}>
-      <OutfitArt top={hex(look.top)!} bottom={hex(look.bottom)!} belt={look.belt ? hex(look.belt) : undefined} shoes={look.shoes ? hex(look.shoes) : undefined} />
+    <View style={[{ backgroundColor: ART_PAPER, borderRadius: 14, padding: small ? 4 : only ? 18 : 10, overflow: 'hidden' }, style]}>
+      <OutfitArt
+        top={hex(look.top)!}
+        bottom={hex(look.bottom)!}
+        belt={h(look.belt)}
+        shoes={h(look.shoes)}
+        topKind={look.topKind}
+        topStripe={look.topStripe}
+        layer={h(look.layer)}
+        layerKind={look.layerKind}
+        tie={h(look.tie)}
+        tieStripe={look.tieStripe}
+        shoeKind={look.shoeKind}
+        fit={look.fit}
+        hem={look.hem}
+        only={only}
+      />
     </View>
   );
 }
@@ -82,7 +98,7 @@ function Typing() {
 export function CoachBubble({ lesson, onClose, again }: { lesson: Lesson; onClose: () => void; again?: boolean }) {
   const t = useTheme();
   const pages = [
-    { kicker: `STYLE COACHING · LESSON ${lesson.day}`, title: lesson.title, body: lesson.rule, big: true },
+    { kicker: `${lesson.review ? 'REVIEW · ' : ''}${LEVEL_NAME[lesson.level].toUpperCase()} · LESSON ${lesson.n}`, title: lesson.title, body: lesson.rule, big: true },
     { kicker: 'FOR EXAMPLE', title: null, body: lesson.example, big: false },
   ];
   const [typed, setTyped] = useState(!!again);
@@ -138,17 +154,19 @@ export function CoachBubble({ lesson, onClose, again }: { lesson: Lesson; onClos
               transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
             }}>
             {/* The bubble takes its own taps, so reading it never closes it. */}
-            <Pressable onPress={() => {}} style={{ backgroundColor: t.bg, borderRadius: 22, borderBottomLeftRadius: 6, padding: 20, gap: 12, boxShadow: '0 10px 30px rgba(0,0,0,0.35)' }}>
+            <Pressable onPress={() => {}} style={{ backgroundColor: t.bg, borderRadius: 22, borderBottomLeftRadius: 6, paddingVertical: 24, paddingHorizontal: 20, gap: 12, boxShadow: '0 10px 30px rgba(0,0,0,0.35)' }}>
               <Animated.View
                 style={{
                   gap: 10,
                   minHeight: 150,
+                  justifyContent: 'center',
+                  paddingHorizontal: 6,
                   opacity: turn,
                   transform: [{ translateY: turn.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
                 }}>
-                <Text style={{ color: page === 0 ? t.a1 : t.mute, fontSize: 12, fontWeight: '800', letterSpacing: 1.3 }}>{p.kicker}</Text>
-                {p.title ? <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>{p.title}</Text> : null}
-                <Text style={{ fontSize: p.big ? 18 : 17, lineHeight: p.big ? 25 : 24, color: t.ink }}>{p.body}</Text>
+                <Text style={{ color: page === 0 ? t.a1 : t.mute, fontSize: 12, fontWeight: '800', letterSpacing: 1.3, textAlign: 'center' }}>{p.kicker}</Text>
+                {p.title ? <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink, textAlign: 'center' }}>{p.title}</Text> : null}
+                <Text style={{ fontSize: p.big ? 18 : 17, lineHeight: p.big ? 25 : 24, color: t.ink, textAlign: 'center' }}>{p.body}</Text>
               </Animated.View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
                 <Pressable onPress={() => goPage(page - 1)} disabled={page === 0} hitSlop={12} accessibilityLabel="Back to the last bubble">
@@ -162,9 +180,9 @@ export function CoachBubble({ lesson, onClose, again }: { lesson: Lesson; onClos
                 <Pressable
                   onPress={() => (last ? close() : goPage(page + 1))}
                   hitSlop={12}
-                  accessibilityLabel={last ? 'Start' : 'Next bubble'}
+                  accessibilityLabel={last ? 'Try it' : 'Next bubble'}
                   style={{ backgroundColor: t.a1, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 8 }}>
-                  <Text style={{ fontSize: 16, fontWeight: '800', color: t.a1ink }}>{last ? (again ? 'Back to it' : 'Start') : 'Next ›'}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: t.a1ink }}>{last ? (again ? 'Back to it' : 'Try it') : 'Next ›'}</Text>
                 </Pressable>
               </View>
             </Pressable>
@@ -180,7 +198,7 @@ export function CoachBubble({ lesson, onClose, again }: { lesson: Lesson; onClos
         </Animated.View>
         {typed ? (
           <Text pointerEvents="none" style={{ color: '#ffffff', fontSize: 14, textAlign: 'center', marginTop: 14, opacity: 0.8 }}>
-            {last ? 'Take your time. Tap Start, or anywhere outside, when you are ready.' : 'Take your time. Tap Next when you are ready.'}
+            {last ? 'Tap Try it to practise the rule.' : 'Take your time. Tap Next when you are ready.'}
           </Text>
         ) : null}
       </View>

@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { Confetti } from '@/components/GameFx';
@@ -7,28 +7,22 @@ import { go } from '@/components/Iris';
 import { CoachBubble, CoachIcon, LookCard } from '@/components/Coach';
 import { Ring } from '@/components/ItemRing';
 import { CountUp, Flame, Pop, PopText } from '@/components/Juice';
-import { ART_PAPER, PieceArt } from '@/components/PieceArt';
 import { RiseIn, Tap } from '@/components/Tap';
 import { Button, Screen } from '@/components/ui';
-import { LEVEL_ONE } from '@/logic/catalog';
-import { DAILY_SWIPES, dayKey, liveStreak } from '@/logic/game';
-import { hex, lessonFor, type Choice, type Lesson, type Look, type SessionTiming } from '@/logic/lessons';
+import { useLocalSearchParams } from 'expo-router';
+
+import { dayKey, levelFor, liveStreak } from '@/logic/game';
+import { hex, LEVEL_NAME, lessonAt, lessonFor, type Choice, type Lesson, type Look, type SessionTiming, type Warmup as WarmupSpec } from '@/logic/lessons';
+import { levelWardrobes } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
 type Step = 'warmup' | 'lesson' | 'apply' | 'finish';
-// The lesson comes first, as the coach's bubble over the warm-up; tapping away from it starts the game.
-const STEPS: Step[] = ['lesson', 'warmup', 'apply', 'finish'];
+// The warm-up comes first and previews the lesson's idea by sorting cards (Daniel, Dec 18); the coach then explains
+// the rule in a chat bubble, and practice puts it to work.
+const STEPS: Step[] = ['warmup', 'lesson', 'apply', 'finish'];
 const STEP_NAMES: Record<Step, string> = { lesson: 'Lesson', warmup: 'Warm-up', apply: 'Practice', finish: 'Done' };
 
-
-/** Warm-up cards: pieces he owns first, topped up with the starter garments when his capsule is short. */
-function warmupCards(owned: Record<string, string>) {
-  const mine = LEVEL_ONE.filter((p) => owned[p.id]);
-  const rest = LEVEL_ONE.filter((p) => !owned[p.id]);
-  // The game shows drawings, not real items (Daniel, Dec 18): real photos are for building and browsing.
-  return [...mine, ...rest].slice(0, DAILY_SWIPES).map((p) => ({ id: p.id, name: p.name }));
-}
 
 /** One segment of the progress bar: it springs full and glows in the palette colour. */
 function StepBar({ on, now, name, colour, track }: { on: boolean; now: boolean; name: string; colour: string; track: string }) {
@@ -72,14 +66,16 @@ function StepBar({ on, now, name, colour, track }: { on: boolean; now: boolean; 
  */
 export default function Session() {
   const t = useTheme();
-  const owned = useStore((s) => s.owned);
+  // A test can open any lesson on the path (from the Session timing screen) without moving him along it.
+  const params = useLocalSearchParams<{ lesson?: string }>();
+  const testing = params.lesson != null && params.lesson !== '';
   // The lesson is fixed when the session opens, so finishing (which moves the count on) doesn't change it mid-screen.
   const [lesson] = useState<Lesson>(() => {
     const s = useStore.getState();
-    return lessonFor(s.sessionsDone, s.picks);
+    if (testing) return lessonAt(Number(params.lesson) - 1, s.picks);
+    return lessonFor(s.lessonStep, s.picks, levelFor(s.xp, levelWardrobes(s.owned)).index, s.sessionsDone);
   });
-  const cards = useMemo(() => warmupCards(owned), [owned]);
-  const [step, setStep] = useState<Step>('lesson');
+  const [step, setStep] = useState<Step>('warmup');
   const [pick, setPick] = useState<Choice | null>(null);
   const [reread, setReread] = useState(false);
 
@@ -88,7 +84,7 @@ export default function Session() {
   const times = useRef<Partial<Record<Step, number>>>({});
   const logged = useRef(false);
   const counted = useRef(false);
-  const stepRef = useRef<Step>('lesson');
+  const stepRef = useRef<Step>('warmup');
   stepRef.current = step;
 
   const writeLog = (left?: Step) => {
@@ -119,12 +115,15 @@ export default function Session() {
     if (step !== 'finish' || counted.current) return;
     counted.current = true;
     const s = useStore.getState();
+    // A finished lesson moves him one place along the path; a review or a test leaves his place as it is.
+    const moves = !testing && !lesson.review && s.lessonStep === lesson.day - 1;
     s.set({
       sessionsDone: s.sessionsDone + 1,
-      picks: pick && lesson.day <= 6 ? [...s.picks.filter((p) => p.day !== lesson.day), { day: lesson.day, label: pick.label, look: pick.look }] : s.picks,
+      lessonStep: moves ? s.lessonStep + 1 : s.lessonStep,
+      picks: pick && !lesson.review ? [...s.picks.filter((p) => p.day !== lesson.day), { day: lesson.day, label: pick.label, look: pick.look }] : s.picks,
     });
     s.award('session');
-  }, [step, pick, lesson]);
+  }, [step, pick, lesson, testing]);
 
   // Self-paced (Daniel, Dec 18): no time limit moves him on. The log still records how long each step took.
   useEffect(() => {
@@ -160,51 +159,63 @@ export default function Session() {
               ))}
             </View>
           </View>
-          <Text numberOfLines={1} style={{ color: t.mute, fontSize: 12, fontWeight: '700', letterSpacing: 1.1 }}>
-            STYLE COACHING · LESSON {lesson.day}: {lesson.title.toUpperCase()}
+          <Text numberOfLines={1} style={{ color: t.mute, fontSize: 12, fontWeight: '700', letterSpacing: 1.1, textAlign: 'center' }}>
+            {lesson.review ? 'REVIEW · ' : ''}
+            {LEVEL_NAME[lesson.level].toUpperCase()} · LESSON {lesson.n}: {lesson.title.toUpperCase()}
           </Text>
-          {step === 'warmup' || step === 'apply' ? (
-            <Tap onPress={() => setReread(true)} accessibilityLabel="Read the lesson again" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -4 }}>
+          {step === 'apply' ? (
+            <Tap onPress={() => setReread(true)} accessibilityLabel="Read the lesson again" style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -4 }}>
               <CoachIcon size={22} />
               <Text style={{ color: t.a1, fontSize: 13, fontWeight: '700' }}>‹ Re-read the lesson</Text>
             </Tap>
           ) : null}
-          {step === 'lesson' || step === 'warmup' ? <Warmup cards={cards} onDone={() => goTo('apply')} /> : null}
-          {step === 'apply' ? <Practice lesson={lesson} pick={pick} onPick={setPick} onDone={() => goTo('finish')} /> : null}
+          {step === 'warmup' ? <Warmup spec={lesson.warmup} onDone={() => goTo('lesson')} /> : null}
+          {step === 'apply' || step === 'lesson' ? <Practice lesson={lesson} pick={pick} onPick={setPick} onDone={() => goTo('finish')} /> : null}
           {step === 'finish' ? <Finish lesson={lesson} pick={pick} onDone={done} /> : null}
         </View>
-        {step === 'lesson' ? <CoachBubble lesson={lesson} onClose={() => goTo('warmup')} /> : null}
+        {step === 'lesson' ? <CoachBubble lesson={lesson} onClose={() => goTo('apply')} /> : null}
         {reread ? <CoachBubble lesson={lesson} again onClose={() => setReread(false)} /> : null}
       </View>
     </Screen>
   );
 }
 
-/** Step 1: five quick swipes, right for yes, left for not this week. Every answer is fine. */
-function Warmup({ cards, onDone }: { cards: { id: string; name: string }[]; onDone: () => void }) {
+/**
+ * Step 1, the warm-up: sorting cards that preview today's idea before the coach explains it (Daniel, Dec 18: the
+ * warm-up should tie into the lesson; taste swipes belong in Browse). Each card is one outfit, or one garment from it,
+ * to sort left or right. A guess is fine: every answer gets a one-line reason, and the lesson comes next.
+ */
+function Warmup({ spec, onDone }: { spec: WarmupSpec; onDone: () => void }) {
   const t = useTheme();
+  const cards = spec.cards;
   const [i, setI] = useState(0);
+  const [said, setSaid] = useState<{ ok: boolean; note: string; n: number } | null>(null);
+  const [right, setRight] = useState(0);
   const pos = useRef(new Animated.ValueXY()).current;
   const enter = useRef(new Animated.Value(0.86)).current;
   const iRef = useRef(0);
   iRef.current = i;
   const busy = useRef(false);
+  const finished = i >= cards.length;
   // Each card springs up from a little smaller as it arrives.
   useEffect(() => {
     enter.setValue(0.86);
     Animated.spring(enter, { toValue: 1, friction: 5, tension: 160, useNativeDriver: false }).start();
   }, [i, enter]);
-  const answer = (dir: 1 | -1) => {
-    if (busy.current) return;
+  const answer = (side: 0 | 1) => {
+    if (busy.current || iRef.current >= cards.length) return;
     busy.current = true;
+    const card = cards[iRef.current];
+    const ok = side === card.side;
+    if (ok) setRight((r) => r + 1);
+    setSaid({ ok, note: card.note, n: iRef.current });
     // Points, chime and buzz the moment he lets go; the card then snaps away.
     useStore.getState().award('swipe');
-    Animated.timing(pos, { toValue: { x: dir * 600, y: -60 }, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => {
+    if (Platform.OS !== 'web') void Haptics.notificationAsync(ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
+    Animated.timing(pos, { toValue: { x: (side ? 1 : -1) * 600, y: -60 }, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => {
       pos.setValue({ x: 0, y: 0 });
       busy.current = false;
-      const next = iRef.current + 1;
-      if (next >= cards.length) onDone();
-      else setI(next);
+      setI(iRef.current + 1);
     });
   };
   const answerRef = useRef(answer);
@@ -214,50 +225,67 @@ function Warmup({ cards, onDone }: { cards: { id: string; name: string }[]; onDo
       onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 6,
       onPanResponderMove: (_e, g) => pos.setValue({ x: g.dx, y: g.dy * 0.3 }),
       onPanResponderRelease: (_e, g) => {
-        if (Math.abs(g.dx) > 70 || Math.abs(g.vx) > 0.6) answerRef.current(g.dx > 0 ? 1 : -1);
+        if (Math.abs(g.dx) > 70 || Math.abs(g.vx) > 0.6) answerRef.current(g.dx > 0 ? 1 : 0);
         else Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 5, tension: 140, useNativeDriver: false }).start();
       },
     }),
   ).current;
   const card = cards[i];
   const rotate = pos.x.interpolate({ inputRange: [-300, 0, 300], outputRange: ['-16deg', '0deg', '16deg'] });
-  const yes = pos.x.interpolate({ inputRange: [0, 80], outputRange: [0, 1], extrapolate: 'clamp' });
-  const no = pos.x.interpolate({ inputRange: [-80, 0], outputRange: [1, 0], extrapolate: 'clamp' });
+  const toRight = pos.x.interpolate({ inputRange: [0, 80], outputRange: [0, 1], extrapolate: 'clamp' });
+  const toLeft = pos.x.interpolate({ inputRange: [-80, 0], outputRange: [1, 0], extrapolate: 'clamp' });
   const stamp = (colour: string) =>
-    ({ position: 'absolute', top: 18, borderWidth: 3, borderColor: colour, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 4 }) as const;
+    ({ position: 'absolute', top: 18, borderWidth: 3, borderColor: colour, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(245,241,234,0.9)' }) as const;
   return (
-    <View style={{ flex: 1, gap: 12 }}>
-      <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>Warm-up</Text>
-      <Text style={{ color: t.mute, fontSize: 14 }}>Would you wear this this week? No wrong answers.</Text>
+    <View style={{ flex: 1, gap: 10 }}>
+      <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textAlign: 'center' }}>WARM-UP</Text>
+      <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink, textAlign: 'center' }}>{spec.prompt}</Text>
+      <Text style={{ color: t.mute, fontSize: 14, textAlign: 'center' }}>
+        {finished ? 'Now the coach explains the idea behind these.' : 'Swipe or tap. Guess if you are not sure: today\u2019s lesson explains it next.'}
+      </Text>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         {card ? (
           <Animated.View
             {...pan.panHandlers}
             style={{
-              width: '82%',
-              aspectRatio: 0.8,
-              backgroundColor: ART_PAPER,
-              borderRadius: 4,
-              overflow: 'hidden',
-              elevation: 4,
+              height: '100%',
+              maxWidth: '86%',
+              aspectRatio: card.only && card.only !== 'bottom' ? 0.95 : 0.62,
               transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate }, { scale: enter }],
             }}>
-            <PieceArt pieceId={card.id} pad={34} style={{ paddingBottom: 44 }} />
-            <Text style={{ position: 'absolute', bottom: 10, left: 12, color: '#222', fontSize: 15, fontWeight: '600' }}>{card.name}</Text>
-            <Animated.View style={[stamp(t.a1), { left: 14, opacity: yes, transform: [{ rotate: '-14deg' }] }]}>
-              <Text style={{ color: t.a1, fontSize: 22, fontWeight: '900', letterSpacing: 2 }}>YES</Text>
+            <LookCard look={card.look} only={card.only} style={{ flex: 1, elevation: 4 }} />
+            <Animated.View style={[stamp(t.a1), { right: 14, opacity: toRight, transform: [{ rotate: '12deg' }] }]}>
+              <Text style={{ color: t.a1, fontSize: 18, fontWeight: '900', letterSpacing: 1.2 }}>{spec.sides[1].toUpperCase()}</Text>
             </Animated.View>
-            <Animated.View style={[stamp('#6E6E6E'), { right: 14, opacity: no, transform: [{ rotate: '14deg' }] }]}>
-              <Text style={{ color: '#6E6E6E', fontSize: 16, fontWeight: '900', letterSpacing: 1.5 }}>NOT THIS WEEK</Text>
+            <Animated.View style={[stamp('#6E6E6E'), { left: 14, opacity: toLeft, transform: [{ rotate: '-12deg' }] }]}>
+              <Text style={{ color: '#6E6E6E', fontSize: 18, fontWeight: '900', letterSpacing: 1.2 }}>{spec.sides[0].toUpperCase()}</Text>
             </Animated.View>
           </Animated.View>
+        ) : (
+          <Pop bump="warm-done" from={0.7} style={{ alignItems: 'center', gap: 6 }}>
+            <Text style={{ fontFamily: SERIF, fontSize: 40, color: t.ink }}>{`${right} of ${cards.length}`}</Text>
+            <Text style={{ color: t.mute, fontSize: 15, textAlign: 'center' }}>sorted right</Text>
+          </Pop>
+        )}
+      </View>
+      <View style={{ minHeight: 44, justifyContent: 'center' }}>
+        {said ? (
+          <PopText key={said.n} style={{ fontSize: 15, color: said.ok ? t.ink : t.mute, textAlign: 'center' }}>
+            {`${said.ok ? 'Right.' : 'Not quite.'} ${said.note}`}
+          </PopText>
         ) : null}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Button title="Not this week" outline onPress={() => answer(-1)} style={{ flex: 1 }} />
-        <Button title="Yes" onPress={() => answer(1)} style={{ flex: 1 }} />
-      </View>
-      <PopText style={{ color: t.mute, fontSize: 13, textAlign: 'center', fontWeight: '600' }}>{`${i + 1} of ${cards.length}`}</PopText>
+      {finished ? (
+        <Button title="See today's rule" onPress={onDone} style={{ marginBottom: 8 }} />
+      ) : (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Button title={`‹ ${spec.sides[0]}`} outline onPress={() => answer(0)} style={{ flex: 1 }} />
+            <Button title={`${spec.sides[1]} ›`} outline onPress={() => answer(1)} style={{ flex: 1 }} />
+          </View>
+          <PopText style={{ color: t.mute, fontSize: 13, textAlign: 'center', fontWeight: '600', marginBottom: 4 }}>{`${i + 1} of ${cards.length}`}</PopText>
+        </>
+      )}
     </View>
   );
 }
@@ -327,10 +355,11 @@ function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choi
     const look = pick?.look ?? check.right;
     return (
       <View style={{ flex: 1, gap: 10 }}>
-        <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>{check.prompt}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textAlign: 'center' }}>PRACTICE</Text>
+        <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink, textAlign: 'center' }}>{check.prompt}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
           <CoachIcon size={28} />
-          <Text style={{ flex: 1, color: t.mute, fontSize: 14 }}>Rule: {lesson.takeaway}</Text>
+          <Text style={{ flexShrink: 1, color: t.mute, fontSize: 14, textAlign: 'center' }}>Rule: {lesson.takeaway}</Text>
         </View>
         <View onLayout={checkFit.onLayout} style={{ flex: 1, justifyContent: 'center' }}>
           <Animated.View style={{ transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-14, 14] }) }] }}>
@@ -373,8 +402,9 @@ function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choi
 
   return (
     <View style={{ flex: 1, gap: 10 }}>
-      <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2 }}>MAKE IT YOURS</Text>
-      <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>{lesson.question}</Text>
+      <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textAlign: 'center' }}>MAKE IT YOURS</Text>
+      <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink, textAlign: 'center' }}>{lesson.question}</Text>
+      <Text style={{ color: t.mute, fontSize: 14, textAlign: 'center' }}>Every look here follows the rule. Spin to the one you would actually wear.</Text>
       <View onLayout={pickFit.onLayout} style={{ flex: 1, justifyContent: 'center' }}>
         <Ring
           count={lesson.choices.length}
@@ -407,6 +437,7 @@ function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choi
       <Tap onPress={() => setPhase('check')} accessibilityLabel="Back to the rule check" style={{ alignSelf: 'center' }}>
         <Text style={{ color: t.mute, fontSize: 14 }}>‹ Back to the rule check</Text>
       </Tap>
+      <Text style={{ color: t.mute, fontSize: 13, textAlign: 'center' }}>Wear it saves this look as your pick. Your picks build your own palette.</Text>
       <Pop bump={pick?.label ?? ''} from={0.92}>
         <Button title="Wear it" disabled={!pick} onPress={onDone} style={{ marginBottom: 8 }} />
       </Pop>
@@ -425,8 +456,8 @@ function Finish({ lesson, pick, onDone }: { lesson: Lesson; pick: Choice | null;
   const look = pick?.look ?? lesson.check.right;
   return (
     <View style={{ flex: 1, gap: 12, alignItems: 'center' }}>
-      <RiseIn style={{ alignSelf: 'flex-start' }}>
-        <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>Session done</Text>
+      <RiseIn>
+        <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink, textAlign: 'center' }}>Session done</Text>
       </RiseIn>
       <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
         <Pop bump="finish" from={0.6}>

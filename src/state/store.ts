@@ -55,6 +55,8 @@ type State = {
   rigMascot: boolean;
   /** Version 2.5: daily sessions finished (sets today's lesson), his lesson picks for Day 7, and each session's step times. */
   sessionsDone: number;
+  /** Version 2.8: his place on the curriculum path, counting from 0. Reviews and tests leave it where it is. */
+  lessonStep: number;
   picks: Pick[];
   sessionLog: SessionTiming[];
   set: (p: Partial<State>) => void;
@@ -98,6 +100,7 @@ const initial = {
   nudgedOn: null,
   rigMascot: true,
   sessionsDone: 0,
+  lessonStep: 0,
   picks: [] as Pick[],
   sessionLog: [] as SessionTiming[],
 };

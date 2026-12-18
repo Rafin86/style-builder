@@ -169,3 +169,39 @@ export function whyItWorks(
   if ((ctx.taste.colour[item.colour] ?? 0) > 0) out.push(`You've liked ${item.colour} before.`);
   return out.slice(0, 3).join(' ');
 }
+
+/**
+ * For you (Daniel, Dec 18): ready-to-buy picks chosen from what the app already knows. One item for each Level One
+ * piece he doesn't own yet, never over the most he said he'd pay for it (his budget for that piece): the dearest
+ * item that still fits, closest to his palette on a tie, and the row ordered from the dearest down.
+ * Sizing joins the criteria once measuring is in. Today's catalogue is example items, so nothing links to a store yet.
+ */
+export function forYouPicks(
+  shop: ShopItem[],
+  owned: Record<string, unknown>,
+  topPrices: Record<string, number>,
+  palette: string[],
+  limit = 6,
+): ShopItem[] {
+  const lab = (hex: string) => {
+    const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+    return toLab([(n >> 16) & 255, (n >> 8) & 255, n & 255]);
+  };
+  const pal = palette.map(lab);
+  const near = (hex?: string) => {
+    if (!hex || !pal.length) return 0;
+    const a = lab(hex);
+    return Math.min(...pal.map((b) => Math.hypot(a.L - b.L, a.a - b.a, a.b - b.b)));
+  };
+  const picks: ShopItem[] = [];
+  for (const piece of LEVEL_ONE) {
+    if (owned[piece.id]) continue;
+    const cap = topPrices[piece.id] ?? piece.suggestedTop;
+    const fits = shop.filter((s) => s.pieceId === piece.id && s.price <= cap);
+    if (!fits.length) continue;
+    // The best he can afford comes first (Daniel, Dec 18): the dearest item within his limit, then the palette.
+    fits.sort((x, y) => y.price - x.price || near(x.hex) - near(y.hex));
+    picks.push(fits[0]);
+  }
+  return picks.sort((x, y) => y.price - x.price).slice(0, limit);
+}

@@ -12,10 +12,10 @@ import { PaletteSvg } from '@/components/PaletteSvg';
 import { StreakCard, TopStats } from '@/components/StreakCard';
 import { Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
-import { dayKey, goalMet } from '@/logic/game';
-import { lessonFor } from '@/logic/lessons';
+import { dayKey, goalMet, levelFor } from '@/logic/game';
+import { LEVEL_NAME, lessonFor } from '@/logic/lessons';
 import type { Category } from '@/logic/types';
-import { outfitUnlocked } from '@/logic/logic';
+import { levelWardrobes, outfitUnlocked } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 import { Tap } from '@/components/Tap';
@@ -28,7 +28,9 @@ export default function Home() {
   const picks = useStore((s) => s.picks);
   const streak = useStore((s) => s.streak);
   const done = goalMet(streak, dayKey(new Date()));
-  const lesson = lessonFor(sessionsDone, picks);
+  const lessonStep = useStore((s) => s.lessonStep);
+  const xp = useStore((s) => s.xp);
+  const lesson = lessonFor(lessonStep, picks, levelFor(xp, levelWardrobes(owned)).index, sessionsDone);
   const set = useStore((s) => s.set);
   const unlocked = outfitUnlocked(owned);
   const small = { flex: 1, backgroundColor: t.surface, borderRadius: 3, padding: 10, borderLeftWidth: 3, gap: 4, alignItems: 'center' as const };
@@ -50,7 +52,7 @@ export default function Home() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <CoachIcon size={40} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: t.a1, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 }}>STYLE COACHING · LESSON {lesson.day}</Text>
+                <Text style={{ color: t.a1, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 }}>{lesson.review ? 'REVIEW · ' : ''}{LEVEL_NAME[lesson.level].toUpperCase()} · LESSON {lesson.n}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: SERIF, fontSize: 22, color: t.ink }}>
                   {lesson.title}
                 </Text>
