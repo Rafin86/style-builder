@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { Mascot } from '@/components/Mascot';
 import { GradientBar, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
-import { DAILY_SWIPES, dayKey, FREEZE_EVERY, LEVELS, levelFor, liveStreak, MAX_FREEZES, XP_FOR, BONUS_XP } from '@/logic/game';
+import { dayKey, FREEZE_EVERY, LEVELS, levelFor, liveStreak, MAX_FREEZES, XP_FOR, BONUS_XP } from '@/logic/game';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 import { go } from '@/components/Iris';
@@ -92,14 +92,15 @@ export default function Path() {
         <View style={{ gap: 6 }}>
           <Label>How you earn XP</Label>
           <Text style={{ color: t.ink, fontSize: 14, lineHeight: 22 }}>
-            Swipe an item: {XP_FOR.swipe}
+            Finish the daily session: {XP_FOR.session}
+            {'\n'}Swipe an item: {XP_FOR.swipe}
             {'\n'}Mark a piece as owned: {XP_FOR.own}
             {'\n'}Build an outfit: {XP_FOR.outfit}
             {'\n'}Save your measurements: {XP_FOR.measure}, once
             {'\n'}Now and then a swipe gives a bonus: {BONUS_XP} more
           </Text>
           <Text style={{ color: t.mute, fontSize: 12, lineHeight: 18 }}>
-            Keep a streak by doing {DAILY_SWIPES} swipes or building one outfit each day. Range, Elevate and Signature open by XP here; their own items come in a later version.
+            Keep a streak by finishing the 2-minute daily session each day. Range, Elevate and Signature open by XP here; their own items come in a later version.
           </Text>
         </View>
       </ScrollView>

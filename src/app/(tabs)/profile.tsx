@@ -8,6 +8,7 @@ import { foundationTotal, monthsToGoal } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 import { go } from '@/components/Iris';
+import { Tap } from '@/components/Tap';
 
 export default function Profile() {
   const t = useTheme();
@@ -52,6 +53,10 @@ export default function Profile() {
             <Text style={{ color: t.ink, fontSize: 14 }}>Moving tailor (test)</Text>
             <Switch value={s.rigMascot} onValueChange={(v) => s.set({ rigMascot: v })} trackColor={{ true: t.a1, false: t.line }} />
           </View>
+          <Tap onPress={() => go.push('/timing')} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ color: t.ink, fontSize: 14 }}>Session timing (test)</Text>
+            <Text style={{ color: t.mute, fontSize: 14 }}>{s.sessionLog.length} ›</Text>
+          </Tap>
         </Card>
         <Card edge={t.a2} style={{ gap: 10 }}>
           {row('Your palette', edit('Retake photo', () => go.push('/setup/photo')))}

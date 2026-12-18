@@ -371,33 +371,34 @@ test('why it works only names checks the item passed', async () => {
   assert.ok(off.startsWith('Fits 4 level one outfits.'));
 });
 
-test('streak: ten swipes or one outfit meets the day, and days in a row add up', async () => {
+test('streak: only a finished daily session meets the day, and days in a row add up', async () => {
   const { EMPTY_STREAK, recordAction, liveStreak, missedYesterday, goalMet } = await import('./game');
   let s = EMPTY_STREAK;
   const d1 = new Date(2026, 11, 14, 9);
-  for (let i = 0; i < 9; i++) s = recordAction(s, 'swipe', d1).streak;
+  for (let i = 0; i < 12; i++) s = recordAction(s, 'swipe', d1).streak;
+  s = recordAction(s, 'outfit', d1).streak;
   assert.equal(goalMet(s, '2026-12-14'), false);
-  const tenth = recordAction(s, 'swipe', d1);
-  assert.equal(tenth.goalJustMet, true);
-  assert.equal(tenth.streak.count, 1);
-  s = recordAction(tenth.streak, 'swipe', d1).streak;
+  const first = recordAction(s, 'session', d1);
+  assert.equal(first.goalJustMet, true);
+  assert.equal(first.streak.count, 1);
+  s = recordAction(first.streak, 'session', d1).streak;
   assert.equal(s.count, 1);
-  const out = recordAction(s, 'outfit', new Date(2026, 11, 15, 20));
+  const out = recordAction(s, 'session', new Date(2026, 11, 15, 20));
   assert.equal(out.goalJustMet, true);
   assert.equal(out.streak.count, 2);
   assert.equal(out.streak.best, 2);
   assert.equal(liveStreak(out.streak, '2026-12-16'), 2);
   assert.equal(liveStreak(out.streak, '2026-12-17'), 0);
   assert.equal(missedYesterday(out.streak, '2026-12-17'), true);
-  const restart = recordAction(out.streak, 'outfit', new Date(2026, 11, 18, 8));
+  const restart = recordAction(out.streak, 'session', new Date(2026, 11, 18, 8));
   assert.equal(restart.streak.count, 1);
   assert.equal(restart.streak.best, 2);
 });
 
 test('streak crosses a month end', async () => {
   const { EMPTY_STREAK, recordAction } = await import('./game');
-  const a = recordAction(EMPTY_STREAK, 'outfit', new Date(2026, 11, 31, 12)).streak;
-  const b = recordAction(a, 'outfit', new Date(2027, 0, 1, 12)).streak;
+  const a = recordAction(EMPTY_STREAK, 'session', new Date(2026, 11, 31, 12)).streak;
+  const b = recordAction(a, 'session', new Date(2027, 0, 1, 12)).streak;
   assert.equal(b.count, 2);
 });
 
@@ -423,7 +424,7 @@ test('streak freeze: earned every 7 days, covers a missed day, capped at 2', asy
   let s = EMPTY_STREAK;
   let earned = 0;
   for (let d = 1; d <= 7; d++) {
-    const r = recordAction(s, 'outfit', new Date(2026, 11, d, 12));
+    const r = recordAction(s, 'session', new Date(2026, 11, d, 12));
     if (r.freezeEarned) earned++;
     s = r.streak;
   }
@@ -433,16 +434,16 @@ test('streak freeze: earned every 7 days, covers a missed day, capped at 2', asy
   // Missed Dec 8: the freeze holds the streak on Dec 9 and is spent when the goal is met.
   assert.equal(freezeCovers(s, '2026-12-09'), true);
   assert.equal(liveStreak(s, '2026-12-09'), 7);
-  const back = recordAction(s, 'outfit', new Date(2026, 11, 9, 12));
+  const back = recordAction(s, 'session', new Date(2026, 11, 9, 12));
   assert.equal(back.freezeUsed, true);
   assert.equal(back.streak.count, 8);
   assert.equal(back.streak.freezes, 0);
   // Two missed days with one freeze: the streak starts over.
-  const two = recordAction({ ...s, freezes: 1 }, 'outfit', new Date(2026, 11, 10, 12));
+  const two = recordAction({ ...s, freezes: 1 }, 'session', new Date(2026, 11, 10, 12));
   assert.equal(two.freezeUsed, false);
   assert.equal(two.streak.count, 1);
   // Never more than the cap.
-  const full = recordAction({ ...s, count: 13, lastDay: '2026-12-13', freezes: MAX_FREEZES }, 'outfit', new Date(2026, 11, 14, 12));
+  const full = recordAction({ ...s, count: 13, lastDay: '2026-12-13', freezes: MAX_FREEZES }, 'session', new Date(2026, 11, 14, 12));
   assert.equal(full.streak.count, 14);
   assert.equal(full.freezeEarned, false);
   assert.equal(full.streak.freezes, MAX_FREEZES);
@@ -452,7 +453,7 @@ test('streaks saved before freezes still work', async () => {
   const { recordAction, liveStreak } = await import('./game');
   const old = { count: 3, best: 3, lastDay: '2026-12-13', today: '2026-12-13', todaySwipes: 10, todayOutfits: 0 };
   assert.equal(liveStreak(old, '2026-12-15'), 0);
-  assert.equal(recordAction(old, 'outfit', new Date(2026, 11, 14, 9)).streak.count, 4);
+  assert.equal(recordAction(old, 'session', new Date(2026, 11, 14, 9)).streak.count, 4);
 });
 
 test('bonus burst: only on swipes, about one in eight', async () => {
@@ -535,4 +536,33 @@ test('milestone cheers fire once at the right marks, and the comeback line is ki
   const line = g.mascotLine({ streak, today, xp: 120, mark: 100 }, 'iqMilestone');
   assert.equal(line, 'Style IQ 100. Your eye is getting sharper.');
   assert.match(g.mascotLine({ streak, today, xp: 0 }, 'comeback'), /^Welcome back\./);
+});
+
+test('Foundation week 1: seven lessons, real colours, day 5 neutrals only, day 7 from his picks', async () => {
+  const L = await import('./lessons');
+  assert.equal(L.FOUNDATION_WEEK_1.length, 6);
+  const names = new Set(Object.keys(L.C));
+  for (const lesson of L.FOUNDATION_WEEK_1) {
+    assert.ok(lesson.demo.length >= 2 && lesson.choices.length >= 3 && lesson.choices.length <= 4, lesson.title);
+    for (const look of [...lesson.demo.map((d) => d.look), ...lesson.choices.map((c) => c.look)])
+      for (const c of Object.values(look)) assert.ok(names.has(c), `${lesson.title}: ${c}`);
+  }
+  const d5 = L.FOUNDATION_WEEK_1[4];
+  assert.ok(d5.choices.every((c) => c.look.top !== 'burgundy'));
+  assert.deepEqual(d5.choices.map((c) => c.label), ['Charcoal', 'Navy', 'Olive', 'Cream']);
+  assert.equal(L.lessonFor(0, []).day, 1);
+  assert.equal(L.lessonFor(7, []).day, 1);
+  const picks = [
+    { day: 1, label: 'Burgundy', look: { top: 'burgundy', bottom: 'charcoal' } },
+    { day: 2, label: 'Rust', look: { top: 'navy', bottom: 'charcoal', belt: 'rust' } },
+    { day: 6, label: 'Belt', look: { top: 'burgundy', bottom: 'charcoal', belt: 'burgundy' } },
+  ] as const;
+  const d7 = L.lessonFor(6, [...picks]);
+  assert.equal(d7.day, 7);
+  assert.equal(d7.choices[0].look.top, 'burgundy');
+  assert.equal(d7.choices[0].look.bottom, 'charcoal');
+  assert.equal(d7.demo.length, 4);
+  assert.equal(L.daySeven([]).choices.length, 3);
+  const text = L.timingText([{ at: '2026-12-18 14:00', day: 1, title: 'Your Anchor', warmup: 20000, lesson: 50000, apply: 30000, finish: 30000 }]);
+  assert.match(text, /total 130\.0s \(over 2 min\)/);
 });

@@ -3,13 +3,13 @@
  * Everything here is plain logic with no screens, so it can be tested.
  */
 
-export type GameAction = 'swipe' | 'outfit' | 'measure' | 'own';
+export type GameAction = 'swipe' | 'outfit' | 'measure' | 'own' | 'session';
 
 /** Points for each action. Building an outfit and measuring are worth the most, because they take the most effort. */
-export const XP_FOR: Record<GameAction, number> = { swipe: 2, outfit: 15, measure: 25, own: 10 };
+export const XP_FOR: Record<GameAction, number> = { swipe: 2, outfit: 15, measure: 25, own: 10, session: 20 };
 
-/** A day counts toward the streak after this many swipes, or one saved outfit. */
-export const DAILY_SWIPES = 10;
+/** Swipes in the daily session's warm-up. Since 2.5.0 a day counts toward the streak only once the session is finished. */
+export const DAILY_SWIPES = 5;
 
 export type Streak = {
   /** Days in a row with the daily goal met, up to and including lastDay. */
@@ -21,11 +21,13 @@ export type Streak = {
   today: string | null;
   todaySwipes: number;
   todayOutfits: number;
+  /** Daily sessions finished today. Saved data from before 2.5.0 has none. */
+  todaySessions?: number;
   /** Streak freezes in hand. Each one covers one missed day. Saved data from before freezes has none. */
   freezes?: number;
 };
 
-export const EMPTY_STREAK: Streak = { count: 0, best: 0, lastDay: null, today: null, todaySwipes: 0, todayOutfits: 0, freezes: 0 };
+export const EMPTY_STREAK: Streak = { count: 0, best: 0, lastDay: null, today: null, todaySwipes: 0, todayOutfits: 0, todaySessions: 0, freezes: 0 };
 
 /** A freeze is earned every this many days in a row, and he can hold this many at once. */
 export const FREEZE_EVERY = 7;
@@ -67,9 +69,9 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
 }
 
-/** True once today's goal is met. */
+/** True once today's goal is met: today's session is finished. Swipes and outfits still earn points but don't count. */
 export function goalMet(s: Streak, today: string): boolean {
-  return s.today === today && (s.todaySwipes >= DAILY_SWIPES || s.todayOutfits >= 1);
+  return s.today === today && (s.todaySessions ?? 0) >= 1;
 }
 
 /** Whole days missed since the goal was last met, not counting today, which can still be done. */
@@ -103,12 +105,13 @@ export function recordAction(
   now: Date,
 ): { streak: Streak; goalJustMet: boolean; freezeEarned: boolean; freezeUsed: boolean } {
   const today = dayKey(now);
-  const fresh = s.today === today ? s : { ...s, today, todaySwipes: 0, todayOutfits: 0 };
+  const fresh = s.today === today ? s : { ...s, today, todaySwipes: 0, todayOutfits: 0, todaySessions: 0 };
   const before = goalMet(fresh, today);
   const next: Streak = {
     ...fresh,
     todaySwipes: fresh.todaySwipes + (action === 'swipe' ? 1 : 0),
     todayOutfits: fresh.todayOutfits + (action === 'outfit' ? 1 : 0),
+    todaySessions: (fresh.todaySessions ?? 0) + (action === 'session' ? 1 : 0),
   };
   if (before || !goalMet(next, today)) return { streak: next, goalJustMet: false, freezeEarned: false, freezeUsed: false };
   let freezes = next.freezes ?? 0;
@@ -150,21 +153,20 @@ export function mascotLine(
   if (event === 'comeback')
     return freezeCovers(ctx.streak, ctx.today)
       ? `Welcome back. A streak freeze kept your ${live} day streak safe.`
-      : `Welcome back. ${DAILY_SWIPES} swipes today starts a fresh streak.`;
+      : 'Welcome back. Today\'s session starts a fresh streak.';
   if (event === 'streakMilestone') return `${live} days in a row. That's a real habit now.`;
   if (event === 'iqMilestone') return `Style IQ ${ctx.mark ?? ctx.xp}. Your eye is getting sharper.`;
   if (event === 'level') return `You reached ${levelFor(ctx.xp).level.name}. Nice work.`;
   if (event === 'freeze') return `${live} days in a row. You earned a streak freeze, so one missed day won't break it.`;
   if (event === 'saved') return `A streak freeze covered the day you missed. Still ${live} days in a row.`;
   if (event === 'bonus') return `Bonus! That swipe was worth ${BONUS_XP} extra points.`;
-  if (event === 'goal') return live > 1 ? `${live} days in a row. Keep it going tomorrow.` : 'Goal met for today. See you tomorrow.';
-  if (event === 'outfit') return 'Good outfit. That one counts for today.';
+  if (event === 'goal') return live > 1 ? `${live} days in a row. Keep it going tomorrow.` : 'Session done. See you tomorrow.';
+  if (event === 'outfit') return 'Good outfit. Saved to your outfits.';
   if (event === 'measure') return 'Measurements saved. Every pick fits better now.';
-  if (freezeCovers(ctx.streak, ctx.today)) return `A streak freeze is holding your ${live} day streak. ${DAILY_SWIPES} swipes today keeps it.`;
-  if (missedYesterday(ctx.streak, ctx.today)) return `You missed a day. ${DAILY_SWIPES} swipes starts a new streak.`;
+  if (freezeCovers(ctx.streak, ctx.today)) return `A streak freeze is holding your ${live} day streak. Today's session keeps it.`;
+  if (missedYesterday(ctx.streak, ctx.today)) return 'You missed a day. Today\'s session starts a new streak.';
   if (goalMet(ctx.streak, ctx.today)) return live > 1 ? `${live} day streak. Today is done.` : 'Today is done.';
-  const left = DAILY_SWIPES - (ctx.streak.today === ctx.today ? ctx.streak.todaySwipes : 0);
-  return live > 0 ? `${left} swipes keeps your ${live} day streak.` : `${left} swipes or one outfit starts a streak.`;
+  return live > 0 ? `Today's session keeps your ${live} day streak.` : 'Two minutes a day starts a streak.';
 }
 
 /** Streak lengths that get a big cheer from the mascot. */

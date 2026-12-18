@@ -9,6 +9,8 @@ import type { Taste } from '@/logic/logic';
 import { SAMPLE_PALETTE, type Palette } from '@/logic/palette';
 import type { Measurements, Outfit, ShopItem } from '@/logic/types';
 
+import type { Pick, SessionTiming } from '@/logic/lessons';
+
 import { pushFx } from './fx';
 
 export const EMPTY_MEASUREMENTS: Measurements = { chest: '', waist: '', hips: '', inseam: '', neck: '', sleeve: '', shoulders: '' };
@@ -51,6 +53,10 @@ type State = {
   nudgedOn: string | null;
   /** Version 2.4: the moving rigged robot. Off brings back the older drawn poses (kept until the rig is checked). */
   rigMascot: boolean;
+  /** Version 2.5: daily sessions finished (sets today's lesson), his lesson picks for Day 7, and each session's step times. */
+  sessionsDone: number;
+  picks: Pick[];
+  sessionLog: SessionTiming[];
   set: (p: Partial<State>) => void;
   own: (pieceId: string, uri: string) => void;
   /** Records a swipe. Pass award false when the screen gives the points itself, at the moment the card leaves. */
@@ -90,6 +96,9 @@ const initial = {
   measureRewarded: false,
   nudgedOn: null,
   rigMascot: true,
+  sessionsDone: 0,
+  picks: [] as Pick[],
+  sessionLog: [] as SessionTiming[],
 };
 
 export const useStore = create<State>()(

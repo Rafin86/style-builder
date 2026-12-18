@@ -171,6 +171,8 @@ export function GameFx() {
                 : fx.bonus
                   ? 'bonus'
                   : null;
+    // The session's finish screen does its own cheer, so only the points fly for it.
+    if (fx.action === 'session') return;
     // Milestones: a streak that just reached 3, 7, 14 or 30 days, or Style IQ passing a round mark.
     const mark = iqMilestoneCrossed(fx.before, fx.total);
     const big = fx.levelUp ? null : streakMilestone(s.streak, today, fx.goalJustMet) ? 'streakMilestone' : mark ? 'iqMilestone' : null;

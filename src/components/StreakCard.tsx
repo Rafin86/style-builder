@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 
-import { DAILY_SWIPES, dayKey, goalMet, levelFor, liveStreak } from '@/logic/game';
+import { dayKey, goalMet, levelFor, liveStreak } from '@/logic/game';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
@@ -16,7 +16,6 @@ export function StreakCard() {
   const today = dayKey(new Date());
   const live = liveStreak(streak, today);
   const done = goalMet(streak, today);
-  const swipes = streak.today === today ? streak.todaySwipes : 0;
   const lv = levelFor(xp);
   const freezes = streak.freezes ?? 0;
   return (
@@ -31,9 +30,9 @@ export function StreakCard() {
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ color: t.ink, fontSize: 14 }}>
-            {done ? 'Today is done' : `Today: ${Math.min(swipes, DAILY_SWIPES)} of ${DAILY_SWIPES} swipes, or one outfit`}
+            {done ? 'Today is done' : "Today's 2-minute session keeps your streak"}
           </Text>
-          <GradientBar height={6} progress={done ? 1 : Math.min(swipes / DAILY_SWIPES, 1)} track />
+          <GradientBar height={6} progress={done ? 1 : 0} track />
         </View>
       </View>
       <Text style={{ color: t.mute, fontSize: 12 }}>
