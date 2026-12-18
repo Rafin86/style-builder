@@ -627,3 +627,26 @@ test('a level needs the wardrobe before it as well as Style IQ', async () => {
   const owned = { 'white-tee': 'a', chinos: 'b' };
   assert.deepEqual(levelWardrobes(owned), [{ have: 2, need: 9 }]);
 });
+
+test('game outfits use the garment drawings, fully recoloured, with the right pieces', async () => {
+  const { outfitXml } = await import('../components/outfitXml');
+  const { CURRICULUM: lessons, hex: toHex } = await import('./lessons');
+  const h = (c?: string) => (c ? toHex(c as never) : undefined);
+  for (const l of lessons) {
+    // The palette lesson is built from his own picks, so it has no fixed looks to check here.
+    if (!l.check) continue;
+    for (const look of [l.check.right, l.check.wrong, ...(l.warmup?.cards ?? []).map((c) => c.look)]) {
+      const xml = outfitXml({ top: h(look.top)!, bottom: h(look.bottom)!, belt: h(look.belt), shoes: h(look.shoes), topKind: look.topKind, layer: h(look.layer), layerKind: look.layerKind, tie: h(look.tie), shoeKind: look.shoeKind, fit: look.fit, hem: look.hem });
+      assert.ok(!xml.includes('var(--'), `${l.title}: every colour filled in`);
+      assert.ok(xml.startsWith('<svg') && xml.includes('viewBox="6 6 88 170"'));
+    }
+  }
+  const white = '#F7F6F2';
+  const sneakers = outfitXml({ top: white, bottom: '#26345A', shoes: white, topKind: 'tee' });
+  const shoes = outfitXml({ top: white, bottom: '#26345A', shoes: '#4A3226' });
+  assert.notEqual(sneakers.length, shoes.length, 'white shoes draw as sneakers');
+  const belted = outfitXml({ top: white, bottom: '#26345A', belt: '#4A3226' });
+  const blazer = outfitXml({ top: white, bottom: '#26345A', belt: '#4A3226', layer: '#26345A', layerKind: 'blazer' });
+  assert.ok(belted.includes('#4A3226') || belted.includes('#4a3226'));
+  assert.ok(blazer.length > belted.length);
+});
