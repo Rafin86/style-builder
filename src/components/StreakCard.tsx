@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 
-import { dayKey, goalMet, iqTitle, levelFor, liveStreak } from '@/logic/game';
+import { dayKey, goalMet, iqTitle, liveStreak } from '@/logic/game';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
@@ -10,20 +10,18 @@ import { Tap } from './Tap';
 import { go } from './Iris';
 
 /**
- * Home's top strip, where the page title was: his Style IQ title, his score and how far to the next level.
- * Tapping it opens the level path.
+ * Home's top strip, where the page title was: his Style IQ title and score. Tapping it opens the level path.
  * The streak flame stays in the streak card below, where Daniel likes it.
  */
 export function TopStats() {
   const t = useTheme();
   const xp = useStore((s) => s.xp);
-  const lv = levelFor(xp);
   return (
     <Tap onPress={() => go.push('/path')} accessibilityLabel="Your Style IQ title, score and level path" style={{ flex: 1 }}>
       <Text numberOfLines={1} style={{ color: t.ink, fontSize: 15, fontWeight: '700' }}>
         {iqTitle(xp)}
         <Text style={{ color: t.mute, fontSize: 14, fontWeight: '500' }}>
-          {` · IQ ${xp}${lv.next ? ` · ${lv.toNext} to ${lv.next.name}` : ''} ›`}
+          {` · Style IQ ${xp} ›`}
         </Text>
       </Text>
     </Tap>
