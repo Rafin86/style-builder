@@ -6,7 +6,7 @@ import { choosePhoto, takePhoto } from '@/logic/camera';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
-import { ART_PAPER, PieceArt } from './PieceArt';
+import { PIECE_IMAGE, photoBg } from './images';
 import { RiseIn } from './Tap';
 import { Button, Field, Label } from './ui';
 import { go } from './Iris';
@@ -51,9 +51,10 @@ export function PieceSheet({ pieceId, onDone, onLeave }: { pieceId: string; onDo
           transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }, { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [90, 0] }) }],
         }}>
         {/* A square frame painted in the photo's own backdrop grey, with the whole photo inside it: nothing is cut off and there are no strips. */}
-        <View style={{ width: '100%', aspectRatio: 1, backgroundColor: isPhoto ? '#000' : ART_PAPER }}>
-          {isPhoto ? <Image source={{ uri: owned }} style={{ width: '100%', height: '100%' }} resizeMode="contain" /> : <PieceArt pieceId={pieceId} pad={36} />}
+        <View style={{ width: '100%', aspectRatio: 1, backgroundColor: isPhoto ? '#000' : photoBg(pieceId) }}>
+          <Image source={isPhoto ? { uri: owned } : PIECE_IMAGE[pieceId]} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
         </View>
+        {!isPhoto ? <Text style={{ position: 'absolute', bottom: 8, left: 10, fontSize: 10, color: '#6c6e70' }}>Example image, not a real product</Text> : null}
       </Animated.View>
       <RiseIn delay={120}>
         <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>{piece.name}</Text>
