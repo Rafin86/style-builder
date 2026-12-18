@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Animated, Image, Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CoachIcon } from '@/components/Coach';
@@ -143,6 +143,7 @@ const NEEDED: { cat: Category; label: string }[] = [
 function LockedBuild({ owned, style }: { owned: Record<string, string>; style: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const shake = useRef(new Animated.Value(0)).current;
+  const [nudge, setNudge] = useState(false);
   const have = (c: Category) => LEVEL_ONE.some((p) => p.category === c && owned[p.id]);
   const press = () => {
     if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -152,29 +153,35 @@ function LockedBuild({ owned, style }: { owned: Record<string, string>; style: S
       Animated.timing(shake, { toValue: -1, duration: 55, useNativeDriver: true }),
       Animated.timing(shake, { toValue: 0.6, duration: 55, useNativeDriver: true }),
       Animated.timing(shake, { toValue: 0, duration: 55, useNativeDriver: true }),
-    ]).start(() => {
-      const missing = NEEDED.find((n) => !have(n.cat));
-      const piece = missing && LEVEL_ONE.find((p) => p.category === missing.cat);
-      if (piece) router.push({ pathname: '/piece/[id]', params: { id: piece.id } });
-    });
+    ]).start();
+    // Locked means locked: a tap only shakes it and points at what's missing. Pieces are added from the wardrobe ring.
+    setNudge(true);
   };
   return (
     <Animated.View style={{ flex: 1, transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] }) }] }}>
       <Tap onPress={press} accessibilityLabel="Build an outfit is locked. Add a top, bottom and shoes to unlock outfits." style={[style, { flex: 1 }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Padlock colour={t.mute} />
-          <Text style={{ fontFamily: SERIF, fontSize: 17, color: t.ink, opacity: 0.7 }}>Build an outfit</Text>
+        {/* The same outfit art as the open card, greyed while locked, with the padlock on it. */}
+        <View style={{ flex: 1, minHeight: 50, alignSelf: 'stretch', alignItems: 'center' }}>
+          <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1, opacity: 0.7 }}>
+            <PaletteSvg name="outfit" muted background={t.surface} />
+          </View>
+          <View style={{ position: 'absolute', top: 0, right: 0, backgroundColor: t.surface, borderRadius: 12, padding: 4 }}>
+            <Padlock colour={t.mute} />
+          </View>
         </View>
-        <Text style={{ fontSize: 12, lineHeight: 16, color: t.mute }}>Add a top, bottom and shoes to unlock outfits</Text>
-        <View style={{ gap: 2, marginTop: 2 }}>
+        <Text style={{ fontFamily: SERIF, fontSize: 17, color: t.ink, opacity: 0.7 }}>Build an outfit</Text>
+        <Text style={{ fontSize: 11, lineHeight: 14, color: nudge ? t.a1 : t.mute, fontWeight: nudge ? '700' : '400' }}>
+          {nudge ? 'Still locked. Add pieces from your wardrobe below.' : 'Add a top, bottom and shoes to unlock'}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 2, marginTop: 2 }}>
           {NEEDED.map((n) => {
             const ok = have(n.cat);
             return (
-              <View key={n.cat} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View key={n.cat} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <View
                   style={{
-                    width: 14,
-                    height: 14,
+                    width: 13,
+                    height: 13,
                     borderRadius: 7,
                     backgroundColor: ok ? t.a1 : 'transparent',
                     borderWidth: 1.5,
@@ -182,9 +189,9 @@ function LockedBuild({ owned, style }: { owned: Record<string, string>; style: S
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}>
-                  {ok ? <Text style={{ color: t.a1ink, fontSize: 9, fontWeight: '800' }}>✓</Text> : null}
+                  {ok ? <Text style={{ color: t.a1ink, fontSize: 8, fontWeight: '800' }}>✓</Text> : null}
                 </View>
-                <Text style={{ fontSize: 12, color: ok ? t.ink : t.mute }}>{n.label}</Text>
+                <Text style={{ fontSize: 11, color: ok ? t.ink : t.mute }}>{n.label}</Text>
               </View>
             );
           })}
