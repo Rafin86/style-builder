@@ -189,7 +189,7 @@ function Warmup({ spec, onDone }: { spec: WarmupSpec; onDone: () => void }) {
   const t = useTheme();
   const cards = spec.cards;
   const [i, setI] = useState(0);
-  const [said, setSaid] = useState<{ ok: boolean; note: string; n: number } | null>(null);
+  const [said, setSaid] = useState<{ ok: boolean; note: string; n: number; side: 0 | 1 } | null>(null);
   const [right, setRight] = useState(0);
   const pos = useRef(new Animated.ValueXY()).current;
   const enter = useRef(new Animated.Value(0.86)).current;
@@ -202,21 +202,36 @@ function Warmup({ spec, onDone }: { spec: WarmupSpec; onDone: () => void }) {
     enter.setValue(0.86);
     Animated.spring(enter, { toValue: 1, friction: 5, tension: 160, useNativeDriver: false }).start();
   }, [i, enter]);
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (hold.current) clearTimeout(hold.current); }, []);
+  // After an answer the same card stays on screen with its reason under it, then moves on. A tap moves on sooner.
+  const next = (side: 0 | 1) => {
+    if (hold.current) clearTimeout(hold.current);
+    hold.current = null;
+    Animated.timing(pos, { toValue: { x: (side ? 1 : -1) * 600, y: -60 }, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => {
+      pos.setValue({ x: 0, y: 0 });
+      setSaid(null);
+      busy.current = false;
+      setI(iRef.current + 1);
+    });
+  };
   const answer = (side: 0 | 1) => {
-    if (busy.current || iRef.current >= cards.length) return;
+    if (iRef.current >= cards.length) return;
+    if (busy.current) {
+      // Already answered: a second tap or swipe just moves on.
+      if (hold.current) next(said?.side ?? side);
+      return;
+    }
     busy.current = true;
     const card = cards[iRef.current];
     const ok = side === card.side;
     if (ok) setRight((r) => r + 1);
-    setSaid({ ok, note: card.note, n: iRef.current });
-    // Points, chime and buzz the moment he lets go; the card then snaps away.
+    setSaid({ ok, note: card.note, n: iRef.current, side });
+    // Points, chime and buzz the moment he lets go; the card leans to his side and waits with its reason.
     useStore.getState().award('swipe');
     if (Platform.OS !== 'web') void Haptics.notificationAsync(ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
-    Animated.timing(pos, { toValue: { x: (side ? 1 : -1) * 600, y: -60 }, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => {
-      pos.setValue({ x: 0, y: 0 });
-      busy.current = false;
-      setI(iRef.current + 1);
-    });
+    Animated.spring(pos, { toValue: { x: (side ? 1 : -1) * 36, y: 0 }, friction: 6, tension: 140, useNativeDriver: false }).start();
+    hold.current = setTimeout(() => next(side), 1800);
   };
   const answerRef = useRef(answer);
   answerRef.current = answer;
@@ -226,6 +241,7 @@ function Warmup({ spec, onDone }: { spec: WarmupSpec; onDone: () => void }) {
       onPanResponderMove: (_e, g) => pos.setValue({ x: g.dx, y: g.dy * 0.3 }),
       onPanResponderRelease: (_e, g) => {
         if (Math.abs(g.dx) > 70 || Math.abs(g.vx) > 0.6) answerRef.current(g.dx > 0 ? 1 : 0);
+        else if (busy.current) Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 5, tension: 140, useNativeDriver: false }).start();
         else Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 5, tension: 140, useNativeDriver: false }).start();
       },
     }),
@@ -355,7 +371,6 @@ function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choi
     const look = pick?.look ?? check.right;
     return (
       <View style={{ flex: 1, gap: 10 }}>
-        <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textAlign: 'center' }}>PRACTICE</Text>
         <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink, textAlign: 'center' }}>{check.prompt}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
           <CoachIcon size={28} />
