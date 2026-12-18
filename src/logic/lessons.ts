@@ -40,7 +40,15 @@ export type Lesson = {
   takeaway: string;
   /** A hint of tomorrow's lesson, shown on the finish screen. */
   tomorrow: string;
+  /** The concept, read in the coach's chat bubble as the session opens. */
+  rule: string;
+  /** One short example of the rule, in the bubble after it. */
+  example: string;
+  /** The practice question: one look follows the rule, one doesn't, and each says why. */
+  check: Check;
 };
+
+export type Check = { prompt: string; right: Look; wrong: Look; why: string; whyNot: string };
 
 /** The colours a pick adds to his palette, saved for Day 7. */
 export type Pick = { day: number; label: string; look: Look };
@@ -66,6 +74,9 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
     ],
     takeaway: 'One anchor color. Everything else supports it.',
     tomorrow: 'Tomorrow: one accent, and only one.',
+    rule: 'Choose one anchor color for your top and build around it. Keep the bottom a calm neutral that stays put.',
+    example: 'Navy polo over charcoal slacks. Swap the polo to burgundy, and the slacks stay the same.',
+    check: { prompt: 'Which outfit has one anchor over a neutral base?', right: { top: 'burgundy', bottom: 'charcoal' }, wrong: { top: 'red', bottom: 'green' }, why: 'Burgundy is the one anchor. Charcoal stays calm underneath.', whyNot: 'Red and green both shout. Neither one is the base.' },
   },
   {
     day: 2,
@@ -84,6 +95,9 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
     ],
     takeaway: 'One accent pops. Two accents fight.',
     tomorrow: 'Tomorrow: which way your contrast goes.',
+    rule: 'Add one accent color, and put it in one place only: the shoes or the belt.',
+    example: 'Navy and charcoal with yellow shoes. Nothing else is yellow.',
+    check: { prompt: 'Which outfit has one accent in one place?', right: { ...base, shoes: 'yellow' }, wrong: { ...base, shoes: 'yellow', belt: 'red' }, why: 'One accent, one place. It pops.', whyNot: 'Yellow shoes and a red belt fight for attention.' },
   },
   {
     day: 3,
@@ -101,6 +115,9 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
     ],
     takeaway: 'Contrast has a direction. Choose it on purpose.',
     tomorrow: 'Tomorrow: the 60-30-10 split.',
+    rule: 'Contrast has a direction. A light top over a dark bottom feels grounded. Flip it and it feels bold.',
+    example: 'Cream over navy is easy for any day. Navy over cream says summer.',
+    check: { prompt: 'Which outfit is light on top and dark below?', right: { top: 'cream', bottom: 'navy' }, wrong: { top: 'navy', bottom: 'cream' }, why: 'Cream above navy. Grounded and easy.', whyNot: 'That one is flipped: dark on top, light below.' },
   },
   {
     day: 4,
@@ -119,6 +136,9 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
     ],
     takeaway: '60 anchor, 30 support, 10 pop.',
     tomorrow: 'Tomorrow: neutrals are colors too.',
+    rule: 'Split the outfit 60-30-10: most of it in one color, about a third in a second, and a small pop of a third.',
+    example: 'Sage top is the 60, cream slacks the 30, a rust belt and shoes the 10.',
+    check: { prompt: 'Which outfit follows 60-30-10?', right: { top: 'sage', bottom: 'cream', belt: 'rust', shoes: 'rust' }, wrong: { top: 'yellow', bottom: 'rust', belt: 'sage', shoes: 'sage' }, why: 'Sage leads, cream supports, rust is the small pop.', whyNot: 'Yellow and rust both shout. Nothing is the calm 60.' },
   },
   {
     day: 5,
@@ -139,6 +159,9 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
     ],
     takeaway: 'Neutrals never clash. Build on them.',
     tomorrow: 'Tomorrow: match one thing.',
+    rule: 'Navy, charcoal, olive and cream are neutrals. They go with each other and with almost anything.',
+    example: 'Any of the four over cream slacks works, every time.',
+    check: { prompt: 'Which outfit is all neutrals?', right: { top: 'olive', bottom: 'cream' }, wrong: { top: 'red', bottom: 'cream' }, why: 'Olive and cream are both neutrals. Nothing clashes.', whyNot: 'Red is not a neutral. It is an accent.' },
   },
   {
     day: 6,
@@ -157,6 +180,9 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
     ],
     takeaway: 'Repeat one color. Instant intention.',
     tomorrow: 'Tomorrow: your week, your palette.',
+    rule: 'Repeat the color of your top once, in the shoes or the belt. One echo makes the outfit look planned.',
+    example: 'Burgundy polo, charcoal slacks, burgundy shoes.',
+    check: { prompt: 'Which outfit repeats one color?', right: { top: 'burgundy', bottom: 'charcoal', shoes: 'burgundy' }, wrong: { top: 'burgundy', bottom: 'charcoal', shoes: 'gray' }, why: 'The shoes echo the burgundy. It looks planned.', whyNot: 'Gray shoes echo nothing. The link is gone.' },
   },
 ];
 
@@ -200,6 +226,15 @@ export function daySeven(picks: Pick[]): Lesson {
     ],
     takeaway: 'This is your palette. Week one, done.',
     tomorrow: 'Next: Range, where fit comes in.',
+    rule: 'This week you learned six rules: an anchor, one accent, contrast, 60-30-10, neutrals and one echo. Together they make your own palette.',
+    example: `Your picks point to a ${top} top, a ${bottom} base and a ${accent} accent.`,
+    check: {
+      prompt: 'Which outfit is your palette?',
+      right: best,
+      wrong: { top: 'red', bottom: 'green', belt: 'yellow' },
+      why: 'Your anchor, your base and your accent.',
+      whyNot: 'Red, green and yellow at once. Too many voices.',
+    },
   };
 }
 

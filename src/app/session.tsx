@@ -4,7 +4,9 @@ import { Animated, Easing, Image, PanResponder, Platform, Text, View } from 'rea
 
 import { Confetti } from '@/components/GameFx';
 import { go } from '@/components/Iris';
-import { CountUp, Flame, OutfitFlat, Pop, PopText, type OutfitColours } from '@/components/Juice';
+import { CoachBubble, CoachIcon, LookCard } from '@/components/Coach';
+import { Ring } from '@/components/ItemRing';
+import { CountUp, Flame, Pop, PopText } from '@/components/Juice';
 import { PIECE_IMAGE, photoBg } from '@/components/images';
 import { RiseIn, Tap } from '@/components/Tap';
 import { Button, Screen } from '@/components/ui';
@@ -15,11 +17,10 @@ import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
 type Step = 'warmup' | 'lesson' | 'apply' | 'finish';
-const STEPS: Step[] = ['warmup', 'lesson', 'apply', 'finish'];
+// The lesson comes first, as the coach's bubble over the warm-up; tapping away from it starts the game.
+const STEPS: Step[] = ['lesson', 'warmup', 'apply', 'finish'];
+const STEP_NAMES: Record<Step, string> = { lesson: 'Lesson', warmup: 'Warm-up', apply: 'Practice', finish: 'Done' };
 
-const tick = () => {
-  if (Platform.OS !== 'web') void Haptics.selectionAsync();
-};
 
 /** Warm-up cards: pieces he owns first, topped up with the starter garments when his capsule is short. */
 function warmupCards(owned: Record<string, string>) {
@@ -31,37 +32,16 @@ function warmupCards(owned: Record<string, string>) {
   });
 }
 
-/** A lesson look as garment colours. */
-function lookColours(look: Look): OutfitColours {
-  return { top: hex(look.top)!, bottom: hex(look.bottom)!, shoes: hex(look.shoes), belt: hex(look.belt) };
-}
-
-/**
- * The outfit laid flat, as tall as the space allows. Each change of colour flows down the garments,
- * and the whole outfit gives a small bounce.
- */
-function BigOutfit({ look, bump, max = 440 }: { look: Look; bump?: number; max?: number }) {
-  const [h, setH] = useState(0);
-  const key = `${look.top}.${look.bottom}.${look.shoes ?? ''}.${look.belt ?? ''}.${bump ?? 0}`;
-  return (
-    <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-      {h > 0 ? (
-        <Pop bump={key} from={0.93}>
-          <OutfitFlat colours={lookColours(look)} height={Math.min(h * 0.94, max)} />
-        </Pop>
-      ) : null}
-    </View>
-  );
-}
-
 /** One segment of the progress bar: it springs full and glows in the palette colour. */
-function StepBar({ on, colour, track }: { on: boolean; colour: string; track: string }) {
+function StepBar({ on, now, name, colour, track }: { on: boolean; now: boolean; name: string; colour: string; track: string }) {
+  const t = useTheme();
   const v = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
     Animated.spring(v, { toValue: on ? 1 : 0, friction: 7, tension: 70, useNativeDriver: true }).start();
   }, [on, v]);
   return (
-    <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: track }}>
+    <View style={{ flex: 1, gap: 4 }}>
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: track }}>
       <Animated.View
         style={{
           position: 'absolute',
@@ -78,11 +58,18 @@ function StepBar({ on, colour, track }: { on: boolean; colour: string; track: st
         }}
       />
     </View>
+      <Pop bump={now} from={now ? 0.7 : 1}>
+        <Text style={{ fontSize: 11, textAlign: 'center', fontWeight: now ? '800' : '600', color: now ? colour : on ? t.ink : t.mute, letterSpacing: 0.4 }}>
+          {name}
+        </Text>
+      </Pop>
+    </View>
   );
 }
 
 /**
- * The daily session: warm-up swipes, one lesson shown on the outfit, one pick, and a finish screen.
+ * The daily session, as style coaching: the coach's lesson in a chat bubble, warm-up swipes, practice on the
+ * lesson's rule, his own pick, and a finish screen that repeats the rule.
  * Capped at two minutes; each step's time is logged for tuning the lessons.
  */
 export default function Session() {
@@ -94,7 +81,7 @@ export default function Session() {
     return lessonFor(s.sessionsDone, s.picks);
   });
   const cards = useMemo(() => warmupCards(owned), [owned]);
-  const [step, setStep] = useState<Step>('warmup');
+  const [step, setStep] = useState<Step>('lesson');
   const [pick, setPick] = useState<Choice | null>(null);
   const [overTime, setOverTime] = useState(false);
 
@@ -104,7 +91,7 @@ export default function Session() {
   const times = useRef<Partial<Record<Step, number>>>({});
   const logged = useRef(false);
   const counted = useRef(false);
-  const stepRef = useRef<Step>('warmup');
+  const stepRef = useRef<Step>('lesson');
   stepRef.current = step;
 
   const writeLog = (left?: Step) => {
@@ -173,21 +160,26 @@ export default function Session() {
   const index = STEPS.indexOf(step);
   return (
     <Screen>
-      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 8, gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Tap onPress={() => go.back()} accessibilityLabel="Leave the session" hitSlop={12}>
-            <Text style={{ color: t.mute, fontSize: 22 }}>×</Text>
-          </Tap>
-          <View style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
-            {STEPS.map((s, i) => (
-              <StepBar key={s} on={i <= index} colour={t.a1} track={t.line} />
-            ))}
+      <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 8, gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+            <Tap onPress={() => go.back()} accessibilityLabel="Leave the session" hitSlop={12}>
+              <Text style={{ color: t.mute, fontSize: 22, marginTop: -6 }}>×</Text>
+            </Tap>
+            <View style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
+              {STEPS.map((s, i) => (
+                <StepBar key={s} on={i <= index} now={i === index} name={STEP_NAMES[s]} colour={t.a1} track={t.line} />
+              ))}
+            </View>
           </View>
+          <Text numberOfLines={1} style={{ color: t.mute, fontSize: 12, fontWeight: '700', letterSpacing: 1.1 }}>
+            STYLE COACHING · LESSON {lesson.day}: {lesson.title.toUpperCase()}
+          </Text>
+          {step === 'lesson' || step === 'warmup' ? <Warmup cards={cards} onDone={() => goTo('apply')} /> : null}
+          {step === 'apply' ? <Practice lesson={lesson} pick={pick} onPick={setPick} onDone={() => goTo('finish')} /> : null}
+          {step === 'finish' ? <Finish lesson={lesson} pick={pick} overTime={overTime} onDone={done} /> : null}
         </View>
-        {step === 'warmup' ? <Warmup cards={cards} onDone={() => goTo('lesson')} /> : null}
-        {step === 'lesson' ? <LessonDemo lesson={lesson} onDone={() => goTo('apply')} /> : null}
-        {step === 'apply' ? <Apply lesson={lesson} pick={pick} onPick={setPick} onDone={() => goTo('finish')} /> : null}
-        {step === 'finish' ? <Finish lesson={lesson} pick={pick} overTime={overTime} onDone={done} /> : null}
+        {step === 'lesson' ? <CoachBubble lesson={lesson} onClose={() => goTo('warmup')} /> : null}
       </View>
     </Screen>
   );
@@ -275,139 +267,136 @@ function Warmup({ cards, onDone }: { cards: { id: string; name: string; image: n
   );
 }
 
-/** Step 2: the outfit shows the idea, one change at a time, each change flowing down the garments. */
-function LessonDemo({ lesson, onDone }: { lesson: Lesson; onDone: () => void }) {
-  const t = useTheme();
-  const [frame, setFrame] = useState(-1);
-  const FRAME_MS = 1700;
-  useEffect(() => {
-    // A beat for the opening line, then one change every FRAME_MS.
-    const first = setTimeout(() => setFrame(0), 900);
-    return () => clearTimeout(first);
-  }, []);
-  useEffect(() => {
-    if (frame < 0 || frame >= lesson.demo.length - 1) return;
-    const id = setTimeout(() => setFrame((f) => f + 1), FRAME_MS);
-    return () => clearTimeout(id);
-  }, [frame, lesson.demo.length]);
-  // A light tick with each change, so the colour change is felt as well as seen.
-  useEffect(() => {
-    if (frame > 0) tick();
-  }, [frame]);
-  const shown = lesson.demo[Math.max(frame, 0)];
-  const last = frame >= lesson.demo.length - 1;
-  return (
-    <View style={{ flex: 1, gap: 10 }}>
-      <Text style={{ color: t.mute, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase' }}>Day {lesson.day}</Text>
-      <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>{lesson.title}</Text>
-      <View style={{ flex: 1 }}>
-        <BigOutfit look={shown.look} />
-        {lesson.day === 4 ? (
-          <View style={{ position: 'absolute', right: 0, top: '30%' }}>
-            <Bars frame={frame} />
-          </View>
-        ) : null}
-      </View>
-      <View style={{ minHeight: 54, justifyContent: 'center' }}>
-        <PopText style={{ fontFamily: SERIF, fontSize: 20, color: t.ink, textAlign: 'center' }}>{frame < 0 ? lesson.intro : shown.caption}</PopText>
-      </View>
-      <Pop bump={last} from={last ? 0.8 : 1}>
-        <Button title="Got it" disabled={!last} onPress={onDone} style={{ marginBottom: 8 }} />
-      </Pop>
-    </View>
-  );
-}
+/** The size of an outfit card on the session's rings. */
+const CARD_W = 116;
+const CARD_H = 178;
 
-/** One of Day 4's bars, springing out to its share. */
-function BarFill({ pct, colour, on, track }: { pct: number; colour: string; on: boolean; track: string }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.spring(v, { toValue: on ? 1 : 0, friction: 6, tension: 80, useNativeDriver: true }).start();
-  }, [on, v]);
-  return (
-    <View style={{ height: 10, backgroundColor: track, borderRadius: 5, overflow: 'hidden' }}>
-      <Animated.View style={{ height: 10, width: `${pct}%`, backgroundColor: colour, borderRadius: 5, transformOrigin: 'left', transform: [{ scaleX: v }] }} />
-    </View>
-  );
-}
-
-/** Day 4's 60-30-10 bars, filling one at a time beside the outfit. */
-function Bars({ frame }: { frame: number }) {
+/**
+ * Step 3, practice: the question names the lesson's rule, and the ring holds one outfit that follows it and
+ * one that doesn't. He spins and taps the one he means; either way the coach says why. Then he makes it his
+ * own, spinning the ring of choices to the one he'd wear.
+ */
+function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choice | null; onPick: (c: Choice) => void; onDone: () => void }) {
   const t = useTheme();
-  const rows = [
-    { pct: 60, colour: hex('sage')! },
-    { pct: 30, colour: hex('cream')! },
-    { pct: 10, colour: hex('rust')! },
-  ];
-  return (
-    <View style={{ gap: 8, width: 84 }}>
-      {rows.map((r, i) => (
-        <View key={r.pct} style={{ gap: 2 }}>
-          <Text style={{ color: t.ink, fontSize: 12 }}>{r.pct}%</Text>
-          <BarFill pct={r.pct} colour={r.colour} on={frame >= i} track={t.line} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** Step 3: he picks one look; the outfit changes to it with a pop and a burst of its colours. */
-function Apply({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choice | null; onPick: (c: Choice) => void; onDone: () => void }) {
-  const t = useTheme();
+  const [phase, setPhase] = useState<'check' | 'pick'>('check');
+  const [result, setResult] = useState<'right' | 'wrong' | null>(null);
+  const [missed, setMissed] = useState(false);
   const [play, setPlay] = useState(0);
-  const look = pick?.look ?? lesson.demo[0].look;
-  const c = lookColours(look);
+  const shake = useRef(new Animated.Value(0)).current;
+  const check = lesson.check;
+  // Which side the right outfit starts on changes from day to day, so it can't be learned by place.
+  const looks: Look[] = lesson.day % 2 ? [check.wrong, check.right] : [check.right, check.wrong];
+  const isRight = (i: number) => looks[i] === check.right;
+
+  const answer = (i: number) => {
+    if (result === 'right') return;
+    if (isRight(i)) {
+      setResult('right');
+      setPlay((p) => p + 1);
+      if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      setResult('wrong');
+      setMissed(true);
+      if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      shake.setValue(0);
+      Animated.sequence([
+        Animated.timing(shake, { toValue: 1, duration: 60, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: -1, duration: 60, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: 0.6, duration: 60, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: true }),
+      ]).start();
+    }
+  };
+
+  if (phase === 'check') {
+    const look = pick?.look ?? check.right;
+    return (
+      <View style={{ flex: 1, gap: 10 }}>
+        <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>{check.prompt}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <CoachIcon size={28} />
+          <Text style={{ flex: 1, color: t.mute, fontSize: 14 }}>Rule: {lesson.takeaway}</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <Animated.View style={{ transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-14, 14] }) }] }}>
+            <Ring
+              count={looks.length}
+              width={CARD_W}
+              height={CARD_H}
+              onPick={answer}
+              renderCard={(i, front) => (
+                <Pop bump={front && result === 'right' && isRight(i) ? play : 'still'} from={0.85} style={{ flex: 1 }}>
+                  <LookCard
+                    look={looks[i]}
+                    style={{ flex: 1, borderWidth: 3, borderColor: result === 'right' && isRight(i) ? t.a1 : 'transparent', opacity: missed && !isRight(i) && result === 'right' ? 0.5 : 1 }}
+                  />
+                </Pop>
+              )}
+            />
+          </Animated.View>
+          {result === 'right' ? (
+            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+              <Confetti key={play} colours={[hex(look.top)!, hex(look.bottom)!, t.a1, t.a2]} count={24} reach={1.8} style={{ left: '50%', top: '45%' }} />
+            </View>
+          ) : null}
+        </View>
+        <View style={{ minHeight: 56, justifyContent: 'center' }}>
+          {result ? (
+            <PopText style={{ fontFamily: SERIF, fontSize: 18, color: result === 'right' ? t.ink : t.mute, textAlign: 'center' }}>
+              {result === 'right' ? `Right. ${check.why}` : `Not quite. ${check.whyNot} Spin and try again.`}
+            </PopText>
+          ) : (
+            <Text style={{ color: t.mute, fontSize: 14, textAlign: 'center' }}>Spin the ring, then tap the outfit in front to choose it.</Text>
+          )}
+        </View>
+        <Pop bump={result === 'right'} from={result === 'right' ? 0.8 : 1}>
+          <Button title="Next: make it yours" disabled={result !== 'right'} onPress={() => setPhase('pick')} style={{ marginBottom: 8 }} />
+        </Pop>
+      </View>
+    );
+  }
+
   return (
     <View style={{ flex: 1, gap: 10 }}>
+      <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2 }}>MAKE IT YOURS</Text>
       <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>{lesson.question}</Text>
-      <View style={{ flex: 1 }}>
-        <BigOutfit look={look} bump={play} />
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <Ring
+          count={lesson.choices.length}
+          width={CARD_W}
+          height={CARD_H}
+          label={(i) => lesson.choices[i]?.label}
+          onFront={(i) => {
+            const ch = lesson.choices[i];
+            if (ch && ch.label !== pick?.label) onPick(ch);
+          }}
+          onPick={() => {
+            setPlay((p) => p + 1);
+            if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          }}
+          renderCard={(i, front) => (
+            <Pop bump={front ? play : 'still'} from={0.86} style={{ flex: 1 }}>
+              <LookCard look={lesson.choices[i].look} style={{ flex: 1, borderWidth: 3, borderColor: front ? t.a1 : 'transparent' }} />
+            </Pop>
+          )}
+        />
         {play ? (
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-            <Confetti key={play} colours={[c.top, c.bottom, t.a1, c.shoes ?? t.a2]} count={22} reach={1.7} style={{ left: '50%', top: '38%' }} />
+            <Confetti key={play} colours={[hex(pick?.look.top)!, hex(pick?.look.bottom)!, t.a1, t.a2]} count={22} reach={1.7} style={{ left: '50%', top: '42%' }} />
           </View>
         ) : null}
       </View>
       <View style={{ minHeight: 26, justifyContent: 'center' }}>
         {pick ? <PopText style={{ fontFamily: SERIF, fontSize: 18, color: t.ink, textAlign: 'center' }}>{pick.line}</PopText> : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {lesson.choices.map((ch) => {
-          const on = pick?.label === ch.label;
-          return (
-            <Tap
-              key={ch.label}
-              depth={0.88}
-              onPress={() => {
-                onPick(ch);
-                setPlay((p) => p + 1);
-                if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              }}
-              accessibilityLabel={ch.label}
-              style={{ flex: 1 }}>
-              <Pop
-                bump={on ? play : 'off'}
-                from={on ? 0.82 : 1}
-                style={{ alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 4, backgroundColor: t.surface, borderWidth: 2, borderColor: on ? t.a1 : 'transparent' }}>
-                <View style={{ flexDirection: 'row', gap: 3 }}>
-                  {[ch.look.top, ch.look.bottom, ch.look.shoes ?? ch.look.belt].filter(Boolean).map((k, j) => (
-                    <View key={j} style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: hex(k), borderWidth: 1, borderColor: t.line }} />
-                  ))}
-                </View>
-                <Text style={{ color: t.ink, fontSize: 13, textAlign: 'center' }}>{ch.label}</Text>
-              </Pop>
-            </Tap>
-          );
-        })}
-      </View>
-      <Pop bump={!!pick} from={pick ? 0.8 : 1}>
+      <Pop bump={pick?.label ?? ''} from={0.92}>
         <Button title="Wear it" disabled={!pick} onPress={onDone} style={{ marginBottom: 8 }} />
       </Pop>
     </View>
   );
 }
 
-/** Step 4: confetti, Style IQ counting up, the streak flame growing, then the takeaway and tomorrow. */
+/** Step 4: confetti, Style IQ counting up, the streak flame growing, then today's rule again and tomorrow. */
 function Finish({ lesson, pick, overTime, onDone }: { lesson: Lesson; pick: Choice | null; overTime: boolean; onDone: () => void }) {
   const t = useTheme();
   // The score before this session's points land, so it can count up to the new one.
@@ -415,8 +404,7 @@ function Finish({ lesson, pick, overTime, onDone }: { lesson: Lesson; pick: Choi
   const xp = useStore((s) => s.xp);
   const streak = useStore((s) => s.streak);
   const live = liveStreak(streak, dayKey(new Date()));
-  const look = pick?.look ?? lesson.demo[lesson.demo.length - 1].look;
-  const c = lookColours(look);
+  const look = pick?.look ?? lesson.check.right;
   return (
     <View style={{ flex: 1, gap: 12, alignItems: 'center' }}>
       <RiseIn style={{ alignSelf: 'flex-start' }}>
@@ -424,10 +412,10 @@ function Finish({ lesson, pick, overTime, onDone }: { lesson: Lesson; pick: Choi
       </RiseIn>
       <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
         <Pop bump="finish" from={0.6}>
-          <OutfitFlat colours={c} height={190} />
+          <LookCard look={look} style={{ width: 118, height: 180 }} />
         </Pop>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-          <Confetti colours={[...t.grad, t.a1, c.top]} count={36} reach={2.3} style={{ left: '50%', top: '45%' }} />
+          <Confetti colours={[...t.grad, t.a1, hex(look.top)!]} count={36} reach={2.3} style={{ left: '50%', top: '45%' }} />
         </View>
       </View>
       <RiseIn delay={150} style={{ flexDirection: 'row', gap: 28, alignItems: 'center' }}>
@@ -441,7 +429,8 @@ function Finish({ lesson, pick, overTime, onDone }: { lesson: Lesson; pick: Choi
           <CountUp from={from} to={xp} style={{ fontFamily: SERIF, fontSize: 30, color: t.ink }} />
         </View>
       </RiseIn>
-      <RiseIn delay={450}>
+      <RiseIn delay={450} style={{ alignItems: 'center', gap: 4 }}>
+        <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2 }}>{"TODAY'S RULE"}</Text>
         <Text style={{ fontFamily: SERIF, fontSize: 21, color: t.ink, textAlign: 'center' }}>{lesson.takeaway}</Text>
       </RiseIn>
       <RiseIn delay={650}>

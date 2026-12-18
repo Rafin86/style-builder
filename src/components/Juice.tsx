@@ -1,6 +1,9 @@
+import * as Haptics from 'expo-haptics';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Easing, Platform, Pressable, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect } from 'react-native-svg';
+
+import { GradientHeart } from './ui';
 
 /**
  * Small pieces of motion shared across the app so every press, pick and finish answers with some bounce.
@@ -229,4 +232,72 @@ export function CountUp({ from, to, style, ms = 900 }: { from: number; to: numbe
     return () => v.removeListener(id);
   }, [to, v, ms]);
   return <Animated.Text style={style}>{n}</Animated.Text>;
+}
+
+/**
+ * The heart in Home's corner, which opens the wish list and saved list. A press squashes it, it bounces
+ * back big, a little bubble of hearts floats up, and the phone gives a buzz; the list opens as the bounce
+ * settles, so the press is always seen and felt first.
+ */
+export function HeartButton({ size = 26, onPress }: { size?: number; onPress: () => void }) {
+  const s = useRef(new Animated.Value(1)).current;
+  const [burst, setBurst] = useState(0);
+  const busy = useRef(false);
+  const press = () => {
+    if (busy.current) return;
+    busy.current = true;
+    if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setBurst((b) => b + 1);
+    Animated.sequence([
+      Animated.timing(s, { toValue: 0.7, duration: 80, useNativeDriver: true }),
+      Animated.spring(s, { toValue: 1.35, friction: 3, tension: 260, useNativeDriver: true }),
+      Animated.spring(s, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }),
+    ]).start();
+    setTimeout(() => {
+      busy.current = false;
+      onPress();
+    }, 420);
+  };
+  return (
+    <Pressable onPress={press} hitSlop={14} accessibilityRole="button" accessibilityLabel="Wish list and saved list" style={{ width: size + 12, height: size + 12, alignItems: 'center', justifyContent: 'center', zIndex: 5 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+        {burst ? <HeartBubbles key={burst} size={size} /> : null}
+      </View>
+      <Animated.View pointerEvents="none" style={{ transform: [{ scale: s }] }}>
+        <GradientHeart size={size} />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** Six small hearts that float up and out from the big one and fade. */
+function HeartBubbles({ size }: { size: number }) {
+  const parts = useRef(
+    Array.from({ length: 6 }, (_, i) => ({ v: new Animated.Value(0), dx: (i - 2.5) * 10 + [3, -2, 4, -4, 2, -3][i], rise: 34 + [14, 4, 22, 10, 18, 6][i], small: 0.35 + [0.1, 0.22, 0.05, 0.18, 0.12, 0.25][i] })),
+  ).current;
+  useEffect(() => {
+    Animated.stagger(
+      45,
+      parts.map((p) => Animated.timing(p.v, { toValue: 1, duration: 620, easing: Easing.out(Easing.quad), useNativeDriver: true })),
+    ).start();
+  }, [parts]);
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Animated.View
+          key={i}
+          style={{
+            position: 'absolute',
+            opacity: p.v.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 0.9, 0] }),
+            transform: [
+              { translateX: p.v.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
+              { translateY: p.v.interpolate({ inputRange: [0, 1], outputRange: [0, -p.rise] }) },
+              { scale: p.v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.2, p.small * 1.2, p.small] }) },
+            ],
+          }}>
+          <GradientHeart size={size} />
+        </Animated.View>
+      ))}
+    </>
+  );
 }

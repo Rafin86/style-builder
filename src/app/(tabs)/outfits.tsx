@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Image, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { PIECE_IMAGE } from '@/components/images';
+import { Ring } from '@/components/ItemRing';
 import { Button, Label, Screen } from '@/components/ui';
 import { pieceById } from '@/logic/catalog';
 import { outfitUnlocked } from '@/logic/logic';
 import type { Outfit } from '@/logic/types';
 import { useStore } from '@/state/store';
-import { SERIF, useTheme } from '@/state/theme';
+import { useTheme } from '@/state/theme';
 import { Tap } from '@/components/Tap';
 import { go } from '@/components/Iris';
 
@@ -49,14 +50,11 @@ export default function Outfits() {
   return (
     <Screen edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, gap: 14, paddingBottom: 30 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ fontFamily: SERIF, fontSize: 28, color: t.ink }}>Outfits</Text>
-          {outfitUnlocked(owned) ? (
-            <Text onPress={() => go.push('/build')} style={{ color: t.a1, fontSize: 14, fontWeight: '600' }}>
-              + New
-            </Text>
-          ) : null}
-        </View>
+        {outfitUnlocked(owned) ? (
+          <Text onPress={() => go.push('/build')} style={{ alignSelf: 'flex-end', color: t.a1, fontSize: 14, fontWeight: '600' }}>
+            + New
+          </Text>
+        ) : null}
         {outfits.length === 0 ? (
           <View style={{ gap: 12, paddingTop: 20 }}>
             <Text style={{ color: t.mute, fontSize: 15, lineHeight: 22 }}>
@@ -67,11 +65,13 @@ export default function Outfits() {
         ) : (
           <>
             <Label>Recent</Label>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              {outfits.slice(0, 6).map((o) => (
-                <Collage key={o.id} outfit={o} w={110} />
-              ))}
-            </ScrollView>
+            <Ring
+              count={Math.min(outfits.length, 6)}
+              width={84}
+              height={109}
+              label={(i) => (outfits[i]?.worn ? `Worn ${outfits[i].worn}x` : 'Saved')}
+              renderCard={(i) => <Collage outfit={outfits[i]} w={84} />}
+            />
             <TextInput
               value={q}
               onChangeText={setQ}

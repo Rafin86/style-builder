@@ -31,7 +31,6 @@ export default function Profile() {
   return (
     <Screen edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, gap: 16, paddingBottom: 40 }}>
-        <Text style={{ fontFamily: SERIF, fontSize: 28, color: t.ink }}>Profile</Text>
         <View style={{ gap: 8 }}>
           <Label>Current level</Label>
           <Text style={{ fontFamily: SERIF, fontSize: 22, color: t.ink }}>Level one: Foundation</Text>

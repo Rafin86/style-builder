@@ -1,36 +1,57 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, PanResponder, Pressable, Text, View, type GestureResponderEvent, type ImageSourcePropType } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Image, PanResponder, Pressable, Text, View, type GestureResponderEvent, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 
 import { cardAt, cardPose, ringRadius, RING_REF, TURN_MS, type CardPose } from '@/logic/ring';
 import { useTheme } from '@/state/theme';
 
 export type RingItem = { id: string; name: string; image: ImageSourcePropType; marked?: boolean };
 
-const W = RING_REF.width;
-const H = RING_REF.height;
 const EASE = Easing.bezier(0.2, 0.8, 0.25, 1);
-/** How far a finger drags to turn the ring by one card. */
-const DRAG_PER_CARD = W * 0.9;
 /** Points along the ring that each card's pose is worked out at; the app blends between them. */
 const SAMPLES_PER_CARD = 12;
+/** A ring with fewer cards than this repeats them, so it stays wide and round instead of a lone card. */
+const MIN_CARDS = 8;
 
 /** The card's place round the ring from the front, from -count/2 to count/2. */
 const offsetOf = (i: number, pos: number, n: number) => ((((i - pos) % n) + n + n / 2) % n) - n / 2;
 
 /**
- * The items carousel: his capsule's pieces on a 3D ring that turns like a merry-go-round. The front card
- * faces him full size; the rest curve away, shrinking and fading round the back, and come back round the
- * other side. Drag to spin it, and it settles on the nearest card. Tap a side card to bring it to the front.
- * Tapping the front card picks it (onPick), and its name shows under the ring.
+ * The carousel Daniel approved, for any set of cards: a 3D ring that turns like a merry-go-round. The front
+ * card faces him full size; the rest curve away, shrinking and fading round the back, and come back round the
+ * other side. Drag to spin it, and it settles on the nearest card; tap a side card to bring it to the front.
+ * Tapping the front card picks it. `count` is how many different cards there are; a short set repeats round
+ * the ring. `onFront` hears which card is in front, and `label` names it under the ring.
  */
-export function ItemRing({ items, onPick }: { items: RingItem[]; onPick: (id: string, e: GestureResponderEvent) => void }) {
+export function Ring({
+  count,
+  width = RING_REF.width,
+  height = RING_REF.height,
+  renderCard,
+  label,
+  onFront,
+  onPick,
+  cardStyle,
+}: {
+  count: number;
+  width?: number;
+  height?: number;
+  renderCard: (i: number, front: boolean) => ReactNode;
+  label?: (i: number) => string | undefined;
+  onFront?: (i: number) => void;
+  onPick?: (i: number, e: GestureResponderEvent) => void;
+  cardStyle?: (i: number) => StyleProp<ViewStyle>;
+}) {
   const t = useTheme();
-  const n = items.length;
-  const radius = ringRadius(n);
+  const reps = count > 0 ? Math.ceil(MIN_CARDS / count) : 0;
+  const n = count * reps;
+  const radius = ringRadius(n, width);
+  const dragPerCard = width * 0.9;
   const pos = useRef(new Animated.Value(0)).current;
   const now = useRef(0);
   const [front, setFront] = useState(0);
+  const onFrontRef = useRef(onFront);
+  onFrontRef.current = onFront;
 
   useEffect(() => {
     const id = pos.addListener(({ value }) => {
@@ -40,6 +61,10 @@ export function ItemRing({ items, onPick }: { items: RingItem[]; onPick: (id: st
     });
     return () => pos.removeListener(id);
   }, [pos, n]);
+
+  useEffect(() => {
+    if (count) onFrontRef.current?.(front % count);
+  }, [front, count]);
 
   const turnTo = (target: number) => {
     const from = cardAt(now.current, n);
@@ -59,17 +84,17 @@ export function ItemRing({ items, onPick }: { items: RingItem[]; onPick: (id: st
         onPanResponderGrant: () => {
           pos.stopAnimation((v) => (drag.current.start = v));
         },
-        onPanResponderMove: (_, g) => pos.setValue(drag.current.start - g.dx / DRAG_PER_CARD),
+        onPanResponderMove: (_, g) => pos.setValue(drag.current.start - g.dx / dragPerCard),
         onPanResponderRelease: (_, g) => {
           // A quick flick carries on a little before it settles, as a real wheel would.
-          const fling = (-g.vx * 260) / DRAG_PER_CARD;
+          const fling = (-g.vx * 260) / dragPerCard;
           turnTo(Math.round(now.current + Math.max(-n, Math.min(n, fling))));
         },
         onPanResponderTerminate: () => turnTo(Math.round(now.current)),
       }),
     // turnTo only reads refs and n.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pos, n],
+    [pos, n, dragPerCard],
   );
 
   // Each card's look is sampled round the whole ring once, then follows the ring's position.
@@ -81,7 +106,7 @@ export function ItemRing({ items, onPick }: { items: RingItem[]; onPick: (id: st
       input.push(s / SAMPLES_PER_CARD);
       poses.push(cardPose(s / SAMPLES_PER_CARD - n / 2, n, radius));
     }
-    return items.map((_, i) => {
+    return Array.from({ length: n }, (_, i) => {
       // 0 to n round the ring, with this card in front at n/2.
       const phase = Animated.modulo(Animated.add(Animated.multiply(pos, -1), i + n / 2 + n * 1000), Math.max(n, 1));
       const at = <T extends number | string>(out: T[]) => phase.interpolate({ inputRange: input, outputRange: out as never });
@@ -92,27 +117,27 @@ export function ItemRing({ items, onPick }: { items: RingItem[]; onPick: (id: st
         turn: at(poses.map((p) => `${p.turn}deg`)),
       };
     });
-  }, [items, n, radius, pos]);
+  }, [n, radius, pos]);
 
   if (!n) return null;
+  const name = label?.(front % count);
 
   return (
     <View style={{ gap: 6 }}>
-      <View {...pan.panHandlers} style={{ height: H + 26, justifyContent: 'center' }}>
-        {items.map((it, i) => {
+      <View {...pan.panHandlers} style={{ height: height + 26, justifyContent: 'center' }}>
+        {cards.map((c, i) => {
           const away = Math.abs(offsetOf(i, front, n));
-          const c = cards[i];
           return (
             <Animated.View
-              key={it.id}
+              key={i}
               pointerEvents={away <= n / 4 + 0.5 ? 'auto' : 'none'}
               style={{
                 position: 'absolute',
                 left: '50%',
                 top: 13,
-                marginLeft: -W / 2,
-                width: W,
-                height: H,
+                marginLeft: -width / 2,
+                width,
+                height,
                 zIndex: n - Math.round(away * 2),
                 opacity: c.opacity,
                 backfaceVisibility: 'hidden',
@@ -121,30 +146,42 @@ export function ItemRing({ items, onPick }: { items: RingItem[]; onPick: (id: st
               <Pressable
                 onPress={(e) => {
                   const off = offsetOf(i, now.current, n);
-                  if (Math.abs(off) < 0.5) onPick(it.id, e);
+                  if (Math.abs(off) < 0.5) onPick?.(i % count, e);
                   else turnTo(Math.round(now.current + off));
                 }}
-                style={{
-                  flex: 1,
-                  borderRadius: 6,
-                  backgroundColor: '#f3f2ef',
-                  borderWidth: 2,
-                  borderColor: it.marked ? t.a1 : 'transparent',
-                  shadowColor: '#000',
-                  shadowOpacity: 0.22,
-                  shadowRadius: 10,
-                  shadowOffset: { width: 0, height: 8 },
-                  elevation: 6,
-                }}>
-                <Image source={it.image} style={{ flex: 1, borderRadius: 4 }} resizeMode="contain" />
+                style={[
+                  {
+                    flex: 1,
+                    borderRadius: 8,
+                    boxShadow: '0 8px 16px rgba(0,0,0,0.22)',
+                  },
+                  cardStyle?.(i % count),
+                ]}>
+                {renderCard(i % count, i === front)}
               </Pressable>
             </Animated.View>
           );
         })}
       </View>
-      <Text numberOfLines={1} style={{ textAlign: 'center', color: t.ink, fontSize: 14, fontWeight: '600' }}>
-        {items[front]?.name}
-      </Text>
+      {name !== undefined ? (
+        <Text numberOfLines={1} style={{ textAlign: 'center', color: t.ink, fontSize: 14, fontWeight: '600' }}>
+          {name}
+        </Text>
+      ) : null}
     </View>
+  );
+}
+
+/** The items carousel: his capsule's pieces on the ring. Tapping the front card picks it (onPick). */
+export function ItemRing({ items, onPick }: { items: RingItem[]; onPick: (id: string, e: GestureResponderEvent) => void }) {
+  const t = useTheme();
+  return (
+    <Ring
+      count={items.length}
+      label={(i) => items[i]?.name}
+      onPick={(i, e) => onPick(items[i].id, e)}
+      cardStyle={(i) => ({ backgroundColor: '#f3f2ef', borderWidth: 2, borderColor: items[i]?.marked ? t.a1 : 'transparent' })}
+      renderCard={(i) => <Image source={items[i].image} style={{ flex: 1, borderRadius: 4 }} resizeMode="contain" />}
+    />
   );
 }
