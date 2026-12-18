@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 
 import { PIECE_IMAGE } from '@/components/images';
+import { PieceArt } from '@/components/PieceArt';
 import { ItemRing } from '@/components/ItemRing';
 import { Button, Hint, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE, pieceById } from '@/logic/catalog';
@@ -25,6 +26,11 @@ export default function Build() {
   const img = (id: string) => {
     const o = owned[id];
     return o && o !== 'yes' ? { uri: o } : PIECE_IMAGE[id];
+  };
+  // His photo when he added one, otherwise the drawn piece.
+  const art = (id: string) => {
+    const o = owned[id];
+    return o && o !== 'yes' ? <Image source={{ uri: o }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <PieceArt pieceId={id} />;
   };
   const tap = (id: string, now: number) => {
     const double = lastTap.current?.id === id && now - lastTap.current.at < 320;
@@ -53,7 +59,7 @@ export default function Build() {
       style={{ flex, backgroundColor: t.surface, borderRadius: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
       {id ? (
         <PopIn key={id} style={{ width: '100%', height: '100%' }}>
-          <Image source={img(id)} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+          {art(id)}
         </PopIn>
       ) : (
         <Label>{label}</Label>
@@ -78,7 +84,7 @@ export default function Build() {
             <View style={{ flex: 1, gap: 8 }}>
               {slots.extras.map((id) => (
                 <Tap key={id} onPress={() => setSlots((s) => ({ ...s, extras: s.extras.filter((e) => e !== id) }))} style={{ flex: 1, backgroundColor: t.surface, borderRadius: 2, overflow: 'hidden', maxHeight: 140 }}>
-                  <Image source={img(id)} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+                  {art(id)}
                 </Tap>
               ))}
             </View>

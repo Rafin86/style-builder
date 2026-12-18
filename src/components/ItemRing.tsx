@@ -5,6 +5,8 @@ import { Animated, Easing, Image, PanResponder, Pressable, Text, View, type Gest
 import { cardAt, cardPose, ringRadius, RING_REF, TURN_MS, type CardPose } from '@/logic/ring';
 import { useTheme } from '@/state/theme';
 
+import { ART_PAPER, PieceArt } from './PieceArt';
+
 export type RingItem = { id: string; name: string; image: ImageSourcePropType; marked?: boolean };
 
 const EASE = Easing.bezier(0.2, 0.8, 0.25, 1);
@@ -180,8 +182,11 @@ export function ItemRing({ items, onPick }: { items: RingItem[]; onPick: (id: st
       count={items.length}
       label={(i) => items[i]?.name}
       onPick={(i, e) => onPick(items[i].id, e)}
-      cardStyle={(i) => ({ backgroundColor: '#f3f2ef', borderWidth: 2, borderColor: items[i]?.marked ? t.a1 : 'transparent' })}
-      renderCard={(i) => <Image source={items[i].image} style={{ flex: 1, borderRadius: 4 }} resizeMode="contain" />}
+      cardStyle={(i) => ({ backgroundColor: ART_PAPER, borderWidth: 2, borderColor: items[i]?.marked ? t.a1 : 'transparent', overflow: 'hidden' })}
+      renderCard={(i) =>
+        // A bundled stand-in shows as the drawn piece; his own photo shows as itself.
+        typeof items[i].image === 'number' ? <PieceArt pieceId={items[i].id} /> : <Image source={items[i].image} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+      }
     />
   );
 }

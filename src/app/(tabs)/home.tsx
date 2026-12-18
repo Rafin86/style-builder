@@ -5,7 +5,7 @@ import { Animated, Image, Platform, Text, View, type StyleProp, type ViewStyle }
 
 import { CoachIcon } from '@/components/Coach';
 import { Padlock } from '@/components/Padlock';
-import { PIECE_IMAGE, photoBg } from '@/components/images';
+import { ART_PAPER, PieceArt } from '@/components/PieceArt';
 import { Ring } from '@/components/ItemRing';
 import { Breathe, HeartButton } from '@/components/Juice';
 import { PaletteSvg } from '@/components/PaletteSvg';
@@ -107,7 +107,7 @@ export default function Home() {
               const o = owned[LEVEL_ONE[i].id];
               // Owned: full colour with a thin accent border. Not added yet: dimmed, no border.
               return {
-                backgroundColor: o && o !== 'yes' ? '#000' : photoBg(LEVEL_ONE[i].id),
+                backgroundColor: o && o !== 'yes' ? '#000' : ART_PAPER,
                 borderWidth: 1.5,
                 borderColor: o ? t.a1 : 'transparent',
                 overflow: 'hidden',
@@ -117,7 +117,8 @@ export default function Home() {
               const id = LEVEL_ONE[i].id;
               const o = owned[id];
               const photo = o && o !== 'yes';
-              return <Image source={photo ? { uri: o } : PIECE_IMAGE[id]} style={{ flex: 1, opacity: o ? 1 : 0.4 }} resizeMode={photo ? 'cover' : 'contain'} />;
+              // His own photo when he added one; otherwise the drawn piece, dimmed until he has it.
+              return photo ? <Image source={{ uri: o }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <PieceArt pieceId={id} dim={!o} />;
             }}
           />
         </View>

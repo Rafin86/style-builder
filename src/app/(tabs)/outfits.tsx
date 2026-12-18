@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { PIECE_IMAGE } from '@/components/images';
+import { ART_PAPER, PieceArt } from '@/components/PieceArt';
 import { Ring } from '@/components/ItemRing';
 import { Button, Label, Screen } from '@/components/ui';
 import { pieceById } from '@/logic/catalog';
@@ -13,22 +13,27 @@ import { Tap } from '@/components/Tap';
 import { go } from '@/components/Iris';
 
 function Collage({ outfit, w }: { outfit: Outfit; w: number }) {
-  const t = useTheme();
   const owned = useStore((s) => s.owned);
-  const img = (id: string) => (owned[id] && owned[id] !== 'yes' ? { uri: owned[id] } : PIECE_IMAGE[id]);
+  // His photo when he added one, otherwise the drawn piece.
+  const piece = (id: string, style: { flex: number }) =>
+    owned[id] && owned[id] !== 'yes' ? (
+      <Image key={id} source={{ uri: owned[id] }} style={[style, { width: '100%' }]} resizeMode="cover" />
+    ) : (
+      <PieceArt key={id} pieceId={id} pad={2} style={[style, { width: '100%', backgroundColor: 'transparent' }]} />
+    );
   const main = outfit.pieceIds.slice(0, 3);
   const extra = outfit.pieceIds.slice(3);
   return (
-    <View style={{ width: w, height: w * 1.3, flexDirection: 'row', gap: 3, backgroundColor: t.surface, borderRadius: 2, padding: 4 }}>
+    <View style={{ width: w, height: w * 1.3, flexDirection: 'row', gap: 3, backgroundColor: ART_PAPER, borderRadius: 2, padding: 4 }}>
       <View style={{ flex: 2, gap: 3 }}>
         {main.map((id, i) => (
-          <Image key={id} source={img(id)} style={{ flex: i === 1 ? 4 : i === 0 ? 3 : 2, width: '100%' }} resizeMode="contain" />
+          piece(id, { flex: i === 1 ? 4 : i === 0 ? 3 : 2 })
         ))}
       </View>
       {extra.length ? (
         <View style={{ flex: 1, gap: 3 }}>
           {extra.map((id) => (
-            <Image key={id} source={img(id)} style={{ flex: 1, width: '100%' }} resizeMode="contain" />
+            piece(id, { flex: 1 })
           ))}
         </View>
       ) : null}
