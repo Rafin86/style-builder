@@ -8,6 +8,9 @@ import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 import { go } from '@/components/Iris';
 
+/** Big enough on the path that his fedora and tape read clearly beside the level card. */
+const MASCOT_SIZE = 112;
+
 /** The four levels as a path, from Foundation at the top to Signature, with the mascot standing at his level. */
 export default function Path() {
   const t = useTheme();
@@ -50,7 +53,7 @@ export default function Path() {
             const side = i % 2 === 0 ? 'flex-start' : 'flex-end';
             return (
               <View key={L.id} style={{ alignItems: side }}>
-                <View style={{ width: '78%', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ width: here ? '96%' : '78%', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View
                     style={{
                       width: 54,
@@ -71,7 +74,7 @@ export default function Path() {
                       {reached ? L.blurb : `Opens at ${L.xp} XP`}
                     </Text>
                   </View>
-                  {here ? <Mascot size={56} pose={live > 0 ? 'wave' : 'thinking'} loops={2} /> : null}
+                  {here ? <Mascot size={MASCOT_SIZE} pose={live > 0 ? 'wave' : 'thinking'} loops={2} /> : null}
                 </View>
                 {here && lv.next ? (
                   <View style={{ width: '78%', paddingLeft: 66, paddingTop: 6, gap: 4 }}>

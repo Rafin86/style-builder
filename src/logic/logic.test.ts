@@ -463,7 +463,7 @@ test('bonus burst: only on swipes, about one in eight', async () => {
 });
 
 test('mascot tint: palette accent, or the deepest colour when the accent is pale on cream', async () => {
-  const { mascotTint, CREAM, MASCOT_FRAMES } = await import('./mascot');
+  const { mascotTint, slacksTint, CREAM, MASCOT_FRAMES, SLACKS_DARK, SLACKS_LIGHT } = await import('./mascot');
   assert.equal(mascotTint('#7a2e42', ['#e8d9c8', '#7a2e42', '#2b2f45']), '#7a2e42');
   assert.equal(mascotTint('#f2e3c9', ['#f2e3c9', '#9fb3c8', '#2b2f45']), '#2b2f45');
   assert.equal(mascotTint('#f2e3c9'), '#f2e3c9');
@@ -472,6 +472,11 @@ test('mascot tint: palette accent, or the deepest colour when the accent is pale
   // A gold accent would hide the yellow tape on the polo, so the deepest other colour is used.
   assert.equal(mascotTint('#e0a83a', ['#e0a83a', '#9fb3c8', '#4a2f2a']), '#4a2f2a');
   assert.equal(mascotTint('#c98fa0', ['#c98fa0', '#2b2f45'], '#1d1f21'), '#c98fa0');
+  // Slacks: the palette colour that stands apart most from the polo, else charcoal, or stone under a dark polo.
+  assert.equal(slacksTint('#7a2e42', ['#e8d9c8', '#7a2e42', '#2b2f45']), '#e8d9c8');
+  assert.equal(slacksTint('#9fb3c8', ['#9fb3c8', '#2b2f45', '#e8d9c8']), '#2b2f45');
+  assert.equal(slacksTint('#9fb3c8'), SLACKS_DARK);
+  assert.equal(slacksTint('#2b2f45', ['#2b2f45', '#30344a']), SLACKS_LIGHT);
   assert.equal(CREAM, '#f5f0e6');
   assert.equal(MASCOT_FRAMES.length, 9);
 });

@@ -1,6 +1,8 @@
 /**
- * The mascot is a tailor robot drawn in two layers: a flat white shell (head, arms, hands and polo) the app tints,
- * and a detail layer (fedora, glasses, tape, slacks, shoes, outlines and shading) stacked on top as it is.
+ * The mascot is a pearl white tailor robot. The robot himself is never tinted; only his clothes take his palette:
+ * the polo takes the accent and the slacks a second colour that stands apart from it. Bizz draws him in layers:
+ * body (pearl white, shaded), top and bottom (flat white, tinted), and detail (fedora, glasses, tape, shoes,
+ * outlines and shading) stacked on top as it is.
  * This file holds the plain choices, so they can be tested.
  */
 import { contrast } from './themeColours';
@@ -29,6 +31,16 @@ export function hidesTape(colour: string): boolean {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < TAPE_CLASH;
 }
 
+/** The robot's own colour, in every palette. Used to colour the older one-piece shell until the split layers land. */
+export const PEARL = '#f3efe7';
+
+/** The slacks' colour when there is no palette to choose from, or nothing in it stands apart from the polo. */
+export const SLACKS_DARK = '#3b3d42';
+export const SLACKS_LIGHT = '#d9d2c5';
+
+/** Below this contrast against the polo, the slacks would blur into it. */
+export const MIN_SLACKS_CONTRAST = 1.8;
+
 export type MascotPose = 'wave' | 'points' | 'celebrate' | 'nudge' | 'thinking';
 
 /** The frames each pose plays, in order. Wave and celebrate loop through their extra frames; the rest hold still. */
@@ -56,4 +68,16 @@ export function mascotTint(accent: string, palette?: string[], against: string =
   const pool = palette.filter((c) => !hidesTape(c));
   const from = pool.length ? pool : palette;
   return from.reduce((best, c) => (contrast(c, against) > contrast(best, against) ? c : best), from[0]);
+}
+
+/**
+ * The colour for the slacks: the palette colour that stands apart most from the polo, or a plain charcoal
+ * (stone, under a dark polo) when there is no palette or nothing in it stands apart enough.
+ */
+export function slacksTint(top: string, palette?: string[]): string {
+  const plain = contrast(SLACKS_DARK, top) >= contrast(SLACKS_LIGHT, top) ? SLACKS_DARK : SLACKS_LIGHT;
+  const pool = (palette ?? []).filter((c) => c.toLowerCase() !== top.toLowerCase());
+  if (!pool.length) return plain;
+  const best = pool.reduce((b, c) => (contrast(c, top) > contrast(b, top) ? c : b), pool[0]);
+  return contrast(best, top) >= MIN_SLACKS_CONTRAST ? best : plain;
 }

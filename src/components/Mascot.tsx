@@ -1,33 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, View, type ImageSourcePropType } from 'react-native';
+import { Animated, Easing, Image, View } from 'react-native';
 
-import { CREAM, mascotTint, POSE_FRAMES, type MascotPose } from '@/logic/mascot';
+import { LAYERS } from '@/components/mascotLayers';
+import { CREAM, mascotTint, PEARL, POSE_FRAMES, slacksTint, type MascotPose } from '@/logic/mascot';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
 
 /**
- * Bizz's robot, in two layers per frame: a white shell tinted with his palette colour, and the shading on top.
- * The files in assets/mascot are placeholders until Bizz's art lands; swap them in with the same names and
- * nothing else changes.
+ * Bizz's tailor robot. The robot stays pearl white in every palette; only his clothes take colour:
+ * the polo takes the accent, the slacks a second palette colour that stands apart from it.
+ * Each frame is body (pearl white, never tinted), top and bottom (tinted), then detail on top.
+ * Until Bizz's split files land, a frame has the older one-piece shell instead, coloured pearl white.
  */
-const LAYERS: Record<string, { shell: ImageSourcePropType; detail: ImageSourcePropType }> = {
-  wave: { shell: require('../../assets/mascot/mascot-wave-shell.png'), detail: require('../../assets/mascot/mascot-wave-detail.png') },
-  'wave-2': { shell: require('../../assets/mascot/mascot-wave-2-shell.png'), detail: require('../../assets/mascot/mascot-wave-2-detail.png') },
-  'wave-3': { shell: require('../../assets/mascot/mascot-wave-3-shell.png'), detail: require('../../assets/mascot/mascot-wave-3-detail.png') },
-  points: { shell: require('../../assets/mascot/mascot-points-shell.png'), detail: require('../../assets/mascot/mascot-points-detail.png') },
-  celebrate: { shell: require('../../assets/mascot/mascot-celebrate-shell.png'), detail: require('../../assets/mascot/mascot-celebrate-detail.png') },
-  'celebrate-2': {
-    shell: require('../../assets/mascot/mascot-celebrate-2-shell.png'),
-    detail: require('../../assets/mascot/mascot-celebrate-2-detail.png'),
-  },
-  'celebrate-3': {
-    shell: require('../../assets/mascot/mascot-celebrate-3-shell.png'),
-    detail: require('../../assets/mascot/mascot-celebrate-3-detail.png'),
-  },
-  nudge: { shell: require('../../assets/mascot/mascot-nudge-shell.png'), detail: require('../../assets/mascot/mascot-nudge-detail.png') },
-  thinking: { shell: require('../../assets/mascot/mascot-thinking-shell.png'), detail: require('../../assets/mascot/mascot-thinking-detail.png') },
-};
-
 /** How long each animation frame shows. */
 const FRAME_MS = 140;
 
@@ -50,7 +34,9 @@ export function Mascot({
   const palette = useStore((s) => s.palette?.colours);
   const frames = POSE_FRAMES[pose ?? MOOD_POSE[mood]];
   const drawn = useMemo(() => [...new Set(frames)], [frames]);
-  const tint = mascotTint(t.a1, t.hasPalette ? palette : undefined, t.dark ? t.surface : CREAM);
+  const colours = t.hasPalette ? palette : undefined;
+  const top = mascotTint(t.a1, colours, t.dark ? t.surface : CREAM);
+  const bottom = slacksTint(top, colours);
 
   // Step through the frames. Every frame is drawn at once and only one is shown, so no frame waits to load.
   const [step, setStep] = useState(0);
@@ -92,12 +78,24 @@ export function Mascot({
       style={{ width: size, height: size, transform: [{ translateY: ty }] }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants">
-      {drawn.map((name) => (
-        <View key={name} style={[box, { opacity: name === current ? 1 : 0 }]}>
-          <Image source={LAYERS[name].shell} style={[box, { tintColor: tint }]} resizeMode="contain" fadeDuration={0} />
-          <Image source={LAYERS[name].detail} style={box} resizeMode="contain" fadeDuration={0} />
-        </View>
-      ))}
+      {drawn.map((name) => {
+        const L = LAYERS[name];
+        const split = L.body && L.top && L.bottom;
+        return (
+          <View key={name} style={[box, { opacity: name === current ? 1 : 0 }]}>
+            {split ? (
+              <>
+                <Image source={L.body} style={box} resizeMode="contain" fadeDuration={0} />
+                <Image source={L.top} style={[box, { tintColor: top }]} resizeMode="contain" fadeDuration={0} />
+                <Image source={L.bottom} style={[box, { tintColor: bottom }]} resizeMode="contain" fadeDuration={0} />
+              </>
+            ) : (
+              <Image source={L.shell} style={[box, { tintColor: PEARL }]} resizeMode="contain" fadeDuration={0} />
+            )}
+            <Image source={L.detail} style={box} resizeMode="contain" fadeDuration={0} />
+          </View>
+        );
+      })}
     </Animated.View>
   );
 }
