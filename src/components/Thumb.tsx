@@ -7,7 +7,7 @@ import { useTheme } from '@/state/theme';
 import { PIECE_IMAGE, photoBg } from './images';
 import { Tap } from './Tap';
 
-/** A capsule piece tile: solid border when owned, dotted when still needed. */
+/** A capsule piece tile: a thin accent border when owned; dimmed with no border while still needed. */
 export function Thumb({ pieceId, size, onPress, done, showName = true }: { pieceId: string; size: number; onPress?: () => void; done?: boolean; showName?: boolean }) {
   const t = useTheme();
   const owned = useStore((s) => s.owned[pieceId]);
@@ -20,12 +20,11 @@ export function Thumb({ pieceId, size, onPress, done, showName = true }: { piece
           height: size,
           borderRadius: 2,
           backgroundColor: isPhoto ? '#000' : photoBg(pieceId),
-          borderWidth: 2,
-          borderStyle: owned ? 'solid' : 'dashed',
-          borderColor: owned ? t.a1 : t.mute,
+          borderWidth: 1.5,
+          borderColor: owned ? t.a1 : 'transparent',
           overflow: 'hidden',
         }}>
-        <Image source={isPhoto ? { uri: owned } : PIECE_IMAGE[pieceId]} style={{ width: '100%', height: '100%', opacity: owned ? 1 : 0.75 }} resizeMode={isPhoto ? 'cover' : 'contain'} />
+        <Image source={isPhoto ? { uri: owned } : PIECE_IMAGE[pieceId]} style={{ width: '100%', height: '100%', opacity: owned ? 1 : 0.4 }} resizeMode={isPhoto ? 'cover' : 'contain'} />
         {done ? (
           <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: t.a1, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: t.a1ink, fontSize: 11, fontWeight: '700' }}>✓</Text>

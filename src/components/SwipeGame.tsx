@@ -16,7 +16,7 @@ import { useFeed } from "@/logic/feed";
 import { useStore } from "@/state/store";
 import { SERIF, useTheme } from "@/state/theme";
 
-import { PHOTO_COLOUR, PIECE_IMAGE, photoBg } from "./images";
+import { PIECE_IMAGE, photoBg } from "./images";
 import { Pop } from "./Juice";
 import { SwipeTutorial } from "./SwipeTutorial";
 import { Tap } from './Tap';
@@ -271,43 +271,30 @@ export function SwipeGame({
                 resizeMode="contain"
               />
             </View>
-            <View style={{ backgroundColor: t.bg, padding: 14, gap: 2 }}>
-              {item.example ? (
-                <Text style={{ color: t.mute, fontSize: 11, letterSpacing: 0.5 }}>
-                  EXAMPLE ITEM{item.tier ? ` · ${TIER[item.tier]}` : ""}
+            {/* Tidy info panel: name left and price right on one row, colour as a dot, then the why. */}
+            <View style={{ backgroundColor: t.bg, paddingHorizontal: 14, paddingVertical: 12, gap: 6 }}>
+              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+                <Text numberOfLines={2} style={{ flex: 1, fontFamily: SERIF, fontSize: 21, lineHeight: 26, color: t.ink }}>
+                  {item.name}
                 </Text>
-              ) : null}
-              <Text style={{ fontFamily: SERIF, fontSize: 21, color: t.ink }}>
-                {item.name}
-              </Text>
-              <Text style={{ color: t.ink, fontSize: 15 }}>
-                ${item.price}
-                {item.price > (s.topPrices[item.pieceId] ?? 0) ? (
-                  <Text style={{ color: t.a2 }}> · save up for this one</Text>
-                ) : null}
-              </Text>
+                <Text style={{ fontFamily: SERIF, fontSize: 21, lineHeight: 26, color: t.ink }}>${item.price}</Text>
+              </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 {item.hex ? (
                   <View
                     accessibilityLabel={`Colour: ${item.colour}`}
-                    style={{
-                      width: 14,
-                      height: 14,
-                      borderRadius: 7,
-                      backgroundColor: item.hex,
-                      borderWidth: 1,
-                      borderColor: t.line,
-                    }}
+                    style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: item.hex, borderWidth: 1, borderColor: t.line }}
                   />
                 ) : null}
-                <Text style={{ color: t.ink, fontSize: 13, flexShrink: 1 }}>
+                <Text numberOfLines={1} style={{ flex: 1, color: t.mute, fontSize: 12 }}>
                   {item.colour}
-                  {PHOTO_COLOUR[item.pieceId] && PHOTO_COLOUR[item.pieceId] !== item.colour
-                    ? ` (the photo shows ${PHOTO_COLOUR[item.pieceId]})`
-                    : ""}
+                  {item.example ? ` · example item${item.tier ? `, ${TIER[item.tier].toLowerCase()}` : ""}` : ""}
                 </Text>
+                {item.price > (s.topPrices[item.pieceId] ?? 0) ? (
+                  <Text style={{ color: t.a2, fontSize: 12, fontWeight: "600" }}>Save up</Text>
+                ) : null}
               </View>
-              <Text style={{ color: t.ink, opacity: 0.75, fontSize: 12, lineHeight: 17 }}>
+              <Text numberOfLines={2} style={{ color: t.ink, opacity: 0.75, fontSize: 12, lineHeight: 17 }}>
                 {whyItWorks(item, {
                   paletteName: s.palette?.name,
                   palette: s.palette?.colours,
@@ -317,9 +304,8 @@ export function SwipeGame({
                   taste: s.taste,
                 })}
               </Text>
-              <Text style={{ color: t.mute, fontSize: 12 }}>
+              <Text numberOfLines={1} style={{ color: t.mute, fontSize: 12 }}>
                 {fitLine(item)}
-                {item.example ? " · example photo, not a real product" : ""}
               </Text>
             </View>
           </Animated.View>

@@ -5,6 +5,7 @@ import { Card, GradientBar, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
 import { levelFor } from '@/logic/game';
 import { foundationTotal, monthsToGoal } from '@/logic/logic';
+import { colourName } from '@/logic/palette';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 import { go } from '@/components/Iris';
@@ -56,9 +57,15 @@ export default function Profile() {
         <Card edge={t.a2} style={{ gap: 10 }}>
           {row('Your palette', edit('Retake photo', () => go.push('/setup/photo')))}
           <Text style={{ fontFamily: SERIF, fontSize: 18, color: t.ink }}>{s.palette?.name ?? 'Not set yet'}</Text>
+          {/* Each swatch is named in plain shop words, so he knows what to look for in a store. */}
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {(s.palette?.colours ?? []).map((c) => (
-              <View key={c} style={{ flex: 1, height: 28, backgroundColor: c, borderRadius: 2 }} />
+              <View key={c} style={{ flex: 1, gap: 4 }}>
+                <View style={{ height: 28, backgroundColor: c, borderRadius: 2, borderWidth: 1, borderColor: t.line }} />
+                <Text numberOfLines={2} style={{ color: t.ink, fontSize: 11, lineHeight: 13, textAlign: 'center' }}>
+                  {colourName(c)}
+                </Text>
+              </View>
             ))}
           </View>
         </Card>

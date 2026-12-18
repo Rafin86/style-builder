@@ -1,5 +1,8 @@
 import { router } from 'expo-router';
-import { Image, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useRef } from 'react';
+import { Animated, Image, Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 
 import { CoachIcon } from '@/components/Coach';
 import { PIECE_IMAGE, photoBg } from '@/components/images';
@@ -11,6 +14,7 @@ import { Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
 import { dayKey, goalMet } from '@/logic/game';
 import { lessonFor } from '@/logic/lessons';
+import type { Category } from '@/logic/types';
 import { outfitUnlocked } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
@@ -78,15 +82,18 @@ export default function Home() {
             </View>
             <Text style={{ fontFamily: SERIF, fontSize: 18, color: t.ink }}>Browse</Text>
           </Tap>
-          <Tap disabled={!unlocked} onPress={() => go.push('/build')} style={[small, { borderLeftColor: unlocked ? t.a3 : 'transparent' }]}>
-            <View style={{ flex: 1, minHeight: 50, alignSelf: 'stretch', alignItems: 'center', opacity: unlocked ? 1 : 0.5 }}>
-              <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1 }}>
-                <PaletteSvg name="outfit" muted={!unlocked} background={t.surface} />
+          {unlocked ? (
+            <Tap onPress={() => go.push('/build')} style={[small, { borderLeftColor: t.a3 }]}>
+              <View style={{ flex: 1, minHeight: 50, alignSelf: 'stretch', alignItems: 'center' }}>
+                <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1 }}>
+                  <PaletteSvg name="outfit" background={t.surface} />
+                </View>
               </View>
-            </View>
-            <Text style={{ fontFamily: SERIF, fontSize: 18, color: t.ink, opacity: unlocked ? 1 : 0.42 }}>Build an outfit</Text>
-            {!unlocked ? <Text style={{ fontSize: 10, color: t.mute }}>Needs a top, bottom and shoes</Text> : null}
-          </Tap>
+              <Text style={{ fontFamily: SERIF, fontSize: 18, color: t.ink }}>Build an outfit</Text>
+            </Tap>
+          ) : (
+            <LockedBuild owned={owned} style={[small, { borderLeftColor: 'transparent', alignItems: 'flex-start' }]} />
+          )}
         </View>
         <View style={{ gap: 2, paddingBottom: 8 }}>
           <Label>Level one wardrobe</Label>
@@ -98,11 +105,11 @@ export default function Home() {
             onPick={(i) => router.push({ pathname: '/piece/[id]', params: { id: LEVEL_ONE[i].id } })}
             cardStyle={(i) => {
               const o = owned[LEVEL_ONE[i].id];
+              // Owned: full colour with a thin accent border. Not added yet: dimmed, no border.
               return {
                 backgroundColor: o && o !== 'yes' ? '#000' : photoBg(LEVEL_ONE[i].id),
-                borderWidth: 2,
-                borderStyle: o ? 'solid' : 'dashed',
-                borderColor: o ? t.a1 : t.mute,
+                borderWidth: 1.5,
+                borderColor: o ? t.a1 : 'transparent',
                 overflow: 'hidden',
               };
             }}
@@ -110,11 +117,85 @@ export default function Home() {
               const id = LEVEL_ONE[i].id;
               const o = owned[id];
               const photo = o && o !== 'yes';
-              return <Image source={photo ? { uri: o } : PIECE_IMAGE[id]} style={{ flex: 1, opacity: o ? 1 : 0.75 }} resizeMode={photo ? 'cover' : 'contain'} />;
+              return <Image source={photo ? { uri: o } : PIECE_IMAGE[id]} style={{ flex: 1, opacity: o ? 1 : 0.4 }} resizeMode={photo ? 'cover' : 'contain'} />;
             }}
           />
         </View>
       </View>
     </Screen>
+  );
+}
+
+const NEEDED: { cat: Category; label: string }[] = [
+  { cat: 'top', label: 'Top' },
+  { cat: 'bottom', label: 'Bottom' },
+  { cat: 'shoes', label: 'Shoes' },
+];
+
+/**
+ * Build an outfit while it's locked: a padlock, what unlocks it, and a checklist of top, bottom and shoes
+ * with the ones he has ticked. A tap shakes it, buzzes, and opens the first missing piece so he can add it.
+ */
+function LockedBuild({ owned, style }: { owned: Record<string, string>; style: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  const shake = useRef(new Animated.Value(0)).current;
+  const have = (c: Category) => LEVEL_ONE.some((p) => p.category === c && owned[p.id]);
+  const press = () => {
+    if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    shake.setValue(0);
+    Animated.sequence([
+      Animated.timing(shake, { toValue: 1, duration: 55, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: -1, duration: 55, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: 0.6, duration: 55, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: 0, duration: 55, useNativeDriver: true }),
+    ]).start(() => {
+      const missing = NEEDED.find((n) => !have(n.cat));
+      const piece = missing && LEVEL_ONE.find((p) => p.category === missing.cat);
+      if (piece) router.push({ pathname: '/piece/[id]', params: { id: piece.id } });
+    });
+  };
+  return (
+    <Animated.View style={{ flex: 1, transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] }) }] }}>
+      <Tap onPress={press} accessibilityLabel="Build an outfit is locked. Add a top, bottom and shoes to unlock outfits." style={[style, { flex: 1 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Padlock colour={t.mute} />
+          <Text style={{ fontFamily: SERIF, fontSize: 17, color: t.ink, opacity: 0.7 }}>Build an outfit</Text>
+        </View>
+        <Text style={{ fontSize: 12, lineHeight: 16, color: t.mute }}>Add a top, bottom and shoes to unlock outfits</Text>
+        <View style={{ gap: 2, marginTop: 2 }}>
+          {NEEDED.map((n) => {
+            const ok = have(n.cat);
+            return (
+              <View key={n.cat} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View
+                  style={{
+                    width: 14,
+                    height: 14,
+                    borderRadius: 7,
+                    backgroundColor: ok ? t.a1 : 'transparent',
+                    borderWidth: 1.5,
+                    borderColor: ok ? t.a1 : t.mute,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
+                  {ok ? <Text style={{ color: t.a1ink, fontSize: 9, fontWeight: '800' }}>✓</Text> : null}
+                </View>
+                <Text style={{ fontSize: 12, color: ok ? t.ink : t.mute }}>{n.label}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </Tap>
+    </Animated.View>
+  );
+}
+
+/** A small padlock, drawn so it matches the app's line icons. */
+function Padlock({ colour }: { colour: string }) {
+  return (
+    <Svg width={14} height={16} viewBox="0 0 14 16">
+      <Path d="M3.5 7V4.8a3.5 3.5 0 0 1 7 0V7" stroke={colour} strokeWidth={1.8} fill="none" />
+      <Rect x={1} y={7} width={12} height={8.5} rx={2} fill={colour} />
+    </Svg>
   );
 }
