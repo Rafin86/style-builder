@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 
 import { PIECE_IMAGE } from '@/components/images';
+import { ItemRing } from '@/components/ItemRing';
 import { Button, Hint, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE, pieceById } from '@/logic/catalog';
 import type { Category } from '@/logic/types';
@@ -83,22 +84,11 @@ export default function Build() {
             </View>
           ) : null}
         </View>
-        <Hint text="Tap a piece to put it in the outfit. Double tap to add an extra piece beside it. Tap a piece in the outfit to take it out." />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }} style={{ flexGrow: 0 }}>
-          {pieces.map((p) => {
-            const inIt = chosen.includes(p.id);
-            return (
-              <Tap key={p.id} onPress={(e) => tap(p.id, e.nativeEvent.timestamp)} style={{ width: 66, gap: 3 }}>
-                <View style={{ width: 66, height: 66, borderRadius: 2, borderWidth: 2, borderColor: inIt ? t.a1 : t.line, backgroundColor: '#f3f2ef', overflow: 'hidden' }}>
-                  <Image source={img(p.id)} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
-                </View>
-                <Text numberOfLines={1} style={{ fontSize: 10, color: t.ink }}>
-                  {p.name}
-                </Text>
-              </Tap>
-            );
-          })}
-        </ScrollView>
+        <Hint text="Spin your pieces and tap the one in front to put it in the outfit. Double tap it to add an extra piece beside it. Tap a piece in the outfit to take it out." />
+        <ItemRing
+          items={pieces.map((p) => ({ id: p.id, name: p.name, image: img(p.id), marked: chosen.includes(p.id) }))}
+          onPick={(id, e) => tap(id, e.nativeEvent.timestamp)}
+        />
         {msg ? <Text style={{ color: t.a1, fontSize: 13, textAlign: 'center' }}>{msg}</Text> : null}
         <View style={{ flexDirection: 'row', gap: 10, paddingBottom: 8 }}>
           <Button title="Save" outline disabled={!complete} onPress={() => save(false)} style={{ flex: 1, opacity: complete ? 1 : 0.4 }} />

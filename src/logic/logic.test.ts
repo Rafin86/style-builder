@@ -480,3 +480,20 @@ test('mascot tint: palette accent, or the deepest colour when the accent is pale
   assert.equal(CREAM, '#f5f0e6');
   assert.equal(MASCOT_FRAMES.length, 9);
 });
+
+test('item ring keeps the approved look and spaces cards for his capsule', async () => {
+  const { ringRadius, cardPose, cardAt, RING_REF } = await import('./ring');
+  assert.equal(Math.round(ringRadius(12)), RING_REF.radius);
+  for (const n of [3, 5, 9, 20]) {
+    const r = ringRadius(n);
+    const next = cardPose(1, n, r);
+    assert.ok(2 * r * Math.sin(Math.PI / n) >= RING_REF.width, `cards overlap at ${n}`);
+    assert.ok(next.scale < 1 && next.opacity <= 1);
+  }
+  const front = cardPose(0, 9, ringRadius(9));
+  assert.deepEqual([front.x, front.scale, front.opacity, front.turn], [0, 1, 1, 0]);
+  assert.equal(cardPose(4.5, 9, ringRadius(9)).opacity, 0);
+  assert.ok(cardPose(-1, 9, 180).x < 0 && cardPose(1, 9, 180).x > 0);
+  assert.equal(cardAt(-1, 9), 8);
+  assert.equal(cardAt(9.4, 9), 0);
+});
