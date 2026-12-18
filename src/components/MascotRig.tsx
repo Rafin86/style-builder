@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, View, type ColorValue } from 'react-native';
+import { Animated, Easing, Image, View, type ColorValue, type ImageSourcePropType } from 'react-native';
 
 import { RIG_PARTS } from '@/components/rigParts';
 import {
@@ -12,7 +12,6 @@ import {
   type Channel,
   type Ease,
   type Eyes,
-  type Mouth,
   type ReactionName,
 } from '@/logic/rig';
 
@@ -34,7 +33,6 @@ const EASE: Record<Ease, (t: number) => number> = {
 const CHANNELS: Channel[] = ['r', 'sx', 'sy', 'dx', 'dy'];
 const ALL_BONES = Object.keys(BONES) as Bone[];
 const EYES: Eyes[] = ['open', 'blink', 'closed', 'surprised'];
-const MOUTHS: Mouth[] = ['smile', 'closed', 'open', 'surprised'];
 
 type Vals = Record<Bone, Record<Channel, Animated.Value>>;
 
@@ -70,7 +68,6 @@ export function MascotRig({ size = 72, reaction = 'idle', play = 0, top, bottom,
     [],
   );
   const [eyes, setEyes] = useState<Eyes>(BASE_FACE.eyes);
-  const [mouth, setMouth] = useState<Mouth>(BASE_FACE.mouth);
   const faceEyes = useRef<Eyes>(BASE_FACE.eyes);
 
   // Idle: slow breathing in the torso, a gentle sway, the head a beat behind, the tape a beat behind that.
@@ -151,7 +148,6 @@ export function MascotRig({ size = 72, reaction = 'idle', play = 0, top, bottom,
           faceEyes.current = face.eyes;
           setEyes(face.eyes);
         }
-        if (face.mouth) setMouth(face.mouth);
       }, at),
     );
     return () => {
@@ -220,6 +216,12 @@ export function MascotRig({ size = 72, reaction = 'idle', play = 0, top, bottom,
       />
     );
   };
+  // Polo and sleeves take a new colour from the collar down; the slacks follow just after.
+  const flow = (name: string, tint: ColorValue, delay: number) => {
+    const p = RIG_PARTS[name];
+    if (!p) return null;
+    return <FlowPart key={name} src={p.src} x={p.x * kp} y={p.y * kp} w={p.w * kp} h={p.h * kp} tint={tint} delay={delay} />;
+  };
   const shoe = (side: 'left' | 'right') =>
     shoes ? [part(`shoe-${side}-tint`, shoes), part(`shoe-${side}-tint-shading`)] : part(`shoe-${side}`);
   const B = (b: Bone, children: React.ReactNode) => (
@@ -244,23 +246,23 @@ export function MascotRig({ size = 72, reaction = 'idle', play = 0, top, bottom,
       {B(
         'root',
         <>
-          {B('legR', [part('leg-right', bottom), part('leg-right-shading'), B('shoeR', shoe('right'))])}
-          {B('legL', [part('leg-left', bottom), part('leg-left-shading'), B('shoeL', shoe('left'))])}
+          {B('legR', [flow('leg-right', bottom, FLOW_MS * 0.45), part('leg-right-shading'), B('shoeR', shoe('right'))])}
+          {B('legL', [flow('leg-left', bottom, FLOW_MS * 0.45), part('leg-left-shading'), B('shoeL', shoe('left'))])}
           {B('torso', [
             neckBack,
-            part('polo', top),
+            flow('polo', top, 0),
             part('polo-shading'),
             ...(belt ? [part('belt-tint', belt), part('belt-tint-shading')] : [part('belt')]),
             B('shL', [
               B('elL', [B('wrL', part('hand-left')), part('forearm-left')]),
               part('upper-arm-left'),
-              part('sleeve-left', top),
+              flow('sleeve-left', top, 0),
               part('sleeve-left-shading'),
             ]),
             B('shR', [
               B('elR', [B('wrR', part('hand-right')), part('forearm-right')]),
               part('upper-arm-right'),
-              part('sleeve-right', top),
+              flow('sleeve-right', top, 0),
               part('sleeve-right-shading'),
             ]),
             B('tape', part('tape-measure')),
@@ -269,7 +271,8 @@ export function MascotRig({ size = 72, reaction = 'idle', play = 0, top, bottom,
               B('head', [
                 part('head'),
                 ...EYES.map((e) => part(`eyes-${e}`, undefined, e === eyes)),
-                ...MOUTHS.map((m) => part(`mouth-${m}`, undefined, m === mouth)),
+                // Daniel, Dec 18: keep his original smile fixed; the eyes and body carry the reactions.
+                part(`mouth-${BASE_FACE.mouth}`),
                 part('glasses'),
                 B('hat', part('fedora')),
               ]),
@@ -277,6 +280,45 @@ export function MascotRig({ size = 72, reaction = 'idle', play = 0, top, bottom,
           ])}
         </>,
       )}
+    </View>
+  );
+}
+
+/** How long a colour change takes to flow from the collar to the hem. */
+export const FLOW_MS = 500;
+
+/**
+ * One tinted part that changes colour by flowing the new colour down from its top edge,
+ * over the old one, instead of snapping in a single frame.
+ */
+function FlowPart({ src, x, y, w, h, tint, delay }: { src: ImageSourcePropType; x: number; y: number; w: number; h: number; tint: ColorValue; delay: number }) {
+  const [cur, setCur] = useState(tint);
+  const [under, setUnder] = useState(tint);
+  const [reveal, setReveal] = useState(() => new Animated.Value(1));
+  if (tint !== cur) {
+    // A new colour: the old one stays underneath while the new one grows down over it.
+    setUnder(cur);
+    setCur(tint);
+    setReveal(new Animated.Value(0));
+  }
+  useEffect(() => {
+    const a = Animated.timing(reveal, {
+      toValue: 1,
+      delay,
+      duration: FLOW_MS * 0.55,
+      easing: Easing.inOut(Easing.quad),
+      useNativeDriver: false,
+    });
+    a.start();
+    return () => a.stop();
+  }, [reveal, delay]);
+  const img = (c: ColorValue) => <Image source={src} fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, tintColor: c }} />;
+  return (
+    <View style={{ position: 'absolute', left: x, top: y, width: w, height: h }}>
+      {img(under)}
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: w, height: reveal.interpolate({ inputRange: [0, 1], outputRange: [0, h] }), overflow: 'hidden' }}>
+        {img(cur)}
+      </Animated.View>
     </View>
   );
 }

@@ -51,14 +51,14 @@ export const FOUNDATION_WEEK_1: Lesson[] = [
   {
     day: 1,
     title: 'Your Anchor',
-    intro: 'Watch my slacks. They never change.',
+    intro: 'Watch my polo change. My slacks never do.',
     demo: [
-      { look: base, caption: 'Charcoal slacks are the anchor.' },
-      { look: { top: 'red', bottom: 'charcoal' }, caption: 'Red on top. The anchor holds.' },
-      { look: { top: 'green', bottom: 'charcoal' }, caption: 'Green on top. Still holds.' },
-      { look: { top: 'burgundy', bottom: 'charcoal' }, caption: 'Burgundy. Same anchor, new look.' },
+      { look: base, caption: 'Navy polo is the anchor. Charcoal is the base.' },
+      { look: { top: 'red', bottom: 'charcoal' }, caption: 'Red anchor. The base holds.' },
+      { look: { top: 'green', bottom: 'charcoal' }, caption: 'Green anchor. Same charcoal base.' },
+      { look: { top: 'burgundy', bottom: 'charcoal' }, caption: 'Burgundy. New anchor, same base.' },
     ],
-    question: 'Pick a polo for the charcoal anchor.',
+    question: 'Pick your anchor polo over the charcoal base.',
     choices: [
       { label: 'Navy', look: { top: 'navy', bottom: 'charcoal' }, line: 'Calm and sharp. A classic.' },
       { label: 'Burgundy', look: { top: 'burgundy', bottom: 'charcoal' }, line: 'Rich. The charcoal keeps it grounded.' },

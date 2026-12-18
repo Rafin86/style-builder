@@ -28,6 +28,22 @@ function warmupCards(owned: Record<string, string>) {
   });
 }
 
+/**
+ * The tailor as large as the space allows: his figure is about 83% of the rig's square canvas,
+ * so the canvas is sized to the space's height and left to spill into the empty margins.
+ */
+function BigTailor({ look, reaction, play, max = 560 }: { look: Look; reaction?: ReactionName; play?: number; max?: number }) {
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const size = Math.min(box.h / 0.86, box.w * 2.2, max);
+  return (
+    <View
+      style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {size > 0 ? <Tailor look={look} size={size} reaction={reaction} play={play} /> : null}
+    </View>
+  );
+}
+
 /** The tailor wearing a lesson look. */
 function Tailor({ look, size, reaction, play }: { look: Look; size: number; reaction?: ReactionName; play?: number }) {
   return <MascotRig size={size} top={hex(look.top)!} bottom={hex(look.bottom)!} shoes={hex(look.shoes)} belt={hex(look.belt)} reaction={reaction} play={play} />;
@@ -240,9 +256,13 @@ function LessonDemo({ lesson, onDone }: { lesson: Lesson; onDone: () => void }) 
     <View style={{ flex: 1, gap: 10 }}>
       <Text style={{ color: t.mute, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase' }}>Day {lesson.day}</Text>
       <Text style={{ fontFamily: SERIF, fontSize: 26, color: t.ink }}>{lesson.title}</Text>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-        <Tailor look={shown.look} size={250} reaction={frame < 0 ? 'hello' : last ? 'smallWin' : 'nod'} play={frame + 1} />
-        {lesson.day === 4 ? <Bars frame={frame} /> : null}
+      <View style={{ flex: 1 }}>
+        <BigTailor look={shown.look} reaction={frame < 0 ? 'hello' : last ? 'smallWin' : 'nod'} play={frame + 1} />
+        {lesson.day === 4 ? (
+          <View style={{ position: 'absolute', right: 0, top: '30%' }}>
+            <Bars frame={frame} />
+          </View>
+        ) : null}
       </View>
       <Text style={{ fontFamily: SERIF, fontSize: 19, color: t.ink, textAlign: 'center', minHeight: 50 }}>{frame < 0 ? lesson.intro : shown.caption}</Text>
       <Button title="Got it" disabled={!last} onPress={onDone} style={{ opacity: last ? 1 : 0.4, marginBottom: 8 }} />
@@ -280,9 +300,7 @@ function Apply({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choice 
   return (
     <View style={{ flex: 1, gap: 10 }}>
       <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>{lesson.question}</Text>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Tailor look={look} size={200} reaction={pick ? 'smallWin' : 'thinking'} play={play} />
-      </View>
+      <BigTailor look={look} reaction={pick ? 'smallWin' : 'thinking'} play={play} />
       <Text style={{ fontFamily: SERIF, fontSize: 17, color: t.ink, textAlign: 'center', minHeight: 24 }}>{pick?.line ?? ''}</Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {lesson.choices.map((c) => {
