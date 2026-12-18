@@ -2,50 +2,19 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { ART_PAPER, OutfitArt } from '@/components/PieceArt';
 import { PaletteSvg } from '@/components/PaletteSvg';
 import { hex, type Lesson, type Look } from '@/logic/lessons';
 import { SERIF, useTheme } from '@/state/theme';
 
-/** True for a light colour, so the label on it can turn dark. */
-function light(colour: string) {
-  const n = parseInt(colour.slice(1, 7), 16);
-  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
-}
-
 /**
- * A look as clean colour blocks, top to toe: top, belt, pants, shoes.
- * Each block is labelled, so the lesson talks about the colours and nothing else.
+ * A look drawn as an outfit in its colours: shirt, belt, pants and shoes on warm paper, in the style of
+ * Daniel's Browse and Build art. The game uses drawings, not real items, so the colours do the teaching.
  */
 export function LookCard({ look, style, small }: { look: Look; style?: StyleProp<ViewStyle>; small?: boolean }) {
-  const t = useTheme();
-  const rows: { label: string; colour: string; flex: number }[] = [
-    { label: 'Top', colour: hex(look.top)!, flex: 4 },
-    ...(look.belt ? [{ label: 'Belt', colour: hex(look.belt)!, flex: 0.9 }] : []),
-    { label: 'Pants', colour: hex(look.bottom)!, flex: 4.4 },
-    ...(look.shoes ? [{ label: 'Shoes', colour: hex(look.shoes)!, flex: 1.3 }] : []),
-  ];
   return (
-    <View style={[{ backgroundColor: t.surface, borderRadius: 14, padding: small ? 5 : 8, gap: small ? 3 : 5 }, style]}>
-      {rows.map((r) => (
-        <View
-          key={r.label}
-          style={{
-            flex: r.flex,
-            minHeight: small ? 10 : 18,
-            backgroundColor: r.colour,
-            borderRadius: small ? 6 : 9,
-            borderWidth: 1,
-            borderColor: t.line,
-            justifyContent: 'center',
-            paddingHorizontal: 10,
-          }}>
-          {small ? null : (
-            <Text style={{ color: light(r.colour) ? '#2a2a2a' : '#ffffff', fontSize: 12, fontWeight: '700', letterSpacing: 0.6, opacity: 0.85 }}>
-              {r.label.toUpperCase()}
-            </Text>
-          )}
-        </View>
-      ))}
+    <View style={[{ backgroundColor: ART_PAPER, borderRadius: 14, padding: small ? 4 : 10, overflow: 'hidden' }, style]}>
+      <OutfitArt top={hex(look.top)!} bottom={hex(look.bottom)!} belt={look.belt ? hex(look.belt) : undefined} shoes={look.shoes ? hex(look.shoes) : undefined} />
     </View>
   );
 }

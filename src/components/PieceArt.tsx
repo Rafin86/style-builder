@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { useTheme } from '@/state/theme';
 
@@ -102,5 +102,55 @@ export function PieceArt({ pieceId, dim, style, pad = 8 }: { pieceId: string; di
         {draw ? draw(t.a1) : <Rect x={20} y={20} width={60} height={60} rx={8} fill="none" {...stroke} />}
       </Svg>
     </View>
+  );
+}
+
+/** The colour for stitching and buttons on a garment of this colour: dark on light cloth, light on dark. */
+function detailOn(fill: string) {
+  const n = parseInt(fill.replace('#', '').slice(0, 6), 16);
+  const lum = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return lum > 150 ? 'rgba(42,39,48,0.55)' : 'rgba(255,255,255,0.7)';
+}
+
+/**
+ * A whole outfit drawn top to toe in the lesson's colours: a shirt, a belt, pants and a pair of shoes.
+ * For the game only (Daniel, Dec 18): learning needs no real items, so the colours do the teaching.
+ */
+export function OutfitArt({ top, bottom, belt, shoes }: { top: string; bottom: string; belt?: string; shoes?: string }) {
+  const shoe = shoes ?? '#4a3226';
+  const td = detailOn(top);
+  const bd = detailOn(bottom);
+  const shoePath = 'M8 62 C8 53 20 51 32 49 L50 42 C58 39 65 42 69 49 C79 51 91 53 92 62 L92 67 L8 67 Z';
+  return (
+    <Svg width="100%" height="100%" viewBox="4 0 92 178">
+      <G transform="translate(0,64)">
+        <Path d={pants} fill={bottom} {...stroke} />
+        <Path d="M50 14 L50 34" stroke={bd} strokeWidth={1.8} />
+        <Path d="M25 85 L43 85 M57 85 L75 85" stroke={bd} strokeWidth={1.6} strokeDasharray="3 2.5" />
+      </G>
+      <G transform="translate(0,-12)">
+        <Path d={`M38 16 L22 22 ${longSleeves} L78 22 L62 16 Z`} fill={top} {...stroke} />
+        <Path d="M38 16 L40 29 L50 26 Z" fill={top} {...stroke} />
+        <Path d="M62 16 L60 29 L50 26 Z" fill={top} {...stroke} />
+        <Path d="M50 26 L50 88" stroke={td} strokeWidth={1.6} />
+        {[38, 50, 62, 74].map((y) => (
+          <Circle key={y} cx={53} cy={y} r={1.7} fill={td} />
+        ))}
+      </G>
+      {belt ? (
+        <>
+          <Rect x={27.5} y={73} width={45} height={6} rx={1} fill={belt} {...stroke} strokeWidth={1.6} />
+          <Rect x={46} y={72} width={8} height={8} rx={1.5} fill="none" stroke="#c9a76a" strokeWidth={2} />
+        </>
+      ) : null}
+      <G transform="translate(52,138) scale(-0.45,0.45)">
+        <Path d={shoePath} fill={shoe} {...stroke} strokeWidth={4} />
+        <Path d="M8 67 L92 67 L92 72 L8 72 Z" fill={LINE} />
+      </G>
+      <G transform="translate(48,138) scale(0.45)">
+        <Path d={shoePath} fill={shoe} {...stroke} strokeWidth={4} />
+        <Path d="M8 67 L92 67 L92 72 L8 72 Z" fill={LINE} />
+      </G>
+    </Svg>
   );
 }

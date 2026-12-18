@@ -1,13 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, PanResponder, Platform, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { Confetti } from '@/components/GameFx';
 import { go } from '@/components/Iris';
 import { CoachBubble, CoachIcon, LookCard } from '@/components/Coach';
 import { Ring } from '@/components/ItemRing';
 import { CountUp, Flame, Pop, PopText } from '@/components/Juice';
-import { PIECE_IMAGE, photoBg } from '@/components/images';
+import { ART_PAPER, PieceArt } from '@/components/PieceArt';
 import { RiseIn, Tap } from '@/components/Tap';
 import { Button, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
@@ -26,10 +26,8 @@ const STEP_NAMES: Record<Step, string> = { lesson: 'Lesson', warmup: 'Warm-up', 
 function warmupCards(owned: Record<string, string>) {
   const mine = LEVEL_ONE.filter((p) => owned[p.id]);
   const rest = LEVEL_ONE.filter((p) => !owned[p.id]);
-  return [...mine, ...rest].slice(0, DAILY_SWIPES).map((p) => {
-    const o = owned[p.id];
-    return { id: p.id, name: p.name, image: o && o !== 'yes' ? { uri: o } : PIECE_IMAGE[p.id] };
-  });
+  // The game shows drawings, not real items (Daniel, Dec 18): real photos are for building and browsing.
+  return [...mine, ...rest].slice(0, DAILY_SWIPES).map((p) => ({ id: p.id, name: p.name }));
 }
 
 /** One segment of the progress bar: it springs full and glows in the palette colour. */
@@ -183,7 +181,7 @@ export default function Session() {
 }
 
 /** Step 1: five quick swipes, right for yes, left for not this week. Every answer is fine. */
-function Warmup({ cards, onDone }: { cards: { id: string; name: string; image: number | { uri: string } }[]; onDone: () => void }) {
+function Warmup({ cards, onDone }: { cards: { id: string; name: string }[]; onDone: () => void }) {
   const t = useTheme();
   const [i, setI] = useState(0);
   const pos = useRef(new Animated.ValueXY()).current;
@@ -238,13 +236,13 @@ function Warmup({ cards, onDone }: { cards: { id: string; name: string; image: n
             style={{
               width: '82%',
               aspectRatio: 0.8,
-              backgroundColor: photoBg(card.id),
+              backgroundColor: ART_PAPER,
               borderRadius: 4,
               overflow: 'hidden',
               elevation: 4,
               transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate }, { scale: enter }],
             }}>
-            <Image source={card.image} style={{ flex: 1, width: '100%' }} resizeMode="contain" />
+            <PieceArt pieceId={card.id} pad={34} style={{ paddingBottom: 44 }} />
             <Text style={{ position: 'absolute', bottom: 10, left: 12, color: '#222', fontSize: 15, fontWeight: '600' }}>{card.name}</Text>
             <Animated.View style={[stamp(t.a1), { left: 14, opacity: yes, transform: [{ rotate: '-14deg' }] }]}>
               <Text style={{ color: t.a1, fontSize: 22, fontWeight: '900', letterSpacing: 2 }}>YES</Text>
@@ -267,6 +265,24 @@ function Warmup({ cards, onDone }: { cards: { id: string; name: string; image: n
 /** The size of an outfit card on the session's rings. */
 const CARD_W = 116;
 const CARD_H = 178;
+/** Outfit cards are this much wider than tall, like a full-length look. */
+const CARD_RATIO = 0.64;
+
+/**
+ * Sizes the practice cards to the space they have (Daniel, Dec 18: they sat small in a lot of empty space).
+ * The front card fills the height left once the ring's margins and its label are taken out, and stays narrow
+ * enough for the side cards to show either side of it.
+ */
+function useCardFit(labelH: number) {
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setBox((b) => (b && Math.abs(b.w - width) < 1 && Math.abs(b.h - height) < 1 ? b : { w: width, h: height }));
+  };
+  if (!box) return { onLayout, w: CARD_W, h: CARD_H };
+  const h = Math.max(CARD_H, Math.min(box.h - 26 - labelH - 6, (box.w * 0.5) / CARD_RATIO));
+  return { onLayout, w: Math.round(h * CARD_RATIO), h: Math.round(h) };
+}
 
 /**
  * Step 3, practice: the question names the lesson's rule, and the ring holds one outfit that follows it and
@@ -275,6 +291,8 @@ const CARD_H = 178;
  */
 function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choice | null; onPick: (c: Choice) => void; onDone: () => void }) {
   const t = useTheme();
+  const checkFit = useCardFit(0);
+  const pickFit = useCardFit(26);
   const [phase, setPhase] = useState<'check' | 'pick'>('check');
   const [result, setResult] = useState<'right' | 'wrong' | null>(null);
   const [missed, setMissed] = useState(false);
@@ -314,12 +332,12 @@ function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choi
           <CoachIcon size={28} />
           <Text style={{ flex: 1, color: t.mute, fontSize: 14 }}>Rule: {lesson.takeaway}</Text>
         </View>
-        <View style={{ flex: 1, justifyContent: 'center' }}>
+        <View onLayout={checkFit.onLayout} style={{ flex: 1, justifyContent: 'center' }}>
           <Animated.View style={{ transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-14, 14] }) }] }}>
             <Ring
               count={looks.length}
-              width={CARD_W}
-              height={CARD_H}
+              width={checkFit.w}
+              height={checkFit.h}
               onPick={answer}
               renderCard={(i, front) => (
                 <Pop bump={front && result === 'right' && isRight(i) ? play : 'still'} from={0.85} style={{ flex: 1 }}>
@@ -357,11 +375,11 @@ function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choi
     <View style={{ flex: 1, gap: 10 }}>
       <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2 }}>MAKE IT YOURS</Text>
       <Text style={{ fontFamily: SERIF, fontSize: 24, color: t.ink }}>{lesson.question}</Text>
-      <View style={{ flex: 1, justifyContent: 'center' }}>
+      <View onLayout={pickFit.onLayout} style={{ flex: 1, justifyContent: 'center' }}>
         <Ring
           count={lesson.choices.length}
-          width={CARD_W}
-          height={CARD_H}
+          width={pickFit.w}
+          height={pickFit.h}
           label={(i) => lesson.choices[i]?.label}
           onFront={(i) => {
             const ch = lesson.choices[i];
