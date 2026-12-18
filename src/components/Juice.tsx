@@ -239,7 +239,7 @@ export function CountUp({ from, to, style, ms = 900 }: { from: number; to: numbe
  * back big, a little bubble of hearts floats up, and the phone gives a buzz; the list opens as the bounce
  * settles, so the press is always seen and felt first.
  */
-export function HeartButton({ size = 26, onPress }: { size?: number; onPress: () => void }) {
+export function HeartButton({ size = 26, onPress, label = 'Wish list and saved list' }: { size?: number; onPress: () => void; label?: string }) {
   const s = useRef(new Animated.Value(1)).current;
   const [burst, setBurst] = useState(0);
   const busy = useRef(false);
@@ -259,7 +259,7 @@ export function HeartButton({ size = 26, onPress }: { size?: number; onPress: ()
     }, 420);
   };
   return (
-    <Pressable onPress={press} hitSlop={14} accessibilityRole="button" accessibilityLabel="Wish list and saved list" style={{ width: size + 12, height: size + 12, alignItems: 'center', justifyContent: 'center', zIndex: 5 }}>
+    <Pressable onPress={press} hitSlop={14} accessibilityRole="button" accessibilityLabel={label} style={{ width: size + 12, height: size + 12, alignItems: 'center', justifyContent: 'center', zIndex: 5 }}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
         {burst ? <HeartBubbles key={burst} size={size} /> : null}
       </View>
