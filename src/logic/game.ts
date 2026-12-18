@@ -143,10 +143,16 @@ export function levelFor(xp: number): { index: number; level: LevelStep; next: L
 
 /** What the mascot says. Kept short; it picks the most useful line. */
 export function mascotLine(
-  ctx: { streak: Streak; today: string; xp: number },
-  event?: 'goal' | 'outfit' | 'level' | 'measure' | 'bonus' | 'freeze' | 'saved',
+  ctx: { streak: Streak; today: string; xp: number; mark?: number },
+  event?: 'goal' | 'outfit' | 'level' | 'measure' | 'bonus' | 'freeze' | 'saved' | 'comeback' | 'streakMilestone' | 'iqMilestone',
 ): string {
   const live = liveStreak(ctx.streak, ctx.today);
+  if (event === 'comeback')
+    return freezeCovers(ctx.streak, ctx.today)
+      ? `Welcome back. A streak freeze kept your ${live} day streak safe.`
+      : `Welcome back. ${DAILY_SWIPES} swipes today starts a fresh streak.`;
+  if (event === 'streakMilestone') return `${live} days in a row. That's a real habit now.`;
+  if (event === 'iqMilestone') return `Style IQ ${ctx.mark ?? ctx.xp}. Your eye is getting sharper.`;
   if (event === 'level') return `You reached ${levelFor(ctx.xp).level.name}. Nice work.`;
   if (event === 'freeze') return `${live} days in a row. You earned a streak freeze, so one missed day won't break it.`;
   if (event === 'saved') return `A streak freeze covered the day you missed. Still ${live} days in a row.`;
@@ -159,4 +165,20 @@ export function mascotLine(
   if (goalMet(ctx.streak, ctx.today)) return live > 1 ? `${live} day streak. Today is done.` : 'Today is done.';
   const left = DAILY_SWIPES - (ctx.streak.today === ctx.today ? ctx.streak.todaySwipes : 0);
   return live > 0 ? `${left} swipes keeps your ${live} day streak.` : `${left} swipes or one outfit starts a streak.`;
+}
+
+/** Streak lengths that get a big cheer from the mascot. */
+export const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100];
+/** Style IQ marks that get a cheer, between the level thresholds (which get their own level-up). */
+export const IQ_MILESTONES = [100, 250, 400, 1000, 1400, 2500, 3200];
+
+/** The Style IQ mark crossed by going from before to after, if any (the highest one). */
+export function iqMilestoneCrossed(before: number, after: number): number | null {
+  const hit = IQ_MILESTONES.filter((m) => before < m && after >= m);
+  return hit.length ? hit[hit.length - 1] : null;
+}
+
+/** True when meeting today's goal just took the streak to a milestone length. */
+export function streakMilestone(streak: Streak, today: string, goalJustMet: boolean): boolean {
+  return goalJustMet && STREAK_MILESTONES.includes(liveStreak(streak, today));
 }

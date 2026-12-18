@@ -497,3 +497,42 @@ test('item ring keeps the approved look and spaces cards for his capsule', async
   assert.equal(cardAt(-1, 9), 8);
   assert.equal(cardAt(9.4, 9), 0);
 });
+
+test('every rig reaction stays inside the joint limits and settles back to the everyday pose', async () => {
+  const { REACTIONS, LIMITS, BASE, tracksFor, facesFor, baseValue, POSE_REACTION } = await import('./rig');
+  for (const [name, r] of Object.entries(REACTIONS)) {
+    const poses = [BASE, ...r.keys.map((k) => k.pose ?? {})];
+    for (const p of poses) {
+      for (const L of LIMITS) {
+        const v = p[L.bone]?.[L.ch];
+        if (v === undefined) continue;
+        assert.ok(v >= L.min && v <= L.max, `${name}: ${L.bone}.${L.ch} ${v} (${L.why})`);
+      }
+    }
+    const times = r.keys.map((k) => k.at);
+    assert.deepEqual(times, [...times].sort((a, b) => a - b), `${name} keys in order`);
+    for (const t of tracksFor(name as keyof typeof REACTIONS)) {
+      assert.ok(t.segs.every((s) => s.dur > 0));
+      if (!r.hold) assert.equal(t.segs[t.segs.length - 1].to, baseValue(t.bone, t.ch), `${name} ${t.bone}.${t.ch} returns`);
+    }
+    const faces = facesFor(name as keyof typeof REACTIONS);
+    if (!r.hold && faces.length) assert.deepEqual(faces[faces.length - 1].face, { eyes: 'open', mouth: 'smile' });
+  }
+  for (const pose of ['wave', 'points', 'celebrate', 'nudge', 'thinking']) assert.ok(POSE_REACTION[pose] in REACTIONS);
+});
+
+test('milestone cheers fire once at the right marks, and the comeback line is kind', async () => {
+  const g = await import('./game');
+  assert.equal(g.iqMilestoneCrossed(95, 102), 100);
+  assert.equal(g.iqMilestoneCrossed(100, 110), null);
+  assert.equal(g.iqMilestoneCrossed(240, 410), 400);
+  for (const m of g.IQ_MILESTONES) assert.ok(!g.LEVELS.some((l) => l.xp === m), `IQ mark ${m} clashes with a level`);
+  const today = '2026-12-18';
+  const streak = { count: 7, best: 7, lastDay: today, today, todaySwipes: 10, todayOutfits: 0, freezes: 0 };
+  assert.equal(g.streakMilestone(streak, today, true), true);
+  assert.equal(g.streakMilestone({ ...streak, count: 8 }, today, true), false);
+  assert.equal(g.streakMilestone(streak, today, false), false);
+  const line = g.mascotLine({ streak, today, xp: 120, mark: 100 }, 'iqMilestone');
+  assert.equal(line, 'Style IQ 100. Your eye is getting sharper.');
+  assert.match(g.mascotLine({ streak, today, xp: 0 }, 'comeback'), /^Welcome back\./);
+});

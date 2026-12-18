@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, View } from 'react-native';
 
 import { LAYERS } from '@/components/mascotLayers';
+import { MascotRig } from '@/components/MascotRig';
+import { POSE_REACTION, type ReactionName } from '@/logic/rig';
 import { CREAM, mascotTint, PEARL, POSE_FRAMES, slacksTint, type MascotPose } from '@/logic/mascot';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/state/theme';
@@ -22,13 +24,53 @@ export function Mascot({
   pose,
   mood = 'cheer',
   loops = 3,
+  reaction,
+  play,
+  shoes,
+  belt,
 }: {
   size?: number;
   pose?: MascotPose;
+  /** A rig reaction to play in place of the pose (the rig only). */
+  reaction?: ReactionName;
+  /** Change to replay the reaction. */
+  play?: number;
+  shoes?: string;
+  belt?: string;
   /** Older name for a pose: cheer celebrates, nudge leans in, idle waves. */
   mood?: 'cheer' | 'nudge' | 'idle';
   /** How many times an animated pose plays through before it rests on its first frame. */
   loops?: number;
+}) {
+  const rig = useStore((s) => s.rigMascot);
+  if (rig) return <RiggedMascot size={size} reaction={reaction ?? POSE_REACTION[pose ?? MOOD_POSE[mood]]} play={play} shoes={shoes} belt={belt} />;
+  return <FramedMascot size={size} pose={pose} mood={mood} loops={loops} />;
+}
+
+function useClothes() {
+  const t = useTheme();
+  const palette = useStore((s) => s.palette?.colours);
+  const colours = t.hasPalette ? palette : undefined;
+  const top = mascotTint(t.a1, colours, CREAM);
+  return { top, bottom: slacksTint(top, colours) };
+}
+
+function RiggedMascot(p: { size: number; reaction: ReactionName; play?: number; shoes?: string; belt?: string }) {
+  const { top, bottom } = useClothes();
+  return <MascotRig {...p} top={top} bottom={bottom} />;
+}
+
+/** The older renderer: Bizz's drawn poses, swapped frame by frame. Kept as the fallback until the rig is checked. */
+function FramedMascot({
+  size,
+  pose,
+  mood,
+  loops,
+}: {
+  size: number;
+  pose?: MascotPose;
+  mood: 'cheer' | 'nudge' | 'idle';
+  loops: number;
 }) {
   const t = useTheme();
   const palette = useStore((s) => s.palette?.colours);

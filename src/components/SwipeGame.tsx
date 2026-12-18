@@ -1,7 +1,6 @@
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   Animated,
-  Dimensions,
   Image,
   PanResponder,
   Switch,
@@ -13,10 +12,13 @@ import { pieceById } from "@/logic/catalog";
 import { learn, nextItem, swipeKind, whyItWorks } from "@/logic/logic";
 import type { ShopItem, SwipeKind } from "@/logic/types";
 import { useFeed } from "@/logic/feed";
+import type { ReactionName } from "@/logic/rig";
+import { useFx } from "@/state/fx";
 import { useStore } from "@/state/store";
 import { SERIF, useTheme } from "@/state/theme";
 
 import { PHOTO_COLOUR, PIECE_IMAGE, photoBg } from "./images";
+import { Mascot } from "./Mascot";
 import { SwipeTutorial } from "./SwipeTutorial";
 import { Tap } from './Tap';
 
@@ -72,6 +74,7 @@ export function SwipeGame({
     { item: ShopItem; kind: SwipeKind } | undefined
   >();
   const [note, setNote] = useState("");
+  const [nod, setNod] = useState<{ n: number; reaction: ReactionName }>({ n: 0, reaction: "nod" });
   const feed = useFeed((f) => f.version);
   const item = useMemo(
     () =>
@@ -122,26 +125,28 @@ export function SwipeGame({
   };
   const fling = (kind: SwipeKind) => {
     const dir = kind === "wish" || kind === "saved" ? 1 : -1;
-    // The reaction (points, chime and buzz) fires on the frame the card clears the edge of the screen.
-    const edge = Math.min(Dimensions.get("window").width * 0.95, 570);
-    rewarded.current = false;
-    const watch = pos.x.addListener(({ value }) => {
-      if (rewarded.current || Math.abs(value) < edge) return;
-      rewarded.current = true;
-      useStore.getState().award("swipe");
-    });
+    // The reward (points, chime, buzz and a nod from the robot) fires the moment his finger lets go,
+    // so it lands well inside 100 ms of the swipe. The card then flies off quickly.
+    rewarded.current = true;
+    useStore.getState().award("swipe");
+    setNod((n) => ({ n: n.n + 1, reaction: "nod" }));
     Animated.timing(pos, {
       toValue: {
         x: dir * 600,
         y: kind === "wish" || kind === "pricey" ? -120 : 120,
       },
-      duration: 220,
+      duration: 180,
       useNativeDriver: false,
-    }).start(() => {
-      pos.x.removeListener(watch);
-      decide(kind);
-    });
+    }).start(() => decide(kind));
   };
+  // A bonus swipe gets the big jump instead of the nod.
+  useEffect(
+    () =>
+      useFx.subscribe(({ fx }) => {
+        if (fx?.action === "swipe" && fx.bonus) setNod((n) => ({ n: n.n + 1, reaction: "levelUp" }));
+      }),
+    [],
+  );
   // Faint hints: fade in while a finger is on the card, out on release.
   const hint = useRef(new Animated.Value(0)).current;
   const hintsOn = useRef(s.swipeHints);
@@ -367,16 +372,20 @@ export function SwipeGame({
           </Tap>
         </View>
       )}
-      <Text
-        style={{
-          color: t.mute,
-          fontSize: 12,
-          minHeight: 16,
-          textAlign: "center",
-        }}
-      >
-        {note}
-      </Text>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 16 }}>
+        {s.rigMascot ? <Mascot size={48} reaction={nod.n ? nod.reaction : "idle"} play={nod.n} /> : null}
+        <Text
+          style={{
+            color: t.mute,
+            fontSize: 12,
+            minHeight: 16,
+            textAlign: "center",
+            flexShrink: 1,
+          }}
+        >
+          {note}
+        </Text>
+      </View>
       {item && !s.swipeHelpSeen ? (
         <SwipeTutorial onClose={() => s.set({ swipeHelpSeen: true })} />
       ) : null}

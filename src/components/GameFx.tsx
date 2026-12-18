@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { dayKey, freezeCovers, mascotLine, missedYesterday } from '@/logic/game';
+import { dayKey, iqMilestoneCrossed, mascotLine, missedYesterday, streakMilestone } from '@/logic/game';
+import type { ReactionName } from '@/logic/rig';
 import type { MascotPose } from '@/logic/mascot';
 import { useFx, type Fx } from '@/state/fx';
 import { useStore } from '@/state/store';
@@ -60,7 +61,7 @@ function buzz(f: Fx) {
   } else void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 }
 
-type Moment = { id: number; line: string; pose: MascotPose; confetti: boolean };
+type Moment = { id: number; line: string; pose: MascotPose; reaction?: ReactionName; confetti: boolean };
 
 /** Where the Style IQ badge sits: the top right corner, under the status bar. */
 const BADGE_W = 104;
@@ -107,8 +108,14 @@ export function GameFx() {
       const today = dayKey(new Date());
       if (s.setupDone && s.nudgedOn !== today && missedYesterday(s.streak, today)) {
         s.set({ nudgedOn: today });
-        const pose = freezeCovers(s.streak, today) ? 'thinking' : 'nudge';
-        showMoment({ id: Date.now(), line: mascotLine({ streak: s.streak, today, xp: s.xp }), pose, confetti: false });
+        // A warm welcome back rather than a telling-off: he hops and waves, then says how to pick it up again.
+        showMoment({
+          id: Date.now(),
+          line: mascotLine({ streak: s.streak, today, xp: s.xp }, 'comeback'),
+          pose: 'wave',
+          reaction: 'comeback',
+          confetti: false,
+        });
       }
     };
     if (useStore.persist.hasHydrated()) check();
@@ -134,7 +141,8 @@ export function GameFx() {
       Animated.timing(badge, { toValue: 1, duration: 180, useNativeDriver: true }),
     ]).start();
     Animated.sequence([
-      Animated.delay(fx.bonus ? 620 : 300),
+      // Short waits, so the points reach the badge while the swipe still feels fresh.
+      Animated.delay(fx.bonus ? 380 : 120),
       Animated.timing(fly, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
     ]).start(({ finished }) => {
       if (!finished) return;
@@ -163,6 +171,13 @@ export function GameFx() {
                 : fx.bonus
                   ? 'bonus'
                   : null;
+    // Milestones: a streak that just reached 3, 7, 14 or 30 days, or Style IQ passing a round mark.
+    const mark = iqMilestoneCrossed(fx.before, fx.total);
+    const big = fx.levelUp ? null : streakMilestone(s.streak, today, fx.goalJustMet) ? 'streakMilestone' : mark ? 'iqMilestone' : null;
+    if (big) {
+      showMoment({ id: fx.id, line: mascotLine({ ...ctx, mark: mark ?? undefined }, big), pose: 'celebrate', reaction: 'levelUp', confetti: true });
+      return;
+    }
     if (!event) return;
     const pose: MascotPose = event === 'level' || event === 'goal' || event === 'bonus' ? 'celebrate' : 'points';
     showMoment({ id: fx.id, line: mascotLine(ctx, event), pose, confetti: pose === 'celebrate' });
@@ -273,7 +288,7 @@ export function GameFx() {
             shadowOffset: { width: 0, height: 4 },
           }}>
           {moment.confetti ? <Confetti colours={t.grad} /> : null}
-          <Mascot size={64} pose={moment.pose} />
+          <Mascot size={64} pose={moment.pose} reaction={moment.reaction} />
           <Text style={{ flex: 1, color: t.ink, fontSize: 15, lineHeight: 21 }}>{moment.line}</Text>
         </Animated.View>
       ) : null}

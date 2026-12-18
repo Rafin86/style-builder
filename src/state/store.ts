@@ -49,6 +49,8 @@ type State = {
   measureRewarded: boolean;
   /** The day the mascot last nudged him about a missed day, so it nudges once a day at most. */
   nudgedOn: string | null;
+  /** Version 2.4: the moving rigged robot. Off brings back the older drawn poses (kept until the rig is checked). */
+  rigMascot: boolean;
   set: (p: Partial<State>) => void;
   own: (pieceId: string, uri: string) => void;
   /** Records a swipe. Pass award false when the screen gives the points itself, at the moment the card leaves. */
@@ -87,6 +89,7 @@ const initial = {
   sounds: true,
   measureRewarded: false,
   nudgedOn: null,
+  rigMascot: true,
 };
 
 export const useStore = create<State>()(
