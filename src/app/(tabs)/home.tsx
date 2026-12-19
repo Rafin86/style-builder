@@ -228,7 +228,10 @@ function LockedBuild({ owned, style }: { owned: Record<string, string>; style: S
               );
             })}
           </View>
-          <Padlock colour={t.mute} size={20} />
+          {/* About as tall as the three checklist rows, centred in the space beside them (Daniel, Dec 19: bigger lock). */}
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <Padlock colour={t.mute} size={42} />
+          </View>
         </View>
       </Tap>
     </Animated.View>
