@@ -121,7 +121,7 @@ export function OutfitArt(o: OutfitDraw) {
     () => outfitXml(o),
     // The look's fields are the inputs; the object itself is new on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [o.top, o.bottom, o.belt, o.shoes, o.topKind, o.topStripe, o.layer, o.layerKind, o.tie, o.tieStripe, o.shoeKind, o.fit, o.hem, o.only, o.title, swatchKey],
+    [o.top, o.bottom, o.belt, o.shoes, o.topKind, o.topStripe, o.layer, o.layerKind, o.tie, o.tieStripe, o.shoeKind, o.fit, o.hem, o.bottomKind, o.only, o.title, swatchKey],
   );
   return <SvgXml xml={xml} width="100%" height="100%" />;
 }

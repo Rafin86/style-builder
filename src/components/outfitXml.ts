@@ -22,6 +22,8 @@ export type OutfitDraw = {
   /** How the trousers fit: slim (default) or loose, and whether they end clean at the shoe or pool over it. */
   fit?: 'slim' | 'loose';
   hem?: 'clean' | 'long';
+  /** Jeans in place of chinos, for his own dark jeans. */
+  bottomKind?: 'chinos' | 'jeans';
   /** Draw just this part, cropped to fill the card. */
   only?: OutfitPart;
   /** A heading for the flat lay, like "CAMEL + FOREST". */
@@ -136,7 +138,7 @@ export function outfitXml(o: OutfitDraw): string {
   const blazer = !!layer && o.layerKind === 'blazer';
   const layerName: GarmentName = blazer ? 'blazer' : 'cardigan';
   const topName: GarmentName = kind === 'tee' ? 'tee' : kind === 'crew' ? 'sweater' : tie || blazer ? 'dress-shirt' : 'oxford-shirt';
-  const trousers: GarmentName = o.fit === 'loose' ? 'trousers-loose' : o.fit === 'slim' ? 'trousers-slim' : 'chinos';
+  const trousers: GarmentName = o.fit === 'loose' ? 'trousers-loose' : o.fit === 'slim' ? 'trousers-slim' : o.bottomKind === 'jeans' ? 'jeans' : 'chinos';
   const shoeHex = o.shoes ?? '#4a3226';
   const shoeName: GarmentName = o.shoeKind === 'boot' ? 'boots' : luma(shoeHex) > 215 ? 'sneakers' : 'dress-shoes';
   const long = o.hem === 'long';

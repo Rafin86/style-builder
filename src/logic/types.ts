@@ -50,4 +50,25 @@ export type Outfit = {
   pieceIds: string[];
   savedAt: number;
   worn: number;
+  /** An outfit built in a lesson, drawn in its colours, with pieces he may not own yet. */
+  drawn?: OutfitColours;
+  /** The lesson it was built in, by its place on the path. */
+  lesson?: number;
+};
+
+/** An outfit's colours and kinds, in the shape the flat-lay drawing takes. */
+export type OutfitColours = {
+  top: string;
+  topKind?: 'tee' | 'crew' | 'shirt';
+  topStripe?: boolean;
+  bottom: string;
+  bottomKind?: 'chinos' | 'jeans';
+  fit?: 'slim' | 'loose';
+  hem?: 'clean' | 'long';
+  shoes?: string;
+  belt?: string;
+  layer?: string;
+  layerKind?: 'cardigan' | 'blazer';
+  tie?: string;
+  tieStripe?: boolean;
 };

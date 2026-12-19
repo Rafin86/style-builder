@@ -11,12 +11,13 @@ import { SERIF, useTheme } from '@/state/theme';
  * A look drawn as an outfit in its colours: shirt, belt, pants and shoes on warm paper, in the style of
  * Daniel's Browse and Build art. The game uses drawings, not real items, so the colours do the teaching.
  */
-export function LookCard({ look, style, small, only }: { look: Look; style?: StyleProp<ViewStyle>; small?: boolean; only?: OutfitPart }) {
+export function LookCard({ look, style, small, only, plain }: { look: Look; style?: StyleProp<ViewStyle>; small?: boolean; only?: OutfitPart; plain?: boolean }) {
   const h = (c?: ColourName) => (c ? hex(c) : undefined);
   // The flat lay names its colours: the main two as its title, every colour as a named circle (not on small cards).
   const named = [look.layer, look.top, look.bottom, look.shoes, look.tie, look.belt].filter((c, i, all): c is ColourName => !!c && all.indexOf(c) === i);
   const word = (c: ColourName) => c.charAt(0).toUpperCase() + c.slice(1);
-  const full = !only && !small;
+  // Plain cards carry no title or colour names, so a question can't be answered by reading them (Daniel, Dec 19).
+  const full = !only && !small && !plain;
   return (
     <View style={[{ backgroundColor: only ? ART_PAPER : FLATLAY_EDGE, borderRadius: 14, padding: only ? 18 : small ? 2 : 0, overflow: 'hidden' }, style]}>
       <OutfitArt

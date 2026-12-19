@@ -58,6 +58,8 @@ type State = {
   /** Version 2.8: his place on the curriculum path, counting from 0. Reviews and tests leave it where it is. */
   lessonStep: number;
   picks: Pick[];
+  /** Version 2.10: the colours he gave for pieces he owns (pieceId -> hex), asked once when he builds an outfit in a lesson. */
+  pieceColours: Record<string, string>;
   sessionLog: SessionTiming[];
   set: (p: Partial<State>) => void;
   own: (pieceId: string, uri: string) => void;
@@ -102,6 +104,7 @@ const initial = {
   sessionsDone: 0,
   lessonStep: 0,
   picks: [] as Pick[],
+  pieceColours: {} as Record<string, string>,
   sessionLog: [] as SessionTiming[],
 };
 

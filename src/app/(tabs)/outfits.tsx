@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Image, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { PIECE_IMAGE } from '@/components/images';
+import { OutfitArt } from '@/components/PieceArt';
 import { Ring } from '@/components/ItemRing';
 import { Button, Label, Screen } from '@/components/ui';
 import { pieceById } from '@/logic/catalog';
@@ -16,6 +17,13 @@ function Collage({ outfit, w }: { outfit: Outfit; w: number }) {
   const t = useTheme();
   const owned = useStore((s) => s.owned);
   const img = (id: string) => (owned[id] && owned[id] !== 'yes' ? { uri: owned[id] } : PIECE_IMAGE[id]);
+  // Outfits built in a lesson are drawn in their colours, since some pieces may still be to buy.
+  if (outfit.drawn)
+    return (
+      <View style={{ width: w, height: w * 1.3, borderRadius: 2, overflow: 'hidden', backgroundColor: '#e8dfd1' }}>
+        <OutfitArt {...outfit.drawn} />
+      </View>
+    );
   const main = outfit.pieceIds.slice(0, 3);
   const extra = outfit.pieceIds.slice(3);
   return (

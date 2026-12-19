@@ -549,10 +549,11 @@ test('the curriculum: four levels, real colours, warm-ups that preview each rule
   L.CURRICULUM.forEach((stub, i) => {
     const lesson = L.lessonAt(i, []);
     assert.equal(lesson.day, i + 1, lesson.title);
-    assert.ok(lesson.choices.length >= 3 && lesson.choices.length <= 4, lesson.title);
-    assert.equal(lesson.warmup.cards.length, 5, lesson.title);
-    assert.ok(lesson.warmup.cards.some((c) => c.side === 0) && lesson.warmup.cards.some((c) => c.side === 1), lesson.title);
-    const looks = [lesson.check.right, lesson.check.wrong, ...lesson.choices.map((c) => c.look), ...lesson.warmup.cards.map((c) => c.look)];
+    // Fix it: five outfits (four for Your Palette), each with one piece to swap and one or two wrong pieces.
+    assert.ok(lesson.fix.rounds.length >= (lesson.personal ? 3 : 5), lesson.title);
+    for (const r of lesson.fix.rounds) assert.ok(r.wrong.length >= 1 && r.wrong.length <= 2, lesson.title);
+    assert.ok(lesson.build.prompt.length > 0, lesson.title);
+    const looks = [lesson.check.right, lesson.check.wrong, ...lesson.fix.rounds.flatMap((r) => [r.look, { ...r.look, ...r.right }, ...r.wrong.map((w) => ({ ...r.look, ...w }))])];
     for (const look of looks) for (const c of colours(look)) assert.ok(names.has(c), `${lesson.title}: ${c}`);
     assert.ok(stub.level === lesson.level);
   });
@@ -576,9 +577,9 @@ test('the curriculum: four levels, real colours, warm-ups that preview each rule
   ] as const;
   const pal = L.lessonAt(8, [...picks]);
   assert.equal(pal.title, 'Your Palette');
-  assert.equal(pal.choices[0].look.top, 'burgundy');
-  assert.equal(pal.choices[0].look.bottom, 'charcoal');
-  assert.equal(L.palette([]).choices.length, 3);
+  assert.equal(pal.check.right.top, 'burgundy');
+  assert.equal(pal.check.right.bottom, 'charcoal');
+  assert.ok(L.palette([]).fix.rounds.length >= 3);
   const text = L.timingText([{ at: '2026-12-18 14:00', day: 1, title: 'Your Anchor', warmup: 20000, lesson: 50000, apply: 30000, finish: 30000 }]);
   assert.match(text, /total 130\.0s \(over 2 min\)/);
 });
@@ -649,4 +650,58 @@ test('game outfits use the garment drawings, fully recoloured, with the right pi
   const blazer = outfitXml({ top: white, bottom: '#26345A', belt: '#4A3226', layer: '#26345A', layerKind: 'blazer' });
   assert.ok(belted.includes('#4A3226') || belted.includes('#4a3226'));
   assert.ok(blazer.length > belted.length);
+});
+
+test('Fix it and Make it yours agree: each broken outfit fails its rule, the fix passes, wrong pieces fail', async () => {
+  const L = await import('./lessons');
+  const B = await import('./build');
+  const toB = (l: import('./lessons').Look): import('./build').Built => ({
+    top: L.hex(l.top)!, topKind: l.topKind ?? 'shirt', topStripe: l.topStripe, bottom: L.hex(l.bottom)!, fit: l.fit, hem: l.hem,
+    shoes: L.hex(l.shoes ?? 'chocolate')!, belt: L.hex(l.belt), layer: L.hex(l.layer), layerKind: l.layer ? (l.layerKind ?? 'cardigan') : undefined, tie: L.hex(l.tie), tieStripe: l.tieStripe,
+  });
+  for (let i = 0; i < 27; i++) {
+    const lesson = L.lessonAt(i, []);
+    const ok = (look: import('./lessons').Look) => B.checkBuilt(lesson.day, toB(look)).ok;
+    assert.ok(ok(lesson.check.right), `${lesson.title}: practice right`);
+    assert.ok(!ok(lesson.check.wrong), `${lesson.title}: practice wrong`);
+    lesson.fix.rounds.forEach((r, k) => {
+      assert.ok(ok({ ...r.look, ...r.right }), `${lesson.title} round ${k + 1}: the fix`);
+      // Three in One's rounds hang on the work look named in the prompt, which a built outfit doesn't have.
+      if (lesson.day === 15) return;
+      assert.ok(!ok(r.look), `${lesson.title} round ${k + 1}: the broken outfit`);
+      for (const w of r.wrong) assert.ok(!ok({ ...r.look, ...w }), `${lesson.title} round ${k + 1}: a wrong piece`);
+    });
+  }
+});
+
+test('Make it yours: his own pieces first, his palette where he owns none, the next piece to buy', async () => {
+  const L = await import('./lessons');
+  const B = await import('./build');
+  const winter = ['#1b2236', '#c2185b', '#f4f6fb', '#00897b', '#283593'];
+  const spec = L.lessonAt(0, []).build;
+  const owned = { oxford: 'yes', 'dark-jeans': 'file:///jeans.jpg' };
+  const tops = B.optionsFor('top', spec, owned, {}, winter, false);
+  assert.equal(tops.fromWardrobe, true);
+  assert.deepEqual(tops.opts.map((o) => o.piece), ['oxford']);
+  assert.equal(tops.opts[0].hex, null);
+  assert.equal(B.optionsFor('top', spec, owned, { oxford: '#A9C1DC' }, winter, false).opts[0].hex, '#A9C1DC');
+  assert.ok(B.optionsFor('top', spec, owned, {}, winter, true).opts.length > 1);
+  const shoes = B.optionsFor('shoes', spec, owned, {}, winter, false);
+  assert.equal(shoes.fromWardrobe, false);
+  assert.ok(shoes.opts.every((o) => !o.owned));
+  const chosen = {
+    top: { ...tops.opts[0], hex: '#c2185b' },
+    bottom: B.optionsFor('bottom', spec, owned, {}, winter, false).opts[0],
+    shoes: shoes.opts.find((o) => o.label === 'Black leather')!,
+    belt: B.optionsFor('belt', spec, owned, {}, winter, false).opts.find((o) => o.label === 'Black belt')!,
+  };
+  const built = B.assemble(chosen)!;
+  assert.equal(built.bottomKind, 'jeans');
+  assert.equal(B.checkBuilt(1, built).ok, true);
+  assert.equal(B.checkBuilt(1, { ...built, top: '#f4f6fb' }).ok, false);
+  assert.equal(B.nextToBuy(chosen, owned)?.piece, 'dress-shoes');
+  assert.equal(B.toLook(built).bottom, 'navy');
+  // Lessons with a layer or tie get those slots, from the palette, with a way to wear none where it's a choice.
+  assert.deepEqual(B.slotsFor(L.lessonAt(25, []).build), ['top', 'bottom', 'shoes', 'belt', 'layer', 'tie']);
+  assert.ok(B.optionsFor('layer', L.lessonAt(26, []).build, owned, {}, winter, false).opts.some((o) => o.hex === null));
 });

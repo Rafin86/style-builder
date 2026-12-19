@@ -6,6 +6,8 @@ import { Padlock } from '@/components/Padlock';
 import { LEVEL_ONE } from '@/logic/catalog';
 import { dayKey, FREEZE_EVERY, LEVELS, levelFor, liveStreak, MAX_FREEZES, XP_FOR, BONUS_XP } from '@/logic/game';
 import { levelWardrobes } from '@/logic/logic';
+import { CURRICULUM, LEVEL_NAME } from '@/logic/lessons';
+import { Tap } from '@/components/Tap';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 import { go } from '@/components/Iris';
@@ -19,6 +21,7 @@ export default function Path() {
   const xp = useStore((s) => s.xp);
   const streak = useStore((s) => s.streak);
   const owned = useStore((s) => s.owned);
+  const lessonStep = useStore((s) => s.lessonStep);
   const lv = levelFor(xp, levelWardrobes(owned));
   const have = LEVEL_ONE.filter((p) => owned[p.id]).length;
   const live = liveStreak(streak, dayKey(new Date()));
@@ -94,6 +97,27 @@ export default function Path() {
             );
           })}
         </View>
+        {/* Any finished lesson can be reopened to replay or re-read it (Daniel, Dec 19). Replays earn no Style IQ. */}
+        {lessonStep > 0 ? (
+          <View style={{ gap: 8 }}>
+            <Label>Finished lessons</Label>
+            <Text style={{ color: t.mute, fontSize: 12, lineHeight: 18, marginTop: -2 }}>Tap one to play it again. Replays don’t add Style IQ or count toward your streak.</Text>
+            {CURRICULUM.slice(0, lessonStep).map((l) => (
+              <Tap
+                key={l.day}
+                onPress={() => go.push(`/session?lesson=${l.day}&replay=1`)}
+                accessibilityLabel={`Replay lesson ${l.day}, ${l.title}`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: t.surface, borderRadius: 3, paddingVertical: 10, paddingHorizontal: 12 }}>
+                <Text style={{ fontFamily: SERIF, fontSize: 16, color: t.a1, width: 24 }}>{l.day}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 15, color: t.ink }}>{l.title}</Text>
+                  <Text style={{ fontSize: 11, color: t.mute }}>{`${LEVEL_NAME[l.level]} · lesson ${l.n}`}</Text>
+                </View>
+                <Text style={{ fontSize: 13, color: t.a1, fontWeight: '700' }}>Replay ›</Text>
+              </Tap>
+            ))}
+          </View>
+        ) : null}
         <View style={{ gap: 6 }}>
           <Label>How you earn XP</Label>
           <Text style={{ color: t.ink, fontSize: 14, lineHeight: 22 }}>
