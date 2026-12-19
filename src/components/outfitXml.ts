@@ -24,6 +24,10 @@ export type OutfitDraw = {
   hem?: 'clean' | 'long';
   /** Draw just this part, cropped to fill the card. */
   only?: OutfitPart;
+  /** A heading for the flat lay, like "CAMEL + FOREST". */
+  title?: string;
+  /** The outfit's colours with their names, shown as a column of circles down the right. */
+  swatches?: { hex: string; name: string }[];
 };
 
 /** Where each drawing sits on the shared 100 x 180 canvas: x0, y0, x1, y1. Each piece is cut out by this box for its tile. */
@@ -48,8 +52,12 @@ const BOX: Record<GarmentName, [number, number, number, number]> = {
 /** The outfit card's canvas: the shape of the practice cards. */
 const CW = 100;
 const CH = 156;
-const GUTTER = 2;
-const TILE = '#ebe5d9';
+/** The flat lay's backdrop: one soft warm surface with light falling from the top left. */
+const BACKDROP =
+  '<defs><radialGradient id="light" cx="0.3" cy="0.2" r="0.95"><stop offset="0" stop-color="#f7f1e8"/><stop offset="1" stop-color="#e6dccd"/></radialGradient></defs>' +
+  `<rect x="0" y="0" width="${100}" height="${156}" fill="url(#light)"/>`;
+const SHADOW = '#5b4a3a';
+const INK = '#3a2f28';
 
 type Cell = [number, number, number, number];
 
@@ -62,7 +70,17 @@ function fit(box: [number, number, number, number], [cx, cy, cw, ch]: Cell, room
   return `translate(${tx.toFixed(2)},${ty.toFixed(2)}) scale(${k.toFixed(4)})`;
 }
 
-const tile = ([x, y, w, h]: Cell) => `<rect x="${x + GUTTER / 2}" y="${y + GUTTER / 2}" width="${w - GUTTER}" height="${h - GUTTER}" rx="4" fill="${TILE}"/>`;
+/** A soft shadow for a piece lying on the backdrop: its silhouette, a touch down and right, faint. */
+function shadow(name: GarmentName, wrap: string): string {
+  const src = GARMENT_SVG[name];
+  const open = src.match(/^<g [^>]*>/)?.[0] ?? '<g>';
+  const shapes = (src.match(/<path [^>]*var\(--(?:garment|outline),[^>]*>/g) ?? [])
+    .map((p) => p.replace(/fill="var\(--[a-z-]+,\s*#[0-9a-fA-F]+\)"/, `fill="${SHADOW}"`).replace('<path ', '<path fill-rule="evenodd" '))
+    .join('');
+  return `<g opacity="0.16" transform="translate(0.9,1.4)"><g transform="${wrap}">${open}${shapes}</g></g></g>`;
+}
+
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const OUTLINE = '#24242a';
 const luma = (hex: string) => {
@@ -105,11 +123,12 @@ function stripes(name: GarmentName, hex: string, id: string, diagonal: boolean, 
 }
 
 /**
- * The SVG for a whole outfit for the game, as a collage (Daniel, Dec 19: "like we see in Pinterest"): each piece
- * in its own tile, nothing overlapping. The top (or the layer, when there is one) takes the big square, the trousers
- * run down the right-hand side, and the rest (shoes, then the top under a layer, the tie and the belt) fill smaller
- * tiles under the big square. Pieces come from Bizz's garment drawings, in the lesson's colours.
- * A single part (warm-up cards) fills the card on its own.
+ * The SVG for a whole outfit for the game, as a styled flat lay (Daniel, Dec 19, from his "Camel + Forest" pick:
+ * "this is your outfit. These are the individual items that make up your outfit."). One soft backdrop, each piece
+ * lying flat with a soft shadow and nothing overlapping: the biggest piece (the layer, or the top) tall on the left,
+ * the top and the trousers to its right, the shoes and small accessories grouped bottom left, the outfit's colours
+ * as named circles down the right, and an optional title across the top. A single part (warm-up cards) fills the
+ * card on its own. Pieces come from Bizz's garment drawings, in the lesson's colours.
  */
 export function outfitXml(o: OutfitDraw): string {
   const { top, bottom, belt, layer, tie, only } = o;
@@ -122,9 +141,10 @@ export function outfitXml(o: OutfitDraw): string {
   const shoeName: GarmentName = o.shoeKind === 'boot' ? 'boots' : luma(shoeHex) > 215 ? 'sneakers' : 'dress-shoes';
   const long = o.hem === 'long';
 
-  type Piece = { box: [number, number, number, number]; draw: (wrap: string) => string };
+  type Piece = { box: [number, number, number, number]; draw: (wrap: string) => string; shadowOf?: GarmentName };
   const topPiece: Piece = {
     box: BOX[topName],
+    shadowOf: topName,
     draw: (w) => garment(topName, top, w) + (o.topStripe ? stripes(topName, top, 'topStripe', false, w) : ''),
   };
   // Trousers that are too long are shown over the shoes, longer, so the pooling hem reads; otherwise they stand alone.
@@ -135,14 +155,14 @@ export function outfitXml(o: OutfitDraw): string {
         box: [Math.min(bx0, sx0), 81, Math.max(bx1, sx1), Math.max(sy1, 82 + (BOX[trousers][3] - 82) * 1.09)],
         draw: (w) => `<g transform="${w}">${garment(shoeName, shoeHex)}${garment(trousers, bottom, 'translate(0,82) scale(1,1.09) translate(0,-82)')}</g>`,
       }
-    : // Every pair of trousers shares one frame (the loose pair's), so they come out the same length and a loose fit reads wider, not shorter.
-      { box: [25.3, 82, 74.3, 160], draw: (w) => garment(trousers, bottom, w) };
-  const feet: Piece = { box: BOX[shoeName], draw: (w) => garment(shoeName, shoeHex, w) };
-  const beltPiece: Piece | null = belt ? { box: BOX.belt, draw: (w) => garment('belt', belt, w) } : null;
+    : // Where a look sets the fit, slim and loose share one frame (the loose pair's), so they come out the same length and loose reads wider.
+      { box: o.fit ? [25.3, 82, 74.3, 160] : BOX[trousers], draw: (w) => garment(trousers, bottom, w), shadowOf: trousers };
+  const feet: Piece = { box: BOX[shoeName], draw: (w) => garment(shoeName, shoeHex, w), shadowOf: shoeName };
+  const beltPiece: Piece | null = belt ? { box: BOX.belt, draw: (w) => garment('belt', belt, w), shadowOf: 'belt' } : null;
   const tiePiece: Piece | null = tie
-    ? { box: BOX.tie, draw: (w) => garment('tie', tie, w) + (o.tieStripe ? stripes('tie', tie, 'tieStripe', true, w) : '') }
+    ? { box: BOX.tie, shadowOf: 'tie', draw: (w) => garment('tie', tie, w) + (o.tieStripe ? stripes('tie', tie, 'tieStripe', true, w) : '') }
     : null;
-  const layerPiece: Piece | null = layer ? { box: BOX[layerName], draw: (w) => garment(layerName, layer, w) } : null;
+  const layerPiece: Piece | null = layer ? { box: BOX[layerName], draw: (w) => garment(layerName, layer, w), shadowOf: layerName } : null;
 
   if (only) {
     const one = only === 'top' ? topPiece : only === 'bottom' ? legs : only === 'shoes' ? feet : only === 'belt' ? beltPiece : only === 'tie' ? tiePiece : layerPiece;
@@ -152,25 +172,53 @@ export function outfitXml(o: OutfitDraw): string {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(x0 - pad).toFixed(1)} ${(y0 - pad).toFixed(1)} ${(x1 - x0 + 2 * pad).toFixed(1)} ${(y1 - y0 + 2 * pad).toFixed(1)}">${one.draw('translate(0,0)')}</svg>`;
   }
 
-  const LEFT = 58;
-  const BIG = 72;
-  const big = layerPiece ?? topPiece;
-  const rest = [feet, layerPiece ? topPiece : null, tiePiece, beltPiece].filter((p): p is Piece => !!p);
-  const cells: [Piece, Cell][] = [
-    [big, [0, 0, LEFT, BIG]],
-    [legs, [LEFT, 0, CW - LEFT, CH]],
-  ];
-  // Under the big square: one tile fills the space, two stack, and three or four go one wide then pairs.
-  const below = CH - BIG;
-  if (rest.length === 1) cells.push([rest[0], [0, BIG, LEFT, below]]);
-  else if (rest.length === 2) rest.forEach((p, i) => cells.push([p, [0, BIG + (i * below) / 2, LEFT, below / 2]]));
-  else {
-    const rowH = below / 2;
-    cells.push([rest[0], [0, BIG, LEFT, rowH]]);
-    const pair = rest.slice(1);
-    const w = LEFT / pair.length;
-    pair.forEach((p, i) => cells.push([p, [i * w, BIG + rowH, w, rowH]]));
+  const head = o.title ? 17 : 4;
+  const sw = o.swatches?.length ? 18 : 0;
+  const right = CW - sw; // the pieces' area ends where the colour column starts
+  // With a layer the two columns split evenly; without one the top gets the wider column and the trousers a narrow one.
+  const mid = layerPiece ? Math.round(right * 0.5) : Math.round(right * 0.61);
+  const cells: [Piece & { name?: GarmentName }, Cell][] = [];
+  const acc = [beltPiece, tiePiece].filter((p): p is Piece => !!p);
+  if (layerPiece) {
+    cells.push([layerPiece, [1, head, mid - 1, 86]]);
+    cells.push([topPiece, [mid, head, right - mid, 44]]);
+    cells.push([legs, [mid, head + 44, right - mid, CH - head - 46]]);
+    cells.push([feet, [1, head + 86, mid - 1, acc.length ? 32 : CH - head - 88]]);
+  } else {
+    cells.push([topPiece, [1, head, mid - 1, 62]]);
+    cells.push([legs, [mid, head, right - mid, CH - head - 2]]);
+    cells.push([feet, [1, head + 62, mid - 1, acc.length ? 36 : CH - head - 64]]);
   }
-  const body = cells.map(([p, c]) => tile(c) + p.draw(fit(p.box, c, p === legs ? 0.94 : 0.86))).join('');
+  if (acc.length) {
+    const [, fy, , fh] = cells[cells.length - 1][1];
+    const y = fy + fh;
+    const h = CH - y - 2;
+    // The belt is long and the tie is tall and thin, so the belt gets most of the width.
+    if (acc.length === 1) cells.push([acc[0], [1, y, mid - 1, h]]);
+    else {
+      const bw = (mid - 1) * 0.68;
+      cells.push([acc[0], [1, y, bw, h]]);
+      cells.push([acc[1], [1 + bw, y, mid - 1 - bw, h]]);
+    }
+  }
+  const pieces = cells.map(([p, c]) => {
+    const w = fit(p.box, c, p === legs ? 0.92 : 0.86);
+    return (p.shadowOf ? shadow(p.shadowOf, w) : '') + p.draw(w);
+  });
+  const title = o.title
+    ? `<text x="${CW / 2}" y="12" text-anchor="middle" font-family="serif" font-size="9" font-weight="bold" letter-spacing="0.6" fill="${INK}">${esc(o.title)}</text>`
+    : '';
+  const dots = (o.swatches ?? [])
+    .slice(0, 5)
+    .map((c, i) => {
+      const cy = head + 8 + i * 21;
+      const cx = right + sw / 2;
+      return (
+        `<circle cx="${cx}" cy="${cy}" r="5.6" fill="${c.hex}" stroke="${darken(c.hex.slice(0, 7), 0.25)}" stroke-width="0.5"/>` +
+        `<text x="${cx}" y="${cy + 10.5}" text-anchor="middle" font-family="serif" font-size="4.2" fill="${INK}">${esc(c.name)}</text>`
+      );
+    })
+    .join('');
+  const body = BACKDROP + title + pieces.join('') + dots;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}">${body}</svg>`;
 }

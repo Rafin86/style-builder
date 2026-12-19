@@ -13,8 +13,12 @@ import { SERIF, useTheme } from '@/state/theme';
  */
 export function LookCard({ look, style, small, only }: { look: Look; style?: StyleProp<ViewStyle>; small?: boolean; only?: OutfitPart }) {
   const h = (c?: ColourName) => (c ? hex(c) : undefined);
+  // The flat lay names its colours: the main two as its title, every colour as a named circle (not on small cards).
+  const named = [look.layer, look.top, look.bottom, look.shoes, look.tie, look.belt].filter((c, i, all): c is ColourName => !!c && all.indexOf(c) === i);
+  const word = (c: ColourName) => c.charAt(0).toUpperCase() + c.slice(1);
+  const full = !only && !small;
   return (
-    <View style={[{ backgroundColor: ART_PAPER, borderRadius: 14, padding: small ? 4 : only ? 18 : 10, overflow: 'hidden' }, style]}>
+    <View style={[{ backgroundColor: only ? ART_PAPER : FLATLAY_EDGE, borderRadius: 14, padding: only ? 18 : small ? 2 : 0, overflow: 'hidden' }, style]}>
       <OutfitArt
         top={hex(look.top)!}
         bottom={hex(look.bottom)!}
@@ -30,10 +34,15 @@ export function LookCard({ look, style, small, only }: { look: Look; style?: Sty
         fit={look.fit}
         hem={look.hem}
         only={only}
+        title={full ? named.slice(0, 2).map(word).join(' + ').toUpperCase() : undefined}
+        swatches={full ? named.map((c) => ({ hex: hex(c)!, name: word(c) })) : undefined}
       />
     </View>
   );
 }
+
+/** The colour at the edge of the flat lay's backdrop, so the card round it matches. */
+const FLATLAY_EDGE = '#e8dfd1';
 
 /** Daniel's own outfit icon in a round badge: the coach's face in the chat. */
 export function CoachIcon({ size = 44 }: { size?: number }) {

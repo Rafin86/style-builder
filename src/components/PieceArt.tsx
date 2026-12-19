@@ -116,11 +116,12 @@ export function PieceArt({ pieceId, dim, style, pad = 8 }: { pieceId: string; di
  * For the game only: the wardrobe, Build and Browse show real photos.
  */
 export function OutfitArt(o: OutfitDraw) {
+  const swatchKey = JSON.stringify(o.swatches ?? null);
   const xml = useMemo(
     () => outfitXml(o),
     // The look's fields are the inputs; the object itself is new on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [o.top, o.bottom, o.belt, o.shoes, o.topKind, o.topStripe, o.layer, o.layerKind, o.tie, o.tieStripe, o.shoeKind, o.fit, o.hem, o.only],
+    [o.top, o.bottom, o.belt, o.shoes, o.topKind, o.topStripe, o.layer, o.layerKind, o.tie, o.tieStripe, o.shoeKind, o.fit, o.hem, o.only, o.title, swatchKey],
   );
   return <SvgXml xml={xml} width="100%" height="100%" />;
 }

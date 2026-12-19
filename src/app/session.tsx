@@ -476,7 +476,7 @@ function Finish({ lesson, pick, onDone }: { lesson: Lesson; pick: Choice | null;
       </RiseIn>
       <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
         <Pop bump="finish" from={0.6}>
-          <LookCard look={look} style={{ width: 118, height: 180 }} />
+          <LookCard look={look} small style={{ width: 118, height: 180 }} />
         </Pop>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
           <Confetti colours={[...t.grad, t.a1, hex(look.top)!]} count={36} reach={2.3} style={{ left: '50%', top: '45%' }} />

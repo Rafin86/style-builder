@@ -424,13 +424,13 @@ export const CURRICULUM: Lesson[] = [
     rule: 'Good fit beats an expensive label. Trousers should follow your leg without clinging: slim, not tight, and never baggy.',
     example: 'The same navy chinos, slim and loose. The slim pair looks more expensive.',
     warmup: warm('Good fit, or too loose?', 'Too loose', 'Good fit', [
-      [lk('sky', 'navy', B), 1, 'Follows the leg. Clean.'],
+      [lk('sky', 'navy', { ...B, fit: 'slim' }), 1, 'Follows the leg. Clean.'],
       [lk('sky', 'navy', { ...B, fit: 'loose' }), 0, 'Extra fabric everywhere.'],
       [lk('white', 'tan', { ...B, fit: 'loose' }), 0, 'Baggy chinos look borrowed.'],
-      [lk('burgundy', 'charcoal', B), 1, 'Slim and sharp.'],
+      [lk('burgundy', 'charcoal', { ...B, fit: 'slim' }), 1, 'Slim and sharp.'],
       [lk('white', 'navy', { topKind: 'tee', shoes: 'white', fit: 'loose' }), 0, 'Loose jeans undo a simple look.'],
     ]),
-    check: { prompt: 'Which outfit fits better?', right: lk('sky', 'navy', B), wrong: lk('sky', 'navy', { ...B, fit: 'loose' }), why: 'The trousers follow the leg. It looks tailored.', whyNot: 'Same colours, but the loose fit looks careless.' },
+    check: { prompt: 'Which outfit fits better?', right: lk('sky', 'navy', { ...B, fit: 'slim' }), wrong: lk('sky', 'navy', { ...B, fit: 'loose' }), why: 'The trousers follow the leg. It looks tailored.', whyNot: 'Same colours, but the loose fit looks careless.' },
     question: 'Choose the fitted look you\u2019d wear.',
     choices: [
       { label: 'Sky and navy', look: lk('sky', 'navy', B), line: 'Simple, sharp.' },
