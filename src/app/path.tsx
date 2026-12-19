@@ -4,7 +4,7 @@ import { Flame, Pop } from '@/components/Juice';
 import { GradientBar, Label, Screen } from '@/components/ui';
 import { Padlock } from '@/components/Padlock';
 import { LEVEL_ONE } from '@/logic/catalog';
-import { dayKey, FREEZE_EVERY, LEVELS, levelFor, liveStreak, MAX_FREEZES, XP_FOR, BONUS_XP } from '@/logic/game';
+import { ANSWER_IQ, dayKey, FREEZE_EVERY, LEVELS, levelFor, liveStreak, MAX_FREEZES, XP_FOR } from '@/logic/game';
 import { levelWardrobes } from '@/logic/logic';
 import { CURRICULUM, LEVEL_NAME } from '@/logic/lessons';
 import { Tap } from '@/components/Tap';
@@ -119,17 +119,15 @@ export default function Path() {
           </View>
         ) : null}
         <View style={{ gap: 6 }}>
-          <Label>How you earn XP</Label>
+          <Label>How Style IQ works</Label>
           <Text style={{ color: t.ink, fontSize: 14, lineHeight: 22 }}>
-            Finish the daily session: {XP_FOR.session}
-            {'\n'}Swipe an item: {XP_FOR.swipe}
-            {'\n'}Mark a piece as owned: {XP_FOR.own}
-            {'\n'}Build an outfit: {XP_FOR.outfit}
-            {'\n'}Save your measurements: {XP_FOR.measure}, once
-            {'\n'}Now and then a swipe gives a bonus: {BONUS_XP} more
+            {`A right practice answer: +${ANSWER_IQ.foundation} in Foundation, +${ANSWER_IQ.range} in Range, +${ANSWER_IQ.elevate} in Elevate, +${ANSWER_IQ.signature} in Signature`}
+            {'\n'}A wrong answer takes the same away
+            {'\n'}{`An outfit built from clothes you own: +${XP_FOR.outfit}`}
+            {'\n'}{`Wearing an outfit: +${XP_FOR.wear}, once a day for each outfit`}
           </Text>
           <Text style={{ color: t.mute, fontSize: 12, lineHeight: 18 }}>
-            Keep a streak by finishing the 2-minute daily session each day. A level opens when your Style IQ reaches its mark and you own every piece of the level before it. Range, Elevate and Signature get their own pieces in a later version.
+            The warm-up and finishing the session keep your streak going but add no Style IQ. Replays add nothing. Style IQ never drops for days away. Keep a streak by finishing the 2-minute daily session each day. A level opens when your Style IQ reaches its mark and you own every piece of the level before it. Range, Elevate and Signature get their own pieces in a later version.
           </Text>
         </View>
       </ScrollView>

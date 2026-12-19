@@ -54,6 +54,8 @@ export type Outfit = {
   drawn?: OutfitColours;
   /** The lesson it was built in, by its place on the path. */
   lesson?: number;
+  /** The last day it was marked worn (YYYY-MM-DD), so wearing earns Style IQ once a day. */
+  lastWorn?: string;
 };
 
 /** An outfit's colours and kinds, in the shape the flat-lay drawing takes. */

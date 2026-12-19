@@ -12,6 +12,7 @@ import { Button } from '@/components/ui';
 import { askList, assemble, checkBuilt, nameOf, nextToBuy, optionsFor, slotsFor, type Built, type Opt, type Slot } from '@/logic/build';
 import { pieceById } from '@/logic/catalog';
 import { C, type Lesson } from '@/logic/lessons';
+import { XP_FOR } from '@/logic/game';
 import { SAMPLE_PALETTE } from '@/logic/palette';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
@@ -44,7 +45,7 @@ function OptArt({ o }: { o: Opt }) {
   );
 }
 
-export type BuiltResult = { built: Built; next: ReturnType<typeof nextToBuy> };
+export type BuiltResult = { built: Built; next: ReturnType<typeof nextToBuy>; allOwned: boolean };
 
 /**
  * Make it yours (Daniel, Dec 19: "If they have the wardrobe items, it should go from the wardrobe. If they don't
@@ -93,6 +94,8 @@ export function OutfitBuilder({ lesson, onBack, onDone }: { lesson: Lesson; onBa
   const asking = slots.map((s) => chosen[s]).find((o) => o?.owned && !o.hex && o.piece);
   const { opts, fromWardrobe } = optsOf(active);
   const next = result?.ok ? nextToBuy(chosen, owned) : null;
+  // Only an outfit made entirely of clothes he owns earns Style IQ (Daniel, Dec 19).
+  const allOwned = slots.every((s) => !chosen[s] || chosen[s]!.owned || chosen[s]!.hex === null || s === 'layer' || s === 'tie') && (['top', 'bottom', 'shoes'] as Slot[]).every((s) => chosen[s]?.owned);
 
   const choose = (o: Opt) => {
     setKeys((k) => ({ ...k, [o.slot]: o.key }));
@@ -232,7 +235,7 @@ export function OutfitBuilder({ lesson, onBack, onDone }: { lesson: Lesson; onBa
         <Text style={{ color: t.mute, fontSize: 14 }}>‹ Back to the rule check</Text>
       </Tap>
       {result?.ok && built ? (
-        <Button title="Save to Outfits" onPress={() => onDone({ built, next })} style={{ marginBottom: 8 }} />
+        <Button title={allOwned ? `Save to Outfits (+${XP_FOR.outfit} Style IQ)` : 'Save to Outfits'} onPress={() => onDone({ built, next, allOwned })} style={{ marginBottom: 8 }} />
       ) : (
         <Button title="Check my outfit" disabled={!built} onPress={check} style={{ marginBottom: 8 }} />
       )}

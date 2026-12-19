@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { LEVEL_ONE, shopById } from '@/logic/catalog';
-import { bonusFor, EMPTY_STREAK, levelFor, recordAction, XP_FOR, type GameAction, type Streak } from '@/logic/game';
+import { bonusFor, dayKey, EMPTY_STREAK, levelFor, recordAction, XP_FOR, type GameAction, type Streak } from '@/logic/game';
 import { LEGACY_ITEMS } from '@/logic/legacyItems';
 import { levelWardrobes, type Taste } from '@/logic/logic';
 import { SAMPLE_PALETTE, type Palette } from '@/logic/palette';
@@ -68,7 +68,10 @@ type State = {
   removeFromList: (itemId: string, list: 'wish' | 'saved') => void;
   addOutfit: (pieceIds: string[], wear: boolean) => void;
   /** prevOwned: what he owned before this action, when the action itself changed it (so owning the last piece can level him up). */
-  award: (action: GameAction, prevOwned?: Record<string, string>) => void;
+  /** amount overrides the action's usual points, as for a practice answer (negative when wrong). */
+  award: (action: GameAction, prevOwned?: Record<string, string>, amount?: number) => void;
+  /** Marks an outfit worn. Wearing earns Style IQ once per outfit per day. */
+  wearOutfit: (id: string) => void;
   reset: () => void;
 };
 
@@ -119,11 +122,12 @@ export const useStore = create<State>()(
         set((s) => ({ owned: { ...s.owned, [pieceId]: uri } }));
         if (!had) get().award('own', prev);
       },
-      award: (action, prevOwned) => {
+      award: (action, prevOwned, amount) => {
         const s = get();
         if (action === 'measure' && s.measureRewarded) return;
         const bonus = bonusFor(action, Math.random());
-        const gain = XP_FOR[action] + bonus;
+        // Style IQ never drops below 0.
+        const gain = Math.max(-s.xp, (amount ?? XP_FOR[action]) + bonus);
         const { streak, goalJustMet, freezeEarned, freezeUsed } = recordAction(s.streak, action, new Date());
         const levelUp = levelFor(s.xp + gain, levelWardrobes(s.owned)).index > levelFor(s.xp, levelWardrobes(prevOwned ?? s.owned)).index;
         set({ xp: s.xp + gain, streak, measureRewarded: s.measureRewarded || action === 'measure' });
@@ -141,8 +145,17 @@ export const useStore = create<State>()(
       removeFromList: (itemId, list) =>
         set((s) => (list === 'wish' ? { wish: s.wish.filter((i) => i !== itemId) } : { savedList: s.savedList.filter((i) => i !== itemId) })),
       addOutfit: (pieceIds, wear) => {
-        set((s) => ({ outfits: [{ id: `o${Date.now()}`, pieceIds, savedAt: Date.now(), worn: wear ? 1 : 0 }, ...s.outfits] }));
+        const id = `o${Date.now()}`;
+        set((s) => ({ outfits: [{ id, pieceIds, savedAt: Date.now(), worn: 0 }, ...s.outfits] }));
         get().award('outfit');
+        if (wear) get().wearOutfit(id);
+      },
+      wearOutfit: (id) => {
+        const today = dayKey(new Date());
+        const o = get().outfits.find((x) => x.id === id);
+        if (!o) return;
+        set((s) => ({ outfits: s.outfits.map((x) => (x.id === id ? { ...x, worn: x.worn + 1, lastWorn: today } : x)) }));
+        if (o.lastWorn !== today) get().award('wear');
       },
       reset: () => set(initial),
     }),

@@ -11,7 +11,7 @@ import { RiseIn, Tap } from '@/components/Tap';
 import { Button, Screen } from '@/components/ui';
 import { useLocalSearchParams } from 'expo-router';
 
-import { dayKey, levelFor, liveStreak } from '@/logic/game';
+import { ANSWER_IQ, dayKey, levelFor, liveStreak } from '@/logic/game';
 import { hex, LEVEL_NAME, lessonAt, lessonFor, type Lesson, type Look, type SessionTiming } from '@/logic/lessons';
 import { toLook } from '@/logic/build';
 import { FixIt } from '@/components/FixIt';
@@ -85,6 +85,8 @@ export default function Session() {
   // The furthest step reached: the step bar can go back to any step up to it, and forward again.
   const [reached, setReached] = useState(0);
   const [pick, setPick] = useState<BuiltResult | null>(null);
+  // His Style IQ when the session opened, so the finish screen counts up everything the session earned.
+  const [startIq] = useState(() => useStore.getState().xp);
   const [reread, setReread] = useState(false);
 
   // Timing: when each step started, and how long each took.
@@ -158,6 +160,8 @@ export default function Session() {
     setPick(r);
     const pieces = [r.built.topKind === 'tee' ? 'white-tee' : r.built.topKind === 'crew' ? 'crewneck' : 'oxford', r.built.bottomKind === 'jeans' ? 'dark-jeans' : 'chinos', r.built.shoes.toLowerCase() === '#f7f6f2' ? 'white-sneakers' : 'dress-shoes', ...(r.built.belt ? ['belt'] : [])];
     useStore.setState((s) => ({ outfits: [{ id: `o${Date.now()}`, pieceIds: pieces, savedAt: Date.now(), worn: 0, drawn: r.built, lesson: lesson.day }, ...s.outfits] }));
+    // An outfit made only of clothes he owns earns Style IQ; one with pieces still to buy doesn't yet.
+    if (r.allOwned && !replay) useStore.getState().award('outfit');
     goTo('finish');
   };
 
@@ -192,14 +196,14 @@ export default function Session() {
           ) : null}
           {/* Steps stay mounted once reached, so going back and forward again keeps where he got to. */}
           <View style={{ flex: 1, display: step === 'warmup' ? 'flex' : 'none' }}>
-            <FixIt fix={lesson.fix} day={lesson.day} replay={replay} onDone={() => goTo('lesson')} />
+            <FixIt fix={lesson.fix} day={lesson.day} onDone={() => goTo('lesson')} />
           </View>
           {reached >= 1 ? (
             <View style={{ flex: 1, display: step === 'apply' || step === 'lesson' ? 'flex' : 'none' }}>
-              <Practice lesson={lesson} onDone={saveBuilt} />
+              <Practice lesson={lesson} replay={replay} onDone={saveBuilt} />
             </View>
           ) : null}
-          {step === 'finish' ? <Finish lesson={lesson} pick={pick} replay={replay} onDone={done} /> : null}
+          {step === 'finish' ? <Finish lesson={lesson} pick={pick} replay={replay} from={startIq} onDone={done} /> : null}
         </View>
         {step === 'lesson' ? <CoachBubble lesson={lesson} onClose={() => goTo('apply')} /> : null}
         {reread ? <CoachBubble lesson={lesson} again onClose={() => setReread(false)} /> : null}
@@ -235,7 +239,7 @@ function useCardFit(labelH: number) {
  * one that doesn't. He spins and taps the one he means; either way the coach says why. Then he makes it his
  * own, spinning the ring of choices to the one he'd wear.
  */
-function Practice({ lesson, onDone }: { lesson: Lesson; onDone: (r: BuiltResult) => void }) {
+function Practice({ lesson, replay, onDone }: { lesson: Lesson; replay?: boolean; onDone: (r: BuiltResult) => void }) {
   const t = useTheme();
   const checkFit = useCardFit(0);
   const [phase, setPhase] = useState<'check' | 'pick'>('check');
@@ -250,11 +254,16 @@ function Practice({ lesson, onDone }: { lesson: Lesson; onDone: (r: BuiltResult)
 
   const answer = (i: number) => {
     if (result === 'right') return;
+    // Style IQ: a right answer adds the level's worth, a wrong one takes the same away. Replays earn nothing.
+    const worth = ANSWER_IQ[lesson.level];
     if (isRight(i)) {
+      if (!replay) useStore.getState().award('answer', undefined, worth);
       setResult('right');
       setPlay((p) => p + 1);
       if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } else {
+      // Only the first wrong tap costs, so tapping the same outfit again doesn't keep taking points away.
+      if (!replay && !missed) useStore.getState().award('answer', undefined, -worth);
       setResult('wrong');
       setMissed(true);
       if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -328,10 +337,8 @@ function Practice({ lesson, onDone }: { lesson: Lesson; onDone: (r: BuiltResult)
 }
 
 /** Step 4: confetti, Style IQ counting up, the streak flame growing, then today's rule again and tomorrow. */
-function Finish({ lesson, pick, replay, onDone }: { lesson: Lesson; pick: BuiltResult | null; replay?: boolean; onDone: () => void }) {
+function Finish({ lesson, pick, replay, from, onDone }: { lesson: Lesson; pick: BuiltResult | null; replay?: boolean; from: number; onDone: () => void }) {
   const t = useTheme();
-  // The score before this session's points land, so it can count up to the new one.
-  const [from] = useState(() => useStore.getState().xp);
   const xp = useStore((s) => s.xp);
   const streak = useStore((s) => s.streak);
   const live = liveStreak(streak, dayKey(new Date()));

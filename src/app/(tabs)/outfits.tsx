@@ -48,12 +48,11 @@ export default function Outfits() {
   const t = useTheme();
   const outfits = useStore((s) => s.outfits);
   const owned = useStore((s) => s.owned);
-  const set = useStore((s) => s.set);
   const [filter, setFilter] = useState<'all' | 'saved' | 'worn'>('all');
   const [q, setQ] = useState('');
   const names = (o: Outfit) => o.pieceIds.map((id) => pieceById(id)?.name ?? '').join(' ').toLowerCase();
   const shown = outfits.filter((o) => (filter === 'saved' ? !o.worn : filter === 'worn' ? o.worn > 0 : true) && (!q.trim() || names(o).includes(q.trim().toLowerCase())));
-  const wear = (id: string) => set({ outfits: outfits.map((o) => (o.id === id ? { ...o, worn: o.worn + 1 } : o)) });
+  const wear = useStore((s) => s.wearOutfit);
 
   return (
     <Screen edges={['top']}>

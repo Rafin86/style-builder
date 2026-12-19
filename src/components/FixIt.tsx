@@ -8,7 +8,6 @@ import { Pop, PopText } from '@/components/Juice';
 import { Tap } from '@/components/Tap';
 import { Button } from '@/components/ui';
 import { hex, type Fix, type Look } from '@/logic/lessons';
-import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
 /** Outfit cards are this much wider than tall, like a full-length look. */
@@ -18,9 +17,10 @@ const CARD_RATIO = 0.64;
  * Step 1, the warm-up, as Fix it (Daniel, Dec 19: sorting cards felt like a preschooler's flash cards). A whole
  * outfit with one piece that breaks today's rule, and two or three pieces to swap in. The right one snaps into the
  * outfit with a one-line reason; a wrong one shakes, stays out, and the hint shows. Cards carry no title or colour
- * names, so he has to look. The score counts the rounds fixed on the first try. A replay earns no Style IQ.
+ * names, so he has to look. The score counts the rounds fixed on the first try. The warm-up earns no Style IQ: it
+ * is the guessing part, and counts only toward finishing the session (Daniel, Dec 19).
  */
-export function FixIt({ fix, day, replay, onDone }: { fix: Fix; day: number; replay?: boolean; onDone: () => void }) {
+export function FixIt({ fix, day, onDone }: { fix: Fix; day: number; onDone: () => void }) {
   const t = useTheme();
   const rounds = fix.rounds;
   const [i, setI] = useState(0);
@@ -59,7 +59,6 @@ export function FixIt({ fix, day, replay, onDone }: { fix: Fix; day: number; rep
       setFixed(true);
       setBump((b) => b + 1);
       if (firstTry.current) setScore((s) => s + 1);
-      if (!replay) useStore.getState().award('swipe');
       if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSaid({ ok: true, text: `Right. ${round.why}`, n: i * 10 + slot });
       hold.current = setTimeout(next, 1800);

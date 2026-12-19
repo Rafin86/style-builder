@@ -458,11 +458,17 @@ test('streaks saved before freezes still work', async () => {
   assert.equal(recordAction(old, 'session', new Date(2026, 11, 14, 9)).streak.count, 4);
 });
 
-test('bonus burst: only on swipes, about one in eight', async () => {
-  const { bonusFor, BONUS_ODDS, BONUS_XP } = await import('./game');
-  assert.equal(bonusFor('swipe', 0.01), BONUS_XP);
-  assert.equal(bonusFor('swipe', 1 / BONUS_ODDS + 0.01), 0);
-  assert.equal(bonusFor('outfit', 0.01), 0);
+test('Style IQ has value: answers up and down by level, outfits from his own clothes, wearing; nothing for the warm-up or the session', async () => {
+  const { bonusFor, XP_FOR, ANSWER_IQ, recordAction } = await import('./game');
+  assert.equal(bonusFor('swipe', 0.01), 0);
+  assert.equal(XP_FOR.session, 0);
+  assert.equal(XP_FOR.swipe, 0);
+  assert.ok(ANSWER_IQ.foundation < ANSWER_IQ.range && ANSWER_IQ.range < ANSWER_IQ.elevate && ANSWER_IQ.elevate < ANSWER_IQ.signature);
+  assert.ok(XP_FOR.outfit > ANSWER_IQ.signature && XP_FOR.wear > XP_FOR.outfit);
+  // Finishing the session still grows the streak.
+  const fresh = { count: 0, best: 0, lastDay: null, today: null, todaySwipes: 0, todayOutfits: 0 };
+  assert.equal(recordAction(fresh, 'session', new Date(2026, 11, 19, 9)).streak.count, 1);
+  assert.equal(recordAction(fresh, 'answer', new Date(2026, 11, 19, 9)).streak.count, 0);
 });
 
 test('mascot tint: palette accent, or the deepest colour when the accent is pale on cream', async () => {

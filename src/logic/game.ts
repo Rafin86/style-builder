@@ -3,10 +3,21 @@
  * Everything here is plain logic with no screens, so it can be tested.
  */
 
-export type GameAction = 'swipe' | 'outfit' | 'measure' | 'own' | 'session';
+export type GameAction = 'swipe' | 'outfit' | 'measure' | 'own' | 'session' | 'answer' | 'wear';
 
-/** Points for each action. Building an outfit and measuring are worth the most, because they take the most effort. */
-export const XP_FOR: Record<GameAction, number> = { swipe: 2, outfit: 15, measure: 25, own: 10, session: 20 };
+/**
+ * Style IQ for each action (Daniel, Dec 19: points should have value, not just reward opening the app). Style IQ
+ * comes from three things: practice answers (see ANSWER_IQ), outfits built from his own clothes, and outfits he
+ * wears. Finishing the daily session grows the streak flame but adds no Style IQ, and neither do the warm-up,
+ * swipes, owning a piece or measuring. Style IQ never fades for days away (his words: "That's unrelated").
+ */
+export const XP_FOR: Record<GameAction, number> = { swipe: 0, outfit: 30, measure: 0, own: 0, session: 0, answer: 10, wear: 40 };
+
+/**
+ * A practice answer is worth more the harder the level. A right answer adds it; a wrong one takes the same away
+ * (Daniel: "right answer brings you up, wrong answer brings you down"). Style IQ never goes below 0.
+ */
+export const ANSWER_IQ: Record<'foundation' | 'range' | 'elevate' | 'signature', number> = { foundation: 10, range: 15, elevate: 20, signature: 25 };
 
 /** Swipes in the daily session's warm-up. Since 2.5.0 a day counts toward the streak only once the session is finished. */
 export const DAILY_SWIPES = 5;
@@ -33,13 +44,13 @@ export const EMPTY_STREAK: Streak = { count: 0, best: 0, lastDay: null, today: n
 export const FREEZE_EVERY = 7;
 export const MAX_FREEZES = 2;
 
-/** About one swipe in this many gives a bonus burst on top of the usual points. */
+/** Random swipe bonuses ended with 2.10.0, since swipes no longer earn Style IQ. Kept so old effects still read. */
 export const BONUS_ODDS = 8;
-export const BONUS_XP = 10;
+export const BONUS_XP = 0;
 
-/** Bonus points for a swipe, given a random number from 0 to 1. Kept apart from Math.random so it can be tested. */
-export function bonusFor(action: GameAction, roll: number): number {
-  return action === 'swipe' && roll < 1 / BONUS_ODDS ? BONUS_XP : 0;
+/** Bonus points for an action: none since 2.10.0. */
+export function bonusFor(_action: GameAction, _roll: number): number {
+  return 0;
 }
 
 export type LevelStep = { id: string; name: string; xp: number; blurb: string };

@@ -128,6 +128,8 @@ export function GameFx() {
     if (s.sounds) playSound(soundFor(fx));
 
     // The points pop in at the top, then fly into the Style IQ badge, which counts up and pulses.
+    // Actions worth no Style IQ (the session, the warm-up) show no points.
+    if (fx.xp !== 0) {
     setGain({ id: fx.id, xp: fx.xp, bonus: fx.bonus });
     if (badgeTimer.current) clearTimeout(badgeTimer.current);
     pop.setValue(0);
@@ -154,6 +156,7 @@ export function GameFx() {
         Animated.timing(badge, { toValue: 0, duration: 260, useNativeDriver: true }).start();
       }, 1300);
     });
+    }
 
     const today = dayKey(new Date());
     const ctx = { streak: s.streak, today, xp: s.xp, wardrobes: levelWardrobes(s.owned) };
@@ -265,7 +268,7 @@ export function GameFx() {
               shadowRadius: 6,
               shadowOffset: { width: 0, height: 2 },
             }}>
-            <Text style={{ color: t.a1ink, fontWeight: '800', fontSize: big ? 28 : 22 }}>+{gain.xp} XP</Text>
+            <Text style={{ color: t.a1ink, fontWeight: '800', fontSize: big ? 28 : 22 }}>{`${gain.xp < 0 ? '\u2212' : '+'}${Math.abs(gain.xp)} IQ`}</Text>
           </View>
         </Animated.View>
       ) : null}
