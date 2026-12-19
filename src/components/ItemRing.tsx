@@ -34,6 +34,8 @@ export function Ring({
   cardStyle,
   stretch = 1,
   solid = false,
+  minCards = MIN_CARDS,
+  radius: radiusIn,
 }: {
   count: number;
   width?: number;
@@ -47,11 +49,15 @@ export function Ring({
   stretch?: number;
   /** Side cards stay at full strength instead of fading as they turn away. */
   solid?: boolean;
+  /** Repeat the cards until the ring holds at least this many, so they sit closer together. */
+  minCards?: number;
+  /** Set the ring's size directly instead of from the card count. */
+  radius?: number;
 }) {
   const t = useTheme();
-  const reps = count > 0 ? Math.ceil(MIN_CARDS / count) : 0;
+  const reps = count > 0 ? Math.ceil(minCards / count) : 0;
   const n = count * reps;
-  const radius = ringRadius(n, width);
+  const radius = radiusIn ?? ringRadius(n, width);
   const dragPerCard = width * 0.9;
   const pos = useRef(new Animated.Value(0)).current;
   const now = useRef(0);

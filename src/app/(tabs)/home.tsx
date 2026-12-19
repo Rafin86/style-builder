@@ -59,8 +59,8 @@ export default function Home() {
               </View>
             </View>
             {/* The coach's first line, as a chat bubble, so the tile reads as a lesson and not a game. */}
-            <View style={{ backgroundColor: t.bg, borderRadius: 14, borderTopLeftRadius: 4, paddingVertical: 8, paddingHorizontal: 12, marginLeft: 50 }}>
-              <Text numberOfLines={2} style={{ color: t.ink, fontSize: 14 }}>
+            <View style={{ backgroundColor: t.bg, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14, alignSelf: 'center', maxWidth: '100%' }}>
+              <Text numberOfLines={2} style={{ color: t.ink, fontSize: 14, textAlign: 'center' }}>
                 {lesson.takeaway}
               </Text>
             </View>
@@ -105,6 +105,8 @@ export default function Home() {
             height={108}
             stretch={1.3}
             solid
+            minCards={18}
+            radius={225}
             label={(i) => LEVEL_ONE[i]?.name}
             onPick={(i) => router.push({ pathname: '/piece/[id]', params: { id: LEVEL_ONE[i].id } })}
             cardStyle={(i) => {
@@ -160,20 +162,23 @@ function LockedBuild({ owned, style }: { owned: Record<string, string>; style: S
   };
   return (
     <Animated.View style={{ flex: 1, transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] }) }] }}>
-      <Tap onPress={press} accessibilityLabel="Build an outfit is locked. Add a top, bottom and shoes to unlock outfits." style={[style, { flex: 1 }]}>
-        {/* The same outfit art as the open card, greyed while locked. */}
-        <View style={{ flex: 1, minHeight: 50, alignSelf: 'stretch', alignItems: 'center' }}>
+      <Tap onPress={press} accessibilityLabel="Build an outfit is locked. Add a top, bottom and shoes to unlock outfits." style={[style, { flex: 1, overflow: 'hidden' }]}>
+        {/* The same outfit art as the open card, greyed while locked. It takes whatever room the text leaves, so everything fits inside the card. */}
+        <View style={{ flex: 1, minHeight: 0, alignSelf: 'stretch', alignItems: 'center' }}>
           <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 1, opacity: 0.7 }}>
             <PaletteSvg name="outfit" muted background={t.surface} />
           </View>
         </View>
         <Text style={{ fontFamily: SERIF, fontSize: 17, color: t.ink, opacity: 0.7 }}>Build an outfit</Text>
-        <Text style={{ fontSize: 11, lineHeight: 14, color: nudge ? t.a1 : t.mute, fontWeight: nudge ? '700' : '400' }}>
-          {nudge ? 'Still locked. Add pieces from your wardrobe below.' : 'Add a top, bottom and shoes to unlock'}
-        </Text>
+        {/* The checklist says what unlocks it; after a tap, one line points at the wardrobe below. */}
+        {nudge ? (
+          <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, color: t.a1, fontWeight: '700' }}>
+            Still locked. Add pieces from your wardrobe below.
+          </Text>
+        ) : null}
         {/* The checklist on the left and the padlock on the right, in one row, so the lock reads as belonging to the list (Daniel). */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8, marginTop: 2 }}>
-          <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8 }}>
+          <View style={{ flex: 1, gap: 1 }}>
             {NEEDED.map((n) => {
               const ok = have(n.cat);
               return (
