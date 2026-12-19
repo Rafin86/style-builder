@@ -68,6 +68,24 @@ export default function Profile() {
               </View>
             ))}
           </View>
+          {/* The season's colours to avoid, in the same swatches, struck through so they read as "not these". */}
+          {s.palette?.avoid?.length ? (
+            <>
+              <Text style={{ color: t.mute, fontSize: 11, fontWeight: '700', letterSpacing: 1.2, marginTop: 4 }}>COLOURS TO AVOID</Text>
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {s.palette.avoid.map((c) => (
+                  <View key={c} style={{ flex: 1, gap: 4, maxWidth: '19%' }}>
+                    <View style={{ height: 28, backgroundColor: c, borderRadius: 2, borderWidth: 1, borderColor: t.line, overflow: 'hidden', opacity: 0.8, justifyContent: 'center' }}>
+                      <View style={{ height: 2, backgroundColor: t.bg, opacity: 0.85, transform: [{ rotate: '-14deg' }, { scaleX: 1.3 }] }} />
+                    </View>
+                    <Text numberOfLines={2} style={{ color: t.mute, fontSize: 11, lineHeight: 13, textAlign: 'center' }}>
+                      {colourName(c)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
         </Card>
         <Card edge={t.a2} style={{ gap: 8 }}>
           {row(

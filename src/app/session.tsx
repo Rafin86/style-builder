@@ -5,6 +5,7 @@ import { Animated, Easing, PanResponder, Platform, Text, View, type LayoutChange
 import { Confetti } from '@/components/GameFx';
 import { go } from '@/components/Iris';
 import { CoachBubble, CoachIcon, LookCard } from '@/components/Coach';
+import { SentenceBreak } from '@/components/SentenceBreak';
 import { Ring } from '@/components/ItemRing';
 import { CountUp, Flame, Pop, PopText } from '@/components/Juice';
 import { RiseIn, Tap } from '@/components/Tap';
@@ -504,7 +505,7 @@ function Finish({ lesson, pick, onDone }: { lesson: Lesson; pick: Choice | null;
       </RiseIn>
       <RiseIn delay={450} style={{ alignItems: 'center', gap: 4 }}>
         <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2 }}>{"TODAY'S RULE"}</Text>
-        <Text style={{ fontFamily: SERIF, fontSize: 21, color: t.ink, textAlign: 'center' }}>{lesson.takeaway}</Text>
+        <SentenceBreak text={lesson.takeaway} style={{ fontFamily: SERIF, fontSize: 21, color: t.ink, textAlign: 'center' }} />
       </RiseIn>
       <RiseIn delay={650}>
         <Text style={{ color: t.mute, fontSize: 14, textAlign: 'center' }}>{lesson.tomorrow}</Text>

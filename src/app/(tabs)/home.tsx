@@ -9,6 +9,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Padlock } from '@/components/Padlock';
 import { PIECE_IMAGE, photoBg } from '@/components/images';
 import { Ring } from '@/components/ItemRing';
+import { SentenceBreak } from '@/components/SentenceBreak';
 import { Breathe, HeartButton } from '@/components/Juice';
 import { PaletteSvg } from '@/components/PaletteSvg';
 import { StreakCard, TopStats } from '@/components/StreakCard';
@@ -63,9 +64,7 @@ export default function Home() {
             </View>
             {/* The coach's first line, as a chat bubble, so the tile reads as a lesson and not a game. */}
             <View style={{ backgroundColor: t.bg, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14, alignSelf: 'center', maxWidth: '100%' }}>
-              <Text numberOfLines={2} style={{ color: t.ink, fontSize: 14, textAlign: 'center' }}>
-                {lesson.takeaway}
-              </Text>
+              <SentenceBreak text={lesson.takeaway} numberOfLines={2} style={{ color: t.ink, fontSize: 14, textAlign: 'center' }} />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
               <Text style={{ fontFamily: SERIF, fontSize: 20, color: t.ink }}>{done ? 'Today is done' : "Start today's lesson"}</Text>
