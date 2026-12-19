@@ -168,49 +168,34 @@ export function recordAction(
 export type Wardrobe = { have: number; need: number };
 
 /**
- * The level reached. A level opens only when both are true (Daniel, Dec 18): his Style IQ has reached its mark,
- * and he owns every piece of the level before it (Range needs the whole Level One wardrobe). Points alone never move
- * him up. wardrobes[i] is level i's wardrobe; a level with no wardrobe listed yet doesn't hold the next one back.
+ * Two tracks (Daniel, Dec 19): "someone who can't afford to buy anything should still be able to use the app, but the
+ * app's ultimate goal is to walk you through building an actual wardrobe."
+ * Learning: a level's lessons open once Style IQ reaches its mark, whatever he owns. Returns that level's index.
  */
-export function levelFor(
-  xp: number,
-  wardrobes: Wardrobe[],
-): {
-  index: number;
-  level: LevelStep;
-  next: LevelStep | null;
-  progress: number;
-  toNext: number;
-  iqReady: boolean;
-  wardrobe: Wardrobe | null;
-  wardrobeReady: boolean;
-} {
+export function lessonLevel(xp: number): number {
+  let index = 0;
+  for (let i = 1; i < LEVELS.length; i++) if (xp >= LEVELS[i].xp) index = i;
+  return index;
+}
+
+/**
+ * Wardrobe: he reaches a level by owning every piece of the level before it, and that is what gets the big
+ * level-up celebration. A level whose wardrobe isn't defined yet holds him where he is.
+ */
+export function wardrobeLevel(wardrobes: Wardrobe[]): { index: number; level: LevelStep; next: LevelStep | null; wardrobe: Wardrobe | null } {
   let index = 0;
   for (let i = 1; i < LEVELS.length; i++) {
     const w = wardrobes[i - 1];
-    if (xp >= LEVELS[i].xp && (!w || w.have >= w.need)) index = i;
+    if (w && w.have >= w.need) index = i;
     else break;
   }
-  const level = LEVELS[index];
-  const next = LEVELS[index + 1] ?? null;
-  const progress = next ? Math.min(1, Math.max(0, (xp - level.xp) / (next.xp - level.xp))) : 1;
-  const wardrobe = wardrobes[index] ?? null;
-  return {
-    index,
-    level,
-    next,
-    progress,
-    toNext: next ? Math.max(0, next.xp - xp) : 0,
-    iqReady: next ? xp >= next.xp : true,
-    wardrobe,
-    wardrobeReady: !wardrobe || wardrobe.have >= wardrobe.need,
-  };
+  return { index, level: LEVELS[index], next: LEVELS[index + 1] ?? null, wardrobe: wardrobes[index] ?? null };
 }
 
 /** What the mascot says. Kept short; it picks the most useful line. */
 export function mascotLine(
   ctx: { streak: Streak; today: string; xp: number; mark?: number; wardrobes?: Wardrobe[] },
-  event?: 'goal' | 'outfit' | 'level' | 'measure' | 'bonus' | 'freeze' | 'saved' | 'comeback' | 'streakMilestone' | 'iqMilestone',
+  event?: 'goal' | 'outfit' | 'level' | 'lessons' | 'measure' | 'bonus' | 'freeze' | 'saved' | 'comeback' | 'streakMilestone' | 'iqMilestone',
 ): string {
   const live = liveStreak(ctx.streak, ctx.today);
   if (event === 'comeback')
@@ -219,7 +204,8 @@ export function mascotLine(
       : 'Welcome back. Today\'s session starts a fresh streak.';
   if (event === 'streakMilestone') return `${live} days in a row. That's a real habit now.`;
   if (event === 'iqMilestone') return `Style IQ ${ctx.mark ?? ctx.xp}. Your eye is getting sharper.`;
-  if (event === 'level') return `You reached ${levelFor(ctx.xp, ctx.wardrobes ?? []).level.name}. Nice work.`;
+  if (event === 'level') return `Your wardrobe reached ${wardrobeLevel(ctx.wardrobes ?? []).level.name}. You built it piece by piece.`;
+  if (event === 'lessons') return `Style IQ ${ctx.xp}. ${LEVELS[lessonLevel(ctx.xp)].name} lessons are open.`;
   if (event === 'freeze') return `${live} days in a row. You earned a streak freeze, so one missed day won't break it.`;
   if (event === 'saved') return `A streak freeze covered the day you missed. Still ${live} days in a row.`;
   if (event === 'bonus') return `Bonus! That swipe was worth ${BONUS_XP} extra points.`;

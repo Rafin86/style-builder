@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { LEVEL_ONE, shopById } from '@/logic/catalog';
-import { bonusFor, dayKey, EMPTY_STREAK, levelFor, recordAction, XP_FOR, type GameAction, type Streak } from '@/logic/game';
+import { bonusFor, dayKey, EMPTY_STREAK, lessonLevel, recordAction, wardrobeLevel, XP_FOR, type GameAction, type Streak } from '@/logic/game';
 import { LEGACY_ITEMS } from '@/logic/legacyItems';
 import { levelWardrobes, type Taste } from '@/logic/logic';
 import { SAMPLE_PALETTE, type Palette } from '@/logic/palette';
@@ -131,9 +131,11 @@ export const useStore = create<State>()(
         // Style IQ never drops below 0.
         const gain = Math.max(-s.xp, (amount ?? XP_FOR[action]) + bonus);
         const { streak, goalJustMet, freezeEarned, freezeUsed } = recordAction(s.streak, action, new Date());
-        const levelUp = levelFor(s.xp + gain, levelWardrobes(s.owned)).index > levelFor(s.xp, levelWardrobes(prevOwned ?? s.owned)).index;
+        // The wardrobe track levels up by owning pieces; the learning track opens lessons by Style IQ.
+        const levelUp = wardrobeLevel(levelWardrobes(s.owned)).index > wardrobeLevel(levelWardrobes(prevOwned ?? s.owned)).index;
+        const lessonsOpen = lessonLevel(s.xp + gain) > lessonLevel(s.xp);
         set({ xp: s.xp + gain, streak, measureRewarded: s.measureRewarded || action === 'measure' });
-        pushFx({ action, xp: gain, bonus, before: s.xp, total: s.xp + gain, goalJustMet, levelUp, freezeEarned, freezeUsed });
+        pushFx({ action, xp: gain, bonus, before: s.xp, total: s.xp + gain, goalJustMet, levelUp, lessonsOpen, freezeEarned, freezeUsed });
       },
       swipe: (item, list, award = true) => {
         set((s) => ({

@@ -162,7 +162,9 @@ export function GameFx() {
     const ctx = { streak: s.streak, today, xp: s.xp, wardrobes: levelWardrobes(s.owned) };
     const event = fx.levelUp
       ? 'level'
-      : fx.freezeUsed
+      : fx.lessonsOpen
+        ? 'lessons'
+        : fx.freezeUsed
         ? 'saved'
         : fx.freezeEarned
           ? 'freeze'
@@ -185,7 +187,7 @@ export function GameFx() {
       return;
     }
     if (!event) return;
-    const cheer = event === 'level' || event === 'goal' || event === 'bonus';
+    const cheer = event === 'level' || event === 'lessons' || event === 'goal' || event === 'bonus';
     const flame = event === 'goal' || event === 'freeze' || event === 'saved';
     showMoment({ id: fx.id, line: mascotLine(ctx, event), icon: flame ? 'flame' : 'star', confetti: cheer });
   };

@@ -403,14 +403,18 @@ test('streak crosses a month end', async () => {
   assert.equal(b.count, 2);
 });
 
-test('level path opens by points', async () => {
-  const { levelFor } = await import('./game');
-  const full = [{ have: 9, need: 9 }];
-  assert.equal(levelFor(0, full).level.name, 'Foundation');
-  assert.equal(levelFor(300, full).toNext, 300);
-  assert.equal(levelFor(600, full).level.name, 'Range');
-  assert.equal(levelFor(5000, full).level.name, 'Signature');
-  assert.equal(levelFor(5000, full).next, null);
+test('two tracks: lessons open on Style IQ alone, the wardrobe level comes from owning the pieces', async () => {
+  const { lessonLevel, wardrobeLevel } = await import('./game');
+  // Learning: Style IQ opens each level's lessons, whatever he owns.
+  assert.equal(lessonLevel(0), 0);
+  assert.equal(lessonLevel(599), 0);
+  assert.equal(lessonLevel(600), 1);
+  assert.equal(lessonLevel(5000), 3);
+  // Wardrobe: owning every Level One piece reaches Range, with any Style IQ; levels without pieces yet hold him there.
+  assert.equal(wardrobeLevel([{ have: 8, need: 9 }]).level.name, 'Foundation');
+  assert.equal(wardrobeLevel([{ have: 9, need: 9 }]).level.name, 'Range');
+  assert.equal(wardrobeLevel([{ have: 9, need: 9 }]).wardrobe, null);
+  assert.deepEqual(wardrobeLevel([{ have: 3, need: 9 }]).wardrobe, { have: 3, need: 9 });
 });
 
 test('mascot nudges after a missed day and cheers a met goal', async () => {
@@ -613,24 +617,8 @@ test('Style IQ titles follow the score', () => {
   assert.equal(iqTitle(5000), 'Style Genius');
 });
 
-test('a level needs the wardrobe before it as well as Style IQ', async () => {
-  const { levelFor } = await import('./game');
+test('the Level One wardrobe counts owned pieces', async () => {
   const { levelWardrobes } = await import('./logic');
-  // Points past Range, but only 3 of the 9 Level One pieces: still Foundation.
-  const part = levelFor(700, [{ have: 3, need: 9 }]);
-  assert.equal(part.level.name, 'Foundation');
-  assert.equal(part.iqReady, true);
-  assert.equal(part.wardrobeReady, false);
-  assert.equal(part.progress, 1);
-  assert.equal(part.toNext, 0);
-  // All pieces but too few points: still Foundation.
-  const few = levelFor(200, [{ have: 9, need: 9 }]);
-  assert.equal(few.level.name, 'Foundation');
-  assert.equal(few.wardrobeReady, true);
-  assert.equal(few.iqReady, false);
-  // Both: Range. Even with points past Signature, he stops at the first level whose wardrobe isn't done.
-  assert.equal(levelFor(600, [{ have: 9, need: 9 }]).level.name, 'Range');
-  assert.equal(levelFor(9000, [{ have: 8, need: 9 }]).level.name, 'Foundation');
   const owned = { 'white-tee': 'a', chinos: 'b' };
   assert.deepEqual(levelWardrobes(owned), [{ have: 2, need: 9 }]);
 });

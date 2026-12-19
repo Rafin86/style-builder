@@ -11,13 +11,12 @@ import { RiseIn, Tap } from '@/components/Tap';
 import { Button, Screen } from '@/components/ui';
 import { useLocalSearchParams } from 'expo-router';
 
-import { ANSWER_IQ, dayKey, levelFor, liveStreak } from '@/logic/game';
+import { ANSWER_IQ, dayKey, lessonLevel, liveStreak } from '@/logic/game';
 import { hex, LEVEL_NAME, lessonAt, lessonFor, type Lesson, type Look, type SessionTiming } from '@/logic/lessons';
 import { toLook } from '@/logic/build';
 import { FixIt } from '@/components/FixIt';
 import { OutfitBuilder, type BuiltResult } from '@/components/OutfitBuilder';
 import { OutfitArt } from '@/components/PieceArt';
-import { levelWardrobes } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
@@ -79,7 +78,7 @@ export default function Session() {
   const [lesson] = useState<Lesson>(() => {
     const s = useStore.getState();
     if (testing) return lessonAt(Number(params.lesson) - 1, s.picks);
-    return lessonFor(s.lessonStep, s.picks, levelFor(s.xp, levelWardrobes(s.owned)).index, s.sessionsDone);
+    return lessonFor(s.lessonStep, s.picks, lessonLevel(s.xp), s.sessionsDone);
   });
   const [step, setStep] = useState<Step>('warmup');
   // The furthest step reached: the step bar can go back to any step up to it, and forward again.

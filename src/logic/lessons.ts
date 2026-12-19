@@ -348,7 +348,7 @@ export const CURRICULUM: Lesson[] = [
   },
   {
     day: 16, level: 'range', n: 7, title: 'One Pattern at a Time',
-    rule: 'Patterns are the spice. Wear one at a time, and keep the colours around it plain.',
+    rule: 'Patterns are the spice. Start with one patterned piece and keep the pieces around it plain. Once that feels easy, two patterns can work only if one is much bolder than the other; two of the same size fight.',
     example: 'A striped sky shirt with a plain navy tie and a plain blazer.',
     fix: fix(undefined, 'Only one piece should have a pattern.', [
       [lk('sky', 'charcoal', { ...B, topStripe: true, tie: 'navy', tieStripe: true }), 'tie', { tieStripe: false }, [{ tie: 'burgundy', tieStripe: true }], 'A plain tie lets the striped shirt be the one pattern, so they don\u2019t compete.'],
@@ -375,7 +375,7 @@ export const CURRICULUM: Lesson[] = [
       [lk('navy', 'gray', { ...B, fit: 'loose' }), 'bottom', { fit: 'slim' }, [{ fit: 'loose', bottom: 'charcoal' }], 'Good fit matters more than colour, and slim trousers look tailored.'],
       [lk('forest', 'cream', { ...B, fit: 'loose' }), 'bottom', { fit: 'slim' }, [{ fit: 'loose', bottom: 'tan' }], 'Slim trousers look tailored, and tailored looks more expensive than loose.'],
     ]),
-    check: { prompt: 'Both pairs cost the same. Which outfit looks more expensive?', right: lk('sky', 'navy', { ...B, fit: 'slim' }), wrong: lk('sky', 'navy', { ...B, fit: 'loose' }), why: 'Trousers that follow the leg look tailored, and tailored looks expensive.', whyNot: 'Loose feels comfortable, but it reads careless, and careless reads cheap.' },
+    check: { prompt: 'One pair is $200 designer chinos a size too loose. The other is $40 chinos you had taken in. Which outfit looks more expensive?', right: lk('sky', 'navy', { ...B, fit: 'slim' }), wrong: lk('sky', 'navy', { ...B, fit: 'loose' }), why: 'The cheap pair, tailored. Fit beats the label: trousers that follow the leg look expensive whatever they cost.', whyNot: 'The designer label doesn\u2019t show, but the loose fit does. A $40 pair that fits looks more expensive.' },
     build: { prompt: 'Build an outfit that fits.', variant: 'fit' },
     takeaway: 'Good fit matters more than colour, and slim trousers look tailored.',
     tomorrow: 'Next: the clean hem.',
@@ -391,24 +391,24 @@ export const CURRICULUM: Lesson[] = [
       [lk('cream', 'navy', { ...B, hem: 'long' }), 'bottom', { hem: 'clean' }, [{ hem: 'long', bottom: 'charcoal' }], 'A clean hem keeps the leg line unbroken, which makes you look taller.'],
       [lk('navy', 'gray', { ...BK, hem: 'long' }), 'bottom', { hem: 'clean' }, [{ hem: 'long', bottom: 'charcoal' }], 'The hem just meets the shoe, so nothing bunches at the ankle.'],
     ]),
-    check: { prompt: 'You want to look taller. Which trousers?', right: lk('white', 'charcoal', B), wrong: lk('white', 'charcoal', { ...B, hem: 'long' }), why: 'A clean hem keeps the leg line long.', whyNot: 'The extra length pools at the ankle and cuts your height.' },
+    check: { prompt: 'New trousers came an inch too long. Wear them as they are, or pay a tailor $15 to hem them?', right: lk('white', 'charcoal', B), wrong: lk('white', 'charcoal', { ...B, hem: 'long' }), why: 'Hem them. A clean hem keeps the leg line long, and it is the cheapest upgrade in menswear.', whyNot: 'An inch of extra length pools at the ankle and makes the whole outfit look borrowed. The $15 is worth it.' },
     build: { prompt: 'Build an outfit with a clean hem.', variant: 'hem' },
     takeaway: 'The hem just meets the shoe, so nothing bunches at the ankle.',
     tomorrow: 'Next: the column.',
   },
   {
     day: 19, level: 'elevate', n: 3, title: 'The Column',
-    rule: 'Wear your layer and trousers in the same or a close colour, and leave the layer open. That unbroken column makes you look taller and leaner.',
-    example: 'An open navy cardigan over a white shirt, with navy trousers.',
-    fix: fix(undefined, 'The layer and the trousers should make one long line.', [
-      [lk('white', 'tan', { ...B, layer: 'navy', layerKind: 'cardigan' }), 'bottom', { bottom: 'navy' }, [{ bottom: 'gray' }, { bottom: 'cream' }], 'Navy trousers match the navy cardigan, so there is one long line from shoulder to shoe.'],
-      [lk('white', 'charcoal', { ...B, layer: 'tan', layerKind: 'cardigan' }), 'layer', { layer: 'charcoal' }, [{ layer: 'camel' }, { layer: 'burgundy' }], 'A charcoal cardigan matches the charcoal trousers, which makes one long column.'],
-      [lk('sky', 'cream', { ...B, layer: 'gray', layerKind: 'cardigan' }), 'bottom', { bottom: 'gray' }, [{ bottom: 'navy' }, { bottom: 'tan' }], 'Gray trousers match the gray cardigan, so the line runs unbroken.'],
-      [lk('white', 'navy', { ...B, layer: 'brown', layerKind: 'cardigan' }), 'layer', { layer: 'navy' }, [{ layer: 'tan' }, { layer: 'burgundy' }], 'A navy cardigan matches the navy trousers, so the line runs unbroken.'],
-      [lk('cream', 'olive', { ...B, layer: 'charcoal', layerKind: 'cardigan' }), 'bottom', { bottom: 'charcoal' }, [{ bottom: 'tan' }, { bottom: 'gray' }], 'Charcoal trousers match the charcoal cardigan, which makes you look taller.'],
+    rule: 'Wear your shirt or sweater and your trousers in the same or a close colour, then add an open layer in another colour. The unbroken column down the middle makes you look taller and leaner.',
+    example: 'A navy sweater and navy trousers under an open camel cardigan.',
+    fix: fix(undefined, 'The top and the trousers should be one colour, so a column runs down the middle.', [
+      [lk('white', 'navy', { ...B, layer: 'camel', layerKind: 'cardigan' }), 'top', { top: 'navy', topKind: 'crew' }, [{ top: 'sky' }, { top: 'burgundy' }], 'A navy sweater over navy trousers makes one unbroken column under the open cardigan.'],
+      [lk('charcoal', 'tan', { topKind: 'crew', ...B, layer: 'navy', layerKind: 'cardigan' }), 'bottom', { bottom: 'charcoal' }, [{ bottom: 'cream' }, { bottom: 'olive' }], 'Charcoal trousers continue the charcoal sweater, so the line runs from collar to shoe.'],
+      [lk('cream', 'navy', { ...B, layer: 'brown', layerKind: 'cardigan' }), 'bottom', { bottom: 'cream' }, [{ bottom: 'gray' }, { bottom: 'olive' }], 'Cream trousers under a cream shirt make one light column inside the brown cardigan.'],
+      [lk('gray', 'charcoal', { ...BK, layer: 'navy', layerKind: 'blazer' }), 'top', { top: 'charcoal', topKind: 'crew' }, [{ top: 'white' }, { top: 'sky' }], 'A charcoal sweater matches the charcoal trousers, so the open blazer frames one long column.'],
+      [lk('sky', 'charcoal', { ...B, layer: 'camel', layerKind: 'blazer' }), 'top', { top: 'charcoal', topKind: 'crew' }, [{ top: 'white' }, { top: 'burgundy' }], 'Charcoal top and trousers read as one column, which makes you look taller.'],
     ]),
-    check: { prompt: 'You want to look taller and leaner in a cardigan. Which outfit?', right: lk('white', 'navy', { ...B, layer: 'navy', layerKind: 'cardigan' }), wrong: lk('white', 'gray', { ...B, layer: 'navy', layerKind: 'cardigan' }), why: 'Navy cardigan, navy trousers. One long column.', whyNot: 'Gray breaks the line at the waist. Matching the cardigan and trousers makes one column.' },
-    build: { prompt: 'Build a column: layer and trousers in one colour.', layer: 'cardigan' },
+    check: { prompt: 'You want to look taller and leaner. Which outfit?', right: lk('navy', 'navy', { topKind: 'crew', ...B, layer: 'camel', layerKind: 'cardigan' }), wrong: lk('white', 'navy', { ...B, layer: 'navy', layerKind: 'cardigan' }), why: 'The navy sweater and trousers make one unbroken column, and the open cardigan frames it.', whyNot: 'The white shirt stops at the waist and cuts you in half. Matching the top to the trousers keeps the line unbroken.' },
+    build: { prompt: 'Build a column: top and trousers in one colour, with an open layer.', layer: 'any', tees: true },
     takeaway: 'One colour column looks taller.',
     tomorrow: 'Next: tonal dressing.',
   },
@@ -616,7 +616,7 @@ export function lessonAt(i: number, picks: Pick[]): Lesson {
 
 /**
  * Today's lesson. He moves along the path one lesson a finished session. When the next lesson belongs to a level
- * he hasn't opened yet (Style IQ and the wardrobe both count), or he has finished the path, he gets a review of an
+ * whose lessons Style IQ hasn't opened yet (the wardrobe doesn't count, Daniel, Dec 19), or he has finished the path, he gets a review of an
  * earlier lesson instead, which repeats its rule in a new session without moving him on.
  */
 export function lessonFor(step: number, picks: Pick[], level = 0, sessionsDone = 0): Lesson {

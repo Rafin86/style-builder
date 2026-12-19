@@ -308,7 +308,11 @@ const RULES: Record<number, Rule[]> = {
   16: [(b) => (!b.tie ? 'Add a tie.' : b.topStripe && b.tieStripe ? 'Two patterns compete. Make the shirt or the tie plain.' : null), grounded, beltMatch],
   17: [(b) => (b.fit === 'loose' ? 'Loose trousers look careless. Choose the slim pair, or have yours taken in.' : null), grounded, beltMatch],
   18: [(b) => (b.hem === 'long' ? 'The long pair pools at the ankle. Choose the clean hem, or have yours shortened.' : null), grounded, beltMatch],
-  19: [(b) => (!b.layer ? 'Add a layer.' : close(b.layer, b.bottom, 60) ? null : 'The layer and the trousers should be one colour, so the line runs unbroken.'), beltMatch],
+  19: [
+    (b) => (close(b.top, b.bottom, 60) ? null : 'Wear the top and the trousers in one colour, so a column runs down the middle.'),
+    (b) => (!b.layer ? 'Add an open layer in another colour to frame the column.' : null),
+    beltMatch,
+  ],
   20: [
     (b) => {
       const pieces = [b.top, b.bottom, b.layer].filter((c): c is string => !!c);

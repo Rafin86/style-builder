@@ -5,7 +5,7 @@ import { Flame, Pop } from '@/components/Juice';
 import { GradientBar, Label, Screen } from '@/components/ui';
 import { Padlock } from '@/components/Padlock';
 import { LEVEL_ONE } from '@/logic/catalog';
-import { ANSWER_IQ, dayKey, FREEZE_EVERY, LEVELS, levelFor, liveStreak, MAX_FREEZES, XP_FOR } from '@/logic/game';
+import { ANSWER_IQ, dayKey, FREEZE_EVERY, iqTitle, lessonLevel, LEVELS, liveStreak, MAX_FREEZES, wardrobeLevel, XP_FOR } from '@/logic/game';
 import { levelWardrobes } from '@/logic/logic';
 import { CURRICULUM, LEVEL_NAME } from '@/logic/lessons';
 import { Tap } from '@/components/Tap';
@@ -24,7 +24,9 @@ export default function Path() {
   const owned = useStore((s) => s.owned);
   const lessonStep = useStore((s) => s.lessonStep);
   const [info, setInfo] = useState(false);
-  const lv = levelFor(xp, levelWardrobes(owned));
+  // Two tracks (Daniel, Dec 19): lessons open on Style IQ alone; the wardrobe levels come from owning the pieces.
+  const lv = wardrobeLevel(levelWardrobes(owned));
+  const ll = lessonLevel(xp);
   const have = LEVEL_ONE.filter((p) => owned[p.id]).length;
   const live = liveStreak(streak, dayKey(new Date()));
   return (
@@ -60,6 +62,33 @@ export default function Path() {
             ? `You hold ${streak.freezes} streak freeze${streak.freezes === 1 ? '' : 's'}. Each one covers a missed day.`
             : `Every ${FREEZE_EVERY} days in a row earns a streak freeze, which covers a missed day. You can hold ${MAX_FREEZES}.`}
         </Text>
+        <View style={{ backgroundColor: t.surface, borderRadius: 3, padding: 14, gap: 10 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 1, color: t.ink }}>YOUR LESSONS</Text>
+            <Text style={{ fontSize: 12, color: t.a1, fontWeight: '700' }}>{iqTitle(xp)}</Text>
+          </View>
+          <Text style={{ color: t.mute, fontSize: 12, lineHeight: 17 }}>{'Style IQ opens each level\u2019s lessons. You don\u2019t need to own the clothes to learn.'}</Text>
+          {LEVELS.map((L, i) => {
+            const open = i <= ll;
+            const nextUp = i === ll + 1;
+            return (
+              <View key={L.id} style={{ gap: 4 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    {open ? <Text style={{ color: t.a1, fontSize: 13, fontWeight: '800' }}>{'\u2713'}</Text> : <Padlock colour={t.mute} size={11} />}
+                    <Text style={{ fontSize: 14, color: open ? t.ink : t.mute }}>{`${L.name} lessons`}</Text>
+                  </View>
+                  <Text style={{ fontSize: 12, color: open ? t.a1 : t.mute }}>{open ? 'Open' : `Style IQ ${L.xp.toLocaleString()}`}</Text>
+                </View>
+                {nextUp ? <GradientBar height={6} progress={Math.min(1, xp / L.xp)} track /> : null}
+              </View>
+            );
+          })}
+        </View>
+        <View style={{ gap: 4 }}>
+          <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 1, color: t.ink }}>YOUR WARDROBE</Text>
+          <Text style={{ color: t.mute, fontSize: 12, lineHeight: 17 }}>The goal of the app: you reach each level by owning every piece of the one before it.</Text>
+        </View>
         <View>
           {LEVELS.map((L, i) => {
             const reached = i <= lv.index;
@@ -90,7 +119,7 @@ export default function Path() {
                     </View>
                     <Text style={{ fontSize: 12, color: t.mute, lineHeight: 16 }}>
                       {i === 0 ? `${have} of ${LEVEL_ONE.length} pieces owned. ` : ''}
-                      {reached ? L.blurb : i === lv.index + 1 ? 'Locked. Needs both below.' : `Locked. Opens at Style IQ ${L.xp} and the full wardrobe before it.`}
+                      {reached ? L.blurb : i === lv.index + 1 && lv.wardrobe ? `Locked. Own every ${LEVELS[i - 1].name === 'Foundation' ? 'Level One' : LEVELS[i - 1].name} piece to reach it.` : 'Locked. Its pieces come in a later version.'}
                     </Text>
                   </View>
                   {here ? (
@@ -102,7 +131,7 @@ export default function Path() {
                     </Pop>
                   ) : null}
                 </View>
-                {here && lv.next ? <NextLevel lv={lv} xp={xp} levelName={L.name} /> : null}
+                {here && lv.next && lv.wardrobe ? <NextLevel next={lv.next.name} have={lv.wardrobe.have} need={lv.wardrobe.need} levelName={L.name} /> : null}
                 {!last ? <View style={{ alignSelf: 'center', width: 2, height: 34, backgroundColor: reached && i < lv.index ? t.a1 : t.line, marginVertical: 6 }} /> : null}
               </View>
             );
@@ -170,7 +199,7 @@ function IqInfo({ open, onClose }: { open: boolean; onClose: () => void }) {
             {'\n'}{`Wearing an outfit: +${XP_FOR.wear}, once a day for each outfit`}
           </Text>
           <Text style={{ color: t.mute, fontSize: 12, lineHeight: 18 }}>
-            The warm-up and finishing the session keep your streak going but add no Style IQ. Replays add nothing. Style IQ never drops for days away. A level opens when your Style IQ reaches its mark and you own every piece of the level before it.
+            The warm-up and finishing the session keep your streak going but add no Style IQ. Replays add nothing. Style IQ never drops for days away. Style IQ opens each level{'\u2019'}s lessons and earns your title. Your wardrobe level comes from owning the pieces.
           </Text>
         </Pressable>
       </Pressable>
@@ -178,38 +207,23 @@ function IqInfo({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/** What the next level needs: the Style IQ mark and every piece of this level's wardrobe, each with its progress. */
-function NextLevel({ lv, xp, levelName }: { lv: ReturnType<typeof levelFor>; xp: number; levelName: string }) {
+/** What the next wardrobe level needs: every piece of this level's wardrobe, with its progress. */
+function NextLevel({ next, have, need, levelName }: { next: string; have: number; need: number; levelName: string }) {
   const t = useTheme();
-  if (!lv.next) return null;
-  const rows: { label: string; value: string; progress: number; ok: boolean }[] = [
-    { label: 'Style IQ', value: `${Math.min(xp, lv.next.xp)} / ${lv.next.xp}`, progress: Math.min(1, xp / lv.next.xp), ok: lv.iqReady },
-  ];
-  if (lv.wardrobe)
-    rows.push({
-      label: `${levelName === 'Foundation' ? 'Level One' : levelName} wardrobe`,
-      value: `${lv.wardrobe.have} / ${lv.wardrobe.need} pieces`,
-      progress: lv.wardrobe.need ? lv.wardrobe.have / lv.wardrobe.need : 1,
-      ok: lv.wardrobeReady,
-    });
+  const ok = have >= need;
   return (
     <View style={{ width: '90%', marginLeft: 66, marginTop: 8, backgroundColor: t.surface, borderRadius: 3, padding: 12, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Padlock colour={t.ink} size={13} />
-        <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 1, color: t.ink }}>TO OPEN {lv.next.name.toUpperCase()}</Text>
+        <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 1, color: t.ink }}>TO REACH {next.toUpperCase()}</Text>
       </View>
-      {rows.map((r) => (
-        <View key={r.label} style={{ gap: 4 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ fontSize: 13, color: t.ink }}>
-              {r.ok ? '✓ ' : ''}
-              {r.label}
-            </Text>
-            <Text style={{ fontSize: 13, color: r.ok ? t.a1 : t.mute }}>{r.value}</Text>
-          </View>
-          <GradientBar height={6} progress={r.progress} track />
+      <View style={{ gap: 4 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 13, color: t.ink }}>{`${ok ? '\u2713 ' : ''}Own every ${levelName === 'Foundation' ? 'Level One' : levelName} piece`}</Text>
+          <Text style={{ fontSize: 13, color: ok ? t.a1 : t.mute }}>{`${have} / ${need}`}</Text>
         </View>
-      ))}
+        <GradientBar height={6} progress={need ? have / need : 1} track />
+      </View>
     </View>
   );
 }

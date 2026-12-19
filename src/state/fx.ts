@@ -15,6 +15,8 @@ export type Fx = {
   total: number;
   goalJustMet: boolean;
   levelUp: boolean;
+  /** Style IQ just opened the next level's lessons. */
+  lessonsOpen?: boolean;
   freezeEarned: boolean;
   freezeUsed: boolean;
 };
