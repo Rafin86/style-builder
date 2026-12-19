@@ -638,7 +638,7 @@ test('game outfits use the garment drawings, fully recoloured, with the right pi
     for (const look of [l.check.right, l.check.wrong, ...(l.warmup?.cards ?? []).map((c) => c.look)]) {
       const xml = outfitXml({ top: h(look.top)!, bottom: h(look.bottom)!, belt: h(look.belt), shoes: h(look.shoes), topKind: look.topKind, layer: h(look.layer), layerKind: look.layerKind, tie: h(look.tie), shoeKind: look.shoeKind, fit: look.fit, hem: look.hem });
       assert.ok(!xml.includes('var(--'), `${l.title}: every colour filled in`);
-      assert.ok(xml.startsWith('<svg') && xml.includes('viewBox="6 6 88 170"'));
+      assert.ok(xml.startsWith('<svg') && xml.includes('viewBox="0 0 100 156"'));
     }
   }
   const white = '#F7F6F2';
