@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import { Animated, Image, Platform, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CoachIcon } from '@/components/Coach';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+
 import { Padlock } from '@/components/Padlock';
 import { PIECE_IMAGE, photoBg } from '@/components/images';
 import { Ring } from '@/components/ItemRing';
@@ -100,38 +102,62 @@ export default function Home() {
         </View>
         <View style={{ gap: 2, paddingBottom: 8 }}>
           <Label>Level one wardrobe</Label>
-          <Ring
-            count={LEVEL_ONE.length}
-            width={82}
-            height={108}
-            stretch={1.3}
-            solid
-            slots={18}
-            radius={225}
-            fadeAt={(screenW - 40) / 2}
-            label={(i) => LEVEL_ONE[i]?.name}
-            onPick={(i) => router.push({ pathname: '/piece/[id]', params: { id: LEVEL_ONE[i].id } })}
-            cardStyle={(i) => {
-              const o = owned[LEVEL_ONE[i].id];
-              // Every photo at full strength (Daniel). Owned: thin accent border. Not added yet: no border.
-              return {
-                backgroundColor: o && o !== 'yes' ? '#000' : photoBg(LEVEL_ONE[i].id),
-                borderWidth: 2,
-                borderColor: o ? t.a1 : 'transparent',
-                overflow: 'hidden',
-              };
-            }}
-            renderCard={(i) => {
-              const id = LEVEL_ONE[i].id;
-              const o = owned[id];
-              const photo = o && o !== 'yes';
-              // Real items here (drawings are for the game only): his own photo when he added one, otherwise the example photo.
-              return <Image source={photo ? { uri: o } : PIECE_IMAGE[id]} style={{ width: '100%', height: '100%' }} resizeMode={photo ? 'cover' : 'contain'} />;
-            }}
-          />
+          {/* The ring stops at the page's margins, in line with the cards above (Daniel, Dec 19): anything past them is
+              cut off, with a short fade into the page just inside each edge. The dimmed cards further back stay. */}
+          <View style={{ overflow: 'hidden' }}>
+            <Ring
+              count={LEVEL_ONE.length}
+              width={82}
+              height={RING_H}
+              stretch={1.3}
+              solid
+              slots={18}
+              radius={225}
+              fadeAt={(screenW - 40) / 2}
+              label={(i) => LEVEL_ONE[i]?.name}
+              onPick={(i) => router.push({ pathname: '/piece/[id]', params: { id: LEVEL_ONE[i].id } })}
+              cardStyle={(i) => {
+                const o = owned[LEVEL_ONE[i].id];
+                // Every photo at full strength (Daniel). Owned: thin accent border. Not added yet: no border.
+                return {
+                  backgroundColor: o && o !== 'yes' ? '#000' : photoBg(LEVEL_ONE[i].id),
+                  borderWidth: 2,
+                  borderColor: o ? t.a1 : 'transparent',
+                  overflow: 'hidden',
+                };
+              }}
+              renderCard={(i) => {
+                const id = LEVEL_ONE[i].id;
+                const o = owned[id];
+                const photo = o && o !== 'yes';
+                // Real items here (drawings are for the game only): his own photo when he added one, otherwise the example photo.
+                return <Image source={photo ? { uri: o } : PIECE_IMAGE[id]} style={{ width: '100%', height: '100%' }} resizeMode={photo ? 'cover' : 'contain'} />;
+              }}
+            />
+            <EdgeFade side="left" colour={t.bg} height={RING_H + 26} />
+            <EdgeFade side="right" colour={t.bg} height={RING_H + 26} />
+          </View>
         </View>
       </View>
     </Screen>
+  );
+}
+
+const RING_H = 108;
+
+/** A short fade from the page colour to clear, laid over one edge of the wardrobe ring. */
+function EdgeFade({ side, colour, height }: { side: 'left' | 'right'; colour: string; height: number }) {
+  const id = `edge-${side}`;
+  return (
+    <Svg pointerEvents="none" width={22} height={height} style={{ position: 'absolute', top: 0, [side]: 0 }}>
+      <Defs>
+        <LinearGradient id={id} x1={side === 'left' ? '0' : '1'} y1="0" x2={side === 'left' ? '1' : '0'} y2="0">
+          <Stop offset="0" stopColor={colour} stopOpacity={1} />
+          <Stop offset="1" stopColor={colour} stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect x={0} y={0} width={22} height={height} fill={`url(#${id})`} />
+    </Svg>
   );
 }
 
