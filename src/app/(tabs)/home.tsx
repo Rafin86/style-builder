@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
-import { Animated, Image, Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Image, Platform, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CoachIcon } from '@/components/Coach';
 import { Padlock } from '@/components/Padlock';
@@ -22,6 +22,7 @@ import { Tap } from '@/components/Tap';
 import { go } from '@/components/Iris';
 
 export default function Home() {
+  const { width: screenW } = useWindowDimensions();
   const t = useTheme();
   const owned = useStore((s) => s.owned);
   const sessionsDone = useStore((s) => s.sessionsDone);
@@ -105,8 +106,9 @@ export default function Home() {
             height={108}
             stretch={1.3}
             solid
-            minCards={18}
+            slots={18}
             radius={225}
+            fadeAt={(screenW - 40) / 2}
             label={(i) => LEVEL_ONE[i]?.name}
             onPick={(i) => router.push({ pathname: '/piece/[id]', params: { id: LEVEL_ONE[i].id } })}
             cardStyle={(i) => {

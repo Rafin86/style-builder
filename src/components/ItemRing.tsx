@@ -10,8 +10,8 @@ export type RingItem = { id: string; name: string; image: ImageSourcePropType; m
 const EASE = Easing.bezier(0.2, 0.8, 0.25, 1);
 /** Points along the ring that each card's pose is worked out at; the app blends between them. */
 const SAMPLES_PER_CARD = 12;
-/** A ring with fewer cards than this repeats them, so it stays wide and round instead of a lone card. */
-const MIN_CARDS = 8;
+/** A ring with fewer cards than this spaces them as if it had this many places, so it keeps its curve. Cards are never repeated (Daniel, Dec 19). */
+const MIN_SLOTS = 8;
 
 /** The card's place round the ring from the front, from -count/2 to count/2. */
 const offsetOf = (i: number, pos: number, n: number) => ((((i - pos) % n) + n + n / 2) % n) - n / 2;
@@ -34,8 +34,9 @@ export function Ring({
   cardStyle,
   stretch = 1,
   solid = false,
-  minCards = MIN_CARDS,
+  slots: slotsIn,
   radius: radiusIn,
+  fadeAt,
 }: {
   count: number;
   width?: number;
@@ -49,15 +50,17 @@ export function Ring({
   stretch?: number;
   /** Side cards stay at full strength instead of fading as they turn away. */
   solid?: boolean;
-  /** Repeat the cards until the ring holds at least this many, so they sit closer together. */
-  minCards?: number;
+  /** How many places the ring has, for spacing: more places than cards sit them closer on an open arc. Each card shows once. */
+  slots?: number;
   /** Set the ring's size directly instead of from the card count. */
   radius?: number;
+  /** Fade cards out as their centre passes this far from the middle, so the ring ends at the page's margins. */
+  fadeAt?: number;
 }) {
   const t = useTheme();
-  const reps = count > 0 ? Math.ceil(minCards / count) : 0;
-  const n = count * reps;
-  const radius = radiusIn ?? ringRadius(n, width);
+  const n = count;
+  const slots = Math.max(slotsIn ?? MIN_SLOTS, n);
+  const radius = radiusIn ?? ringRadius(slots, width);
   const dragPerCard = width * 0.9;
   const pos = useRef(new Animated.Value(0)).current;
   const now = useRef(0);
@@ -116,7 +119,14 @@ export function Ring({
     const poses: CardPose[] = [];
     for (let s = 0; s <= steps; s++) {
       input.push(s / SAMPLES_PER_CARD);
-      poses.push(cardPose(s / SAMPLES_PER_CARD - n / 2, n, radius));
+      const off = s / SAMPLES_PER_CARD - n / 2;
+      const p = cardPose(off, slots, radius);
+      // With fewer cards than places the ring is an open arc: a card fades out before it wraps to the far end,
+      // and (with fadeAt) as it reaches the page's margin.
+      const wrap = Math.max(0, Math.min(1, (n / 2 - Math.abs(off)) / 0.5));
+      const x = Math.abs(p.x * stretch);
+      const edge = fadeAt ? Math.max(0, Math.min(1, (fadeAt + width * 0.15 - x) / (width * 0.6))) : 1;
+      poses.push({ ...p, opacity: (solid ? (p.opacity > 0 ? 1 : 0) : p.opacity) * (n < slots ? wrap : 1) * edge });
     }
     return Array.from({ length: n }, (_, i) => {
       // 0 to n round the ring, with this card in front at n/2.
@@ -125,11 +135,11 @@ export function Ring({
       return {
         x: at(poses.map((p) => p.x * stretch)),
         scale: at(poses.map((p) => p.scale)),
-        opacity: at(poses.map((p) => (solid ? (p.opacity > 0 ? 1 : 0) : p.opacity))),
+        opacity: at(poses.map((p) => p.opacity)),
         turn: at(poses.map((p) => `${p.turn}deg`)),
       };
     });
-  }, [n, radius, pos, stretch, solid]);
+  }, [n, slots, radius, pos, stretch, solid, fadeAt, width]);
 
   if (!n) return null;
   const name = label?.(front % count);

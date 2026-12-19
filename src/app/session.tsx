@@ -383,21 +383,24 @@ function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choi
           <Text style={{ flexShrink: 1, color: t.mute, fontSize: 14, textAlign: 'center' }}>Rule: {lesson.takeaway}</Text>
         </View>
         <View onLayout={checkFit.onLayout} style={{ flex: 1, justifyContent: 'center' }}>
-          <Animated.View style={{ transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-14, 14] }) }] }}>
-            <Ring
-              count={looks.length}
-              width={checkFit.w}
-              height={checkFit.h}
-              onPick={answer}
-              renderCard={(i, front) => (
-                <Pop bump={front && result === 'right' && isRight(i) ? play : 'still'} from={0.85} style={{ flex: 1 }}>
+          {/* Two outfits to choose between sit side by side, both in full view: a ring of two would only repeat them (Daniel, Dec 19). */}
+          <Animated.View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'center',
+              gap: 12,
+              transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-14, 14] }) }],
+            }}>
+            {looks.map((l, i) => (
+              <Tap key={i} onPress={() => answer(i)} accessibilityLabel={`Outfit ${i + 1}`} style={{ flex: 1, maxWidth: checkFit.w, aspectRatio: CARD_RATIO }}>
+                <Pop bump={result === 'right' && isRight(i) ? play : 'still'} from={0.85} style={{ flex: 1 }}>
                   <LookCard
-                    look={looks[i]}
-                    style={{ flex: 1, borderWidth: 3, borderColor: result === 'right' && isRight(i) ? t.a1 : 'transparent', opacity: missed && !isRight(i) && result === 'right' ? 0.5 : 1 }}
+                    look={l}
+                    style={{ flex: 1, borderWidth: 3, borderColor: result === 'right' && isRight(i) ? t.a1 : 'transparent', opacity: missed && result === 'right' && !isRight(i) ? 0.5 : 1 }}
                   />
                 </Pop>
-              )}
-            />
+              </Tap>
+            ))}
           </Animated.View>
           {result === 'right' ? (
             <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
@@ -408,10 +411,10 @@ function Practice({ lesson, pick, onPick, onDone }: { lesson: Lesson; pick: Choi
         <View style={{ minHeight: 56, justifyContent: 'center' }}>
           {result ? (
             <PopText style={{ fontFamily: SERIF, fontSize: 18, color: result === 'right' ? t.ink : t.mute, textAlign: 'center' }}>
-              {result === 'right' ? `Right. ${check.why}` : `Not quite. ${check.whyNot} Spin and try again.`}
+              {result === 'right' ? `Right. ${check.why}` : `Not quite. ${check.whyNot} Try the other one.`}
             </PopText>
           ) : (
-            <Text style={{ color: t.mute, fontSize: 14, textAlign: 'center' }}>Spin the ring, then tap the outfit in front to choose it.</Text>
+            <Text style={{ color: t.mute, fontSize: 14, textAlign: 'center' }}>Tap the outfit that follows the rule.</Text>
           )}
         </View>
         <Pop bump={result === 'right'} from={result === 'right' ? 0.8 : 1}>
