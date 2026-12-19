@@ -1,4 +1,5 @@
-import { ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Flame, Pop } from '@/components/Juice';
 import { GradientBar, Label, Screen } from '@/components/ui';
@@ -22,6 +23,7 @@ export default function Path() {
   const streak = useStore((s) => s.streak);
   const owned = useStore((s) => s.owned);
   const lessonStep = useStore((s) => s.lessonStep);
+  const [info, setInfo] = useState(false);
   const lv = levelFor(xp, levelWardrobes(owned));
   const have = LEVEL_ONE.filter((p) => owned[p.id]).length;
   const live = liveStreak(streak, dayKey(new Date()));
@@ -38,10 +40,19 @@ export default function Path() {
             [`${live}`, 'day streak'],
             [`${streak.best}`, 'best streak'],
           ].map(([n, l]) => (
-            <View key={l} style={{ flex: 1, backgroundColor: t.surface, borderRadius: 3, padding: 12, alignItems: 'center' }}>
+            <Tap
+              key={l}
+              onPress={l === 'Style IQ' ? () => setInfo(true) : undefined}
+              disabled={l !== 'Style IQ'}
+              haptic={l === 'Style IQ'}
+              accessibilityLabel={l === 'Style IQ' ? 'Style IQ: how it works' : l}
+              style={{ flex: 1, backgroundColor: t.surface, borderRadius: 3, padding: 12, alignItems: 'center' }}>
               <Text style={{ fontFamily: SERIF, fontSize: 22, color: t.ink }}>{n}</Text>
-              <Text style={{ fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', color: t.mute }}>{l}</Text>
-            </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Text style={{ fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', color: t.mute }}>{l}</Text>
+                {l === 'Style IQ' ? <Text style={{ fontSize: 10, color: t.mute }}>ⓘ</Text> : null}
+              </View>
+            </Tap>
           ))}
         </View>
         <Text style={{ color: t.mute, fontSize: 13, lineHeight: 19, marginTop: -6 }}>
@@ -118,8 +129,40 @@ export default function Path() {
             ))}
           </View>
         ) : null}
-        <View style={{ gap: 6 }}>
-          <Label>How Style IQ works</Label>
+        {/* The points rules are for the few who want them, so they open in a pop-up (Daniel, Dec 19). */}
+        <Tap onPress={() => setInfo(true)} accessibilityLabel="How Style IQ works" style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}>
+          <InfoDot />
+          <Text style={{ color: t.mute, fontSize: 13, fontWeight: '600' }}>How Style IQ works</Text>
+        </Tap>
+      </ScrollView>
+      <IqInfo open={info} onClose={() => setInfo(false)} />
+    </Screen>
+  );
+}
+
+/** A small round "i", marking something that opens more detail. */
+function InfoDot() {
+  const t = useTheme();
+  return (
+    <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: t.mute, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: t.mute, fontSize: 10, fontWeight: '800', lineHeight: 12 }}>i</Text>
+    </View>
+  );
+}
+
+/** How Style IQ is earned, in a pop-up that closes with the × or a tap outside it. */
+function IqInfo({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useTheme();
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable onPress={onClose} accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 }}>
+        <Pressable onPress={() => {}} style={{ backgroundColor: t.bg, borderRadius: 6, padding: 20, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontFamily: SERIF, fontSize: 22, color: t.ink }}>How Style IQ works</Text>
+            <Tap onPress={onClose} accessibilityLabel="Close" hitSlop={12}>
+              <Text style={{ color: t.mute, fontSize: 24, marginTop: -4 }}>×</Text>
+            </Tap>
+          </View>
           <Text style={{ color: t.ink, fontSize: 14, lineHeight: 22 }}>
             {`A right practice answer: +${ANSWER_IQ.foundation} in Foundation, +${ANSWER_IQ.range} in Range, +${ANSWER_IQ.elevate} in Elevate, +${ANSWER_IQ.signature} in Signature`}
             {'\n'}A wrong answer takes the same away
@@ -127,11 +170,11 @@ export default function Path() {
             {'\n'}{`Wearing an outfit: +${XP_FOR.wear}, once a day for each outfit`}
           </Text>
           <Text style={{ color: t.mute, fontSize: 12, lineHeight: 18 }}>
-            The warm-up and finishing the session keep your streak going but add no Style IQ. Replays add nothing. Style IQ never drops for days away. Keep a streak by finishing the 2-minute daily session each day. A level opens when your Style IQ reaches its mark and you own every piece of the level before it. Range, Elevate and Signature get their own pieces in a later version.
+            The warm-up and finishing the session keep your streak going but add no Style IQ. Replays add nothing. Style IQ never drops for days away. A level opens when your Style IQ reaches its mark and you own every piece of the level before it.
           </Text>
-        </View>
-      </ScrollView>
-    </Screen>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 
