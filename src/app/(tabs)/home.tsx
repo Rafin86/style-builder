@@ -204,9 +204,9 @@ function LockedBuild({ owned, style }: { owned: Record<string, string>; style: S
             Still locked. Add pieces from your wardrobe below.
           </Text>
         ) : null}
-        {/* The checklist on the left and the padlock on the right, in one row, so the lock reads as belonging to the list (Daniel). */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8 }}>
-          <View style={{ flex: 1, gap: 1 }}>
+        {/* The checklist with the padlock right beside it, in one row, so the lock reads as belonging to the list (Daniel). */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 18 }}>
+          <View style={{ gap: 1 }}>
             {NEEDED.map((n) => {
               const ok = have(n.cat);
               return (
