@@ -229,7 +229,9 @@ type Rule = (b: Built) => string | null;
 const baseNeutral: Rule = (b) => (isNeutral(b.bottom) ? null : `The ${n(b.bottom)} trousers compete with the top. Choose a calm neutral base.`);
 const anchor: Rule = (b) =>
   [b.top, b.layer, b.tie].some((c) => c && !isNeutral(c)) ? null : 'Nothing leads yet. Choose a top in a colour you want people to notice.';
-const grounded: Rule = (b) => (isNeutral(b.shoes) || sneaker(b) ? null : `${nameOf(b.shoes)} shoes start a second conversation. Choose dark leather or white sneakers.`);
+// Shoes ground the outfit when they are dark leather (black or brown) or clean white sneakers, never a colour.
+const grounded: Rule = (b) =>
+  sneaker(b) || (isNeutral(b.shoes) && luma(b.shoes) < 110) ? null : `${nameOf(b.shoes)} shoes pull the eye down. Choose dark brown or black leather, or white sneakers.`;
 const beltMatch: Rule = (b) => {
   if (!b.belt) return null;
   if (sneaker(b)) return isNeutral(b.belt) ? null : `With white sneakers, keep the belt a plain leather colour.`;
@@ -254,16 +256,32 @@ function places(b: Built): string[] {
 const RULES: Record<number, Rule[]> = {
   1: [anchor, baseNeutral],
   2: [baseNeutral],
-  3: [grounded, (b) => (sneaker(b) && b.topKind === 'shirt' ? 'With a collared shirt, leather shoes ground it better. Sneakers go with a tee.' : null), baseNeutral],
+  3: [
+    grounded,
+    (b) => (sneaker(b) && b.topKind === 'shirt' ? 'With a collared shirt, leather shoes ground it better. Sneakers go with a tee.' : null),
+    (b) => (b.topKind === 'tee' && !sneaker(b) ? 'Dress shoes look stiff with a tee. Clean white sneakers match it better.' : null),
+    baseNeutral,
+  ],
   4: [beltMatch, baseNeutral, grounded],
   5: [lightTop, grounded, beltMatch],
   6: [
-    (b) => (loud(b.top) ? `The ${n(b.top)} top is too loud to be the main 60. Make the biggest piece calm.` : null),
-    (b) => (loud(b.bottom) ? `The ${n(b.bottom)} trousers are too loud for the 30. Keep the support calm.` : null),
-    (b) => (b.belt && close(b.belt, b.shoes, 45) ? null : 'Let the shoes and belt carry the pop together, in one colour.'),
-    (b) => (close(b.shoes, b.top) || close(b.shoes, b.bottom) ? 'The shoes and belt repeat a big colour, so there is no small pop. Choose a third colour for them.' : null),
+    (b) => (loud(b.top) ? `The ${n(b.top)} shirt is too loud to be a main colour. Keep the big pieces calm.` : null),
+    (b) => (loud(b.bottom) ? `The ${n(b.bottom)} trousers are too loud to be a main colour. Keep the big pieces calm.` : null),
+    (b) => (!b.tie || !speaks(b.tie) ? 'Add the small pop of colour, in the tie.' : null),
+    (b) => (b.tie && (close(b.tie, b.top, 45) || close(b.tie, b.bottom, 45)) ? 'The tie repeats a big colour, so there is no pop. Choose a third colour for it.' : null),
+    (b) => (sneaker(b) || isNeutral(b.shoes) ? null : 'Keep the shoes and belt plain leather, so the tie is the only pop.'),
+    beltMatch,
   ],
-  7: [(b) => (close(b.shoes, b.top, 35) ? null : 'The shoes and belt should repeat the top colour.'), beltMatch, baseNeutral],
+  // Lesson 7, Daniel's rule (Dec 19): one colour used twice, in two different pieces; everything else neutral.
+  7: [
+    (b) => (echoes(b) ? null : 'Nothing repeats yet. Pick one colour and use it in two different pieces.'),
+    (b) => (sneaker(b) || isNeutral(b.shoes) ? null : 'Keep the shoes and belt plain leather. The repeat goes in your clothes.'),
+    (b) => {
+      const others = [b.top, b.bottom, b.layer, b.tie].filter((c): c is string => !!c && speaks(c) && !echoColours(b).some((e) => close(e, c, 35)));
+      return others.length ? `The ${n(others[0])} adds another colour. Keep everything but the repeat neutral.` : null;
+    },
+    beltMatch,
+  ],
   8: [
     (b) => (b.topKind === 'tee' ? 'A tee matches the room. Choose a collared shirt or a sweater.' : null),
     (b) => (b.tie || b.layerKind === 'blazer' ? 'A blazer or a tie is more than one step up. You would be the odd one out.' : null),
@@ -309,9 +327,10 @@ const RULES: Record<number, Rule[]> = {
   23: [
     (b) => {
       const p = places(b);
-      if (!p.length) return 'Add your colour in one small place: the tie, the layer, or the shoes and belt.';
+      if (!p.length) return 'Add your colour in one small place: the tie, the layer or a sweater.';
       if (p.length > 1) return 'Your colour shows in too many places. Keep it to one small dose.';
-      return p[0] === b.top || p[0] === b.bottom ? 'That is a big dose. Put your colour in a smaller place: the tie, the layer, or the shoes and belt.' : null;
+      if (!sneaker(b) && !isNeutral(b.shoes)) return 'Keep your colour in your clothes, and the shoes plain leather.';
+      return p[0] === b.bottom ? 'That is a big dose. Put your colour in a smaller place: the tie, the layer or a sweater.' : null;
     },
     beltMatch,
   ],
@@ -338,6 +357,16 @@ const RULES: Record<number, Rule[]> = {
     beltMatch,
   ],
 };
+
+/** The colours that show up in two different pieces: two pieces of clothing, or leather shoes picking up a layer. */
+function echoColours(b: Built): string[] {
+  const pieces = [b.top, b.bottom, b.layer, b.tie].filter((c): c is string => !!c);
+  const out: string[] = [];
+  for (let i = 0; i < pieces.length; i++) for (let j = i + 1; j < pieces.length; j++) if (close(pieces[i], pieces[j], 25)) out.push(pieces[i]);
+  if (b.layer && !sneaker(b) && close(b.layer, b.shoes, 25)) out.push(b.layer);
+  return out;
+}
+const echoes = (b: Built) => echoColours(b).length > 0;
 
 /** Lesson 25: the Foundation rules, by name, for counting how many are broken. */
 const BREAKABLE: [string, Rule][] = [
