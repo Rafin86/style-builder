@@ -2,7 +2,7 @@
   "expo": {
     "name": "Style Builder v2",
     "slug": "style-builder",
-    "version": "2.10.3",
+    "version": "2.10.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "stylebuilderv2",

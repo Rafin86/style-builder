@@ -72,6 +72,8 @@ type State = {
   award: (action: GameAction, prevOwned?: Record<string, string>, amount?: number) => void;
   /** Marks an outfit worn. Wearing earns Style IQ once per outfit per day. */
   wearOutfit: (id: string) => void;
+  /** Back to lesson 1 with no Style IQ and no streak; his palette, measurements, wardrobe, lists and outfits stay. */
+  resetProgress: () => void;
   reset: () => void;
 };
 
@@ -157,6 +159,7 @@ export const useStore = create<State>()(
         set((s) => ({ outfits: s.outfits.map((x) => (x.id === id ? { ...x, worn: x.worn + 1, lastWorn: today } : x)) }));
         if (o.lastWorn !== today) get().award('wear');
       },
+      resetProgress: () => set({ xp: 0, streak: EMPTY_STREAK, lessonStep: 0, sessionsDone: 0, picks: [] }),
       reset: () => set(initial),
     }),
     {

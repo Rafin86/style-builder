@@ -110,6 +110,17 @@ export default function Profile() {
             {'\n'}${total} left to finish level one{months != null ? ` · about ${months} month${months === 1 ? '' : 's'}` : ''}
           </Text>
         </Card>
+        {/* Lessons only: back to lesson 1 with no Style IQ, keeping everything he set up (Daniel, Dec 19). */}
+        <Text
+          onPress={() =>
+            Alert.alert('Reset your lesson progress?', 'You go back to lesson 1 with Style IQ 0 and no streak. Your palette, measurements, wardrobe, lists and outfits stay.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Reset progress', style: 'destructive', onPress: () => s.resetProgress() },
+            ])
+          }
+          style={{ color: t.mute, fontSize: 12, textAlign: 'center', textDecorationLine: 'underline', paddingTop: 10 }}>
+          Reset lesson progress
+        </Text>
         <Text
           onPress={() =>
             Alert.alert('Start the test over?', 'This clears your palette, measurements, budget, lists and outfits on this phone.', [
