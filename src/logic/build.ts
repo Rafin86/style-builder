@@ -266,6 +266,7 @@ const RULES: Record<number, Rule[]> = {
   7: [(b) => (close(b.shoes, b.top, 35) ? null : 'The shoes and belt should repeat the top colour.'), beltMatch, baseNeutral],
   8: [
     (b) => (b.topKind === 'tee' ? 'A tee matches the room. Choose a collared shirt or a sweater.' : null),
+    (b) => (b.tie || b.layerKind === 'blazer' ? 'A blazer or a tie is more than one step up. You would be the odd one out.' : null),
     (b) => (b.topKind === 'shirt' && sneaker(b) ? 'The shirt steps up, but sneakers pull it back to the room. Choose leather.' : null),
     beltMatch,
   ],
