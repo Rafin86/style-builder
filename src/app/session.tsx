@@ -194,14 +194,19 @@ function Warmup({ spec, onDone }: { spec: WarmupSpec; onDone: () => void }) {
   const pos = useRef(new Animated.ValueXY()).current;
   const enter = useRef(new Animated.Value(0.86)).current;
   const iRef = useRef(0);
-  iRef.current = i;
-  const busy = useRef(false);
+  // True while a card is answered and until the next one is on screen.
+  const busy = useRef(true);
+  // Which cards he got right, by card, so a card can only ever count once.
+  const gotRight = useRef(new Set<number>());
   const finished = i >= cards.length;
-  // Each card springs up from a little smaller as it arrives.
+  // Each card springs up from a little smaller as it arrives. Only once the new card is on screen does the deck
+  // take answers again, so an answer can never be judged against the card that just left.
   useEffect(() => {
+    pos.setValue({ x: 0, y: 0 });
     enter.setValue(0.86);
     Animated.spring(enter, { toValue: 1, friction: 5, tension: 160, useNativeDriver: false }).start();
-  }, [i, enter]);
+    busy.current = false;
+  }, [i, enter, pos]);
   const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (hold.current) clearTimeout(hold.current); }, []);
   // After an answer the same card stays on screen with its reason under it, then moves on. A tap moves on sooner.
@@ -209,10 +214,10 @@ function Warmup({ spec, onDone }: { spec: WarmupSpec; onDone: () => void }) {
     if (hold.current) clearTimeout(hold.current);
     hold.current = null;
     Animated.timing(pos, { toValue: { x: (side ? 1 : -1) * 600, y: -60 }, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => {
-      pos.setValue({ x: 0, y: 0 });
+      // Move the count on at once; the deck stays busy until the next card has drawn (see the effect above).
+      iRef.current += 1;
       setSaid(null);
-      busy.current = false;
-      setI(iRef.current + 1);
+      setI(iRef.current);
     });
   };
   const answer = (side: 0 | 1) => {
@@ -225,7 +230,8 @@ function Warmup({ spec, onDone }: { spec: WarmupSpec; onDone: () => void }) {
     busy.current = true;
     const card = cards[iRef.current];
     const ok = side === card.side;
-    if (ok) setRight((r) => r + 1);
+    if (ok) gotRight.current.add(iRef.current);
+    setRight(gotRight.current.size);
     setSaid({ ok, note: card.note, n: iRef.current, side });
     // Points, chime and buzz the moment he lets go; the card leans to his side and waits with its reason.
     useStore.getState().award('swipe');
