@@ -100,7 +100,13 @@ export default function Home() {
           )}
         </View>
         <View style={{ gap: 2, paddingBottom: 8 }}>
-          <Label>Level one wardrobe</Label>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <Label>Level one wardrobe</Label>
+            {/* The wardrobe check (Daniel, Dec 30): Keep, Alter or Replace each piece he owns. */}
+            <Text onPress={() => go.push('/wardrobe-check')} style={{ color: t.a1, fontSize: 14, fontWeight: '700' }}>
+              Check your wardrobe ›
+            </Text>
+          </View>
           {/* The ring stops at the page's margins, in line with the cards above (Daniel, Dec 19): anything past them is
               cut off, with a short fade into the page just inside each edge. The dimmed cards further back stay. */}
           <View style={{ overflow: 'hidden' }}>

@@ -2,6 +2,63 @@ import { LEVEL_ONE, SHOP, pieceById } from './catalog';
 import { toLab } from './season';
 import type { Category, ShopItem, SwipeKind } from './types';
 
+/** His call on a piece he owns, from the wardrobe check (Daniel, Dec 30). */
+export type Verdict = 'keep' | 'alter' | 'replace';
+export type FitCheck = Record<string, { verdict: Verdict; note?: string }>;
+
+/**
+ * What counts toward his wardrobe: everything he owns except pieces he marked Replace, which go back on the gap list
+ * (Daniel, Dec 30). A piece to alter still counts, since it stays in the wardrobe once the tailor has it right.
+ */
+export function keptOwned<T>(owned: Record<string, T>, fitCheck: FitCheck | undefined): Record<string, T> {
+  if (!fitCheck) return owned;
+  const out: Record<string, T> = {};
+  for (const [id, v] of Object.entries(owned)) if (fitCheck[id]?.verdict !== 'replace') out[id] = v;
+  return out;
+}
+
+/** The classic neutrals a Level One wardrobe is built on, which go with any palette. */
+export const WARDROBE_NEUTRALS: { name: string; hex: string }[] = [
+  { name: 'White', hex: '#F4F4F1' },
+  { name: 'Off-white', hex: '#E9E2D2' },
+  { name: 'Light blue', hex: '#AFC6DE' },
+  { name: 'Light grey', hex: '#BDBEBE' },
+  { name: 'Charcoal', hex: '#3E4247' },
+  { name: 'Navy', hex: '#1F2A44' },
+  { name: 'Indigo denim', hex: '#2B3A55' },
+  { name: 'Khaki', hex: '#C3B091' },
+  { name: 'Black', hex: '#1B1B1B' },
+];
+
+export type ColourFit = { kind: 'leather' | 'avoid' | 'palette' | 'neutral' | 'near' | 'outside'; match?: string };
+
+/**
+ * How a piece's colour sits with his palette, for the wardrobe check (Daniel, Dec 30: "check the items... if the
+ * color, that they fit the color palette"). Shoes and belts are judged as leather, not by palette. Otherwise the
+ * closest of his colours, his colours to avoid and the classic neutrals decides it.
+ */
+export function colourFit(hexColour: string, palette: { colours: string[]; avoid: string[] }, category: Category): ColourFit {
+  if (category === 'shoes' || category === 'extra') return { kind: 'leather' };
+  const lab = (h: string) => {
+    const n = parseInt(h.replace('#', '').slice(0, 6), 16);
+    return toLab([(n >> 16) & 255, (n >> 8) & 255, n & 255]);
+  };
+  const c = lab(hexColour);
+  const dist = (h: string) => {
+    const o = lab(h);
+    return Math.hypot(c.L - o.L, c.a - o.a, c.b - o.b);
+  };
+  const best = (list: string[]) => list.reduce<{ hex: string; d: number } | null>((m, h) => (m && m.d <= dist(h) ? m : { hex: h, d: dist(h) }), null);
+  const mine = best(palette.colours);
+  const avoid = best(palette.avoid);
+  const neutral = WARDROBE_NEUTRALS.reduce<{ name: string; d: number } | null>((m, n) => (m && m.d <= dist(n.hex) ? m : { name: n.name, d: dist(n.hex) }), null);
+  if (avoid && avoid.d <= 15 && (!mine || avoid.d < mine.d)) return { kind: 'avoid', match: avoid.hex };
+  if (mine && mine.d <= 15) return { kind: 'palette', match: mine.hex };
+  if (neutral && neutral.d <= 14) return { kind: 'neutral', match: neutral.name };
+  if (mine && mine.d <= 25) return { kind: 'near', match: mine.hex };
+  return { kind: 'outside', match: mine?.hex };
+}
+
 /** How much of each level's wardrobe he owns, by level. Only Level One has its pieces so far. */
 export function levelWardrobes(owned: Record<string, unknown>): { have: number; need: number }[] {
   return [{ have: LEVEL_ONE.filter((p) => owned[p.id]).length, need: LEVEL_ONE.length }];

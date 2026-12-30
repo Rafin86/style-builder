@@ -7,7 +7,7 @@ import { SwipeGame } from '@/components/SwipeGame';
 import { Tap } from '@/components/Tap';
 import { Screen } from '@/components/ui';
 import { SHOP } from '@/logic/catalog';
-import { forYouPicks } from '@/logic/logic';
+import { forYouPicks, keptOwned } from '@/logic/logic';
 import { useStore, samplePalette } from '@/state/store';
 import { useTheme } from '@/state/theme';
 
@@ -19,7 +19,8 @@ import { useTheme } from '@/state/theme';
  */
 function ForYou() {
   const t = useTheme();
-  const owned = useStore((s) => s.owned);
+  // Pieces he marked Replace in the wardrobe check come back as picks (Daniel, Dec 30).
+  const owned = keptOwned(useStore((s) => s.owned), useStore((s) => s.fitCheck));
   const topPrices = useStore((s) => s.topPrices);
   const palette = useStore((s) => s.palette) ?? samplePalette;
   const picks = forYouPicks(SHOP, owned, topPrices, palette.colours);

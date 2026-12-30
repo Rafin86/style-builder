@@ -5,7 +5,7 @@ import { PieceSheet } from '@/components/PieceSheet';
 import { Thumb } from '@/components/Thumb';
 import { Button, Field, H1, Label } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
-import { foundationTotal, monthsToGoal } from '@/logic/logic';
+import { foundationTotal, keptOwned, monthsToGoal } from '@/logic/logic';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 import { go } from '@/components/Iris';
@@ -16,7 +16,7 @@ export default function Capsule() {
   const s = useStore();
   const [open, setOpen] = useState<string | null>(null);
   const size = Math.floor((width - 48 - 2 * 12) / 3);
-  const total = foundationTotal(s.topPrices, s.owned);
+  const total = foundationTotal(s.topPrices, keptOwned(s.owned, s.fitCheck));
   const months = monthsToGoal(total, s.monthly, s.saved);
   const nextAfter = (id: string) => {
     const i = LEVEL_ONE.findIndex((p) => p.id === id);

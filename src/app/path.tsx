@@ -6,7 +6,7 @@ import { GradientBar, Label, Screen } from '@/components/ui';
 import { Padlock } from '@/components/Padlock';
 import { LEVEL_ONE } from '@/logic/catalog';
 import { ANSWER_IQ, dayKey, FREEZE_EVERY, iqTitle, lessonLevel, LEVELS, liveStreak, MAX_FREEZES, wardrobeLevel, XP_FOR } from '@/logic/game';
-import { levelWardrobes } from '@/logic/logic';
+import { keptOwned, levelWardrobes } from '@/logic/logic';
 import { CURRICULUM, LEVEL_NAME } from '@/logic/lessons';
 import { Tap } from '@/components/Tap';
 import { useStore } from '@/state/store';
@@ -21,7 +21,10 @@ export default function Path() {
   const t = useTheme();
   const xp = useStore((s) => s.xp);
   const streak = useStore((s) => s.streak);
-  const owned = useStore((s) => s.owned);
+  const allOwned = useStore((s) => s.owned);
+  const fitCheck = useStore((s) => s.fitCheck);
+  // A piece marked Replace doesn't count until he replaces it (Daniel, Dec 30).
+  const owned = keptOwned(allOwned, fitCheck);
   const lessonStep = useStore((s) => s.lessonStep);
   const [info, setInfo] = useState(false);
   // Two tracks (Daniel, Dec 19): lessons open on Style IQ alone; the wardrobe levels come from owning the pieces.

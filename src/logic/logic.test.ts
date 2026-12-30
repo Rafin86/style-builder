@@ -702,3 +702,27 @@ test('Make it yours: his own pieces first, his palette where he owns none, the n
   assert.deepEqual(B.slotsFor(L.lessonAt(25, []).build), ['top', 'bottom', 'shoes', 'belt', 'layer', 'tie']);
   assert.ok(B.optionsFor('layer', L.lessonAt(26, []).build, owned, {}, winter, false).opts.some((o) => o.hex === null));
 });
+
+test('the wardrobe check: Replace pieces stop counting, colour fit and the buying order', async () => {
+  const { keptOwned, colourFit } = await import('./logic');
+  const { fitSuggestion, FIT_LESSONS, gapOrder } = await import('./fit');
+  const owned = { chinos: 'a', 'white-tee': 'b' };
+  assert.deepEqual(Object.keys(keptOwned(owned, { chinos: { verdict: 'replace' } })), ['white-tee']);
+  assert.deepEqual(Object.keys(keptOwned(owned, { chinos: { verdict: 'alter', note: 'hem' } })).sort(), ['chinos', 'white-tee']);
+  const pal = { colours: ['#7A2E3A', '#2F4F4F'], avoid: ['#FF8C00'] };
+  assert.equal(colourFit('#7B2F3B', pal, 'top').kind, 'palette');
+  assert.equal(colourFit('#FF8D02', pal, 'top').kind, 'avoid');
+  assert.equal(colourFit('#1F2A44', pal, 'bottom').kind, 'neutral');
+  assert.equal(colourFit('#000000', pal, 'shoes').kind, 'leather');
+  const chinos = FIT_LESSONS.chinos;
+  assert.equal(fitSuggestion(chinos, chinos.checks.map(() => true)).verdict, 'keep');
+  const hemOnly = chinos.checks.map((_, i) => i !== chinos.checks.length - 1);
+  assert.deepEqual(fitSuggestion(chinos, hemOnly), { verdict: 'alter', note: 'Hem the chinos to just touch the shoe' });
+  assert.equal(fitSuggestion(chinos, [true, false, true, true, true]).verdict, 'replace');
+  // Nothing owned in January: an outfit's pieces first, a sweater before a tee.
+  const gaps = [{ id: 'belt', category: 'extra' }, { id: 'white-tee', category: 'top' }, { id: 'crewneck', category: 'top' }, { id: 'chinos', category: 'bottom' }];
+  const order = gapOrder(gaps, [], 0);
+  assert.equal(order[order.length - 1], 'belt');
+  assert.ok(order.indexOf('crewneck') < order.indexOf('white-tee'));
+  assert.ok(gapOrder(gaps, [], 6).indexOf('white-tee') < gapOrder(gaps, [], 6).indexOf('crewneck'));
+});

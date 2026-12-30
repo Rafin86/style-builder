@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { LEVEL_ONE, shopById } from '@/logic/catalog';
 import { bonusFor, dayKey, EMPTY_STREAK, lessonLevel, recordAction, wardrobeLevel, XP_FOR, type GameAction, type Streak } from '@/logic/game';
 import { LEGACY_ITEMS } from '@/logic/legacyItems';
-import { levelWardrobes, type Taste } from '@/logic/logic';
+import { keptOwned, levelWardrobes, type FitCheck, type Taste, type Verdict } from '@/logic/logic';
 import { SAMPLE_PALETTE, type Palette } from '@/logic/palette';
 import type { Measurements, Outfit, ShopItem } from '@/logic/types';
 
@@ -60,9 +60,15 @@ type State = {
   picks: Pick[];
   /** Version 2.10: the colours he gave for pieces he owns (pieceId -> hex), asked once when he builds an outfit in a lesson. */
   pieceColours: Record<string, string>;
+  /** Version 2.12: the wardrobe check, his Keep, Alter or Replace on each piece he owns, with a tailor note for Alter. */
+  fitCheck: FitCheck;
   sessionLog: SessionTiming[];
   set: (p: Partial<State>) => void;
   own: (pieceId: string, uri: string) => void;
+  /** He doesn't have this piece after all: it leaves the wardrobe and its wardrobe-check call goes with it. */
+  disown: (pieceId: string) => void;
+  /** His Keep, Alter or Replace on a piece he owns. A Replace piece stops counting toward his wardrobe. */
+  judge: (pieceId: string, verdict: Verdict, note?: string) => void;
   /** Records a swipe. Pass award false when the screen gives the points itself, at the moment the card leaves. */
   swipe: (item: ShopItem, list: 'wish' | 'saved' | null, award?: boolean) => void;
   removeFromList: (itemId: string, list: 'wish' | 'saved') => void;
@@ -110,6 +116,7 @@ const initial = {
   lessonStep: 0,
   picks: [] as Pick[],
   pieceColours: {} as Record<string, string>,
+  fitCheck: {} as FitCheck,
   sessionLog: [] as SessionTiming[],
 };
 
@@ -124,6 +131,22 @@ export const useStore = create<State>()(
         set((s) => ({ owned: { ...s.owned, [pieceId]: uri } }));
         if (!had) get().award('own', prev);
       },
+      disown: (pieceId) =>
+        set((s) => {
+          const owned = { ...s.owned };
+          const fitCheck = { ...s.fitCheck };
+          delete owned[pieceId];
+          delete fitCheck[pieceId];
+          return { owned, fitCheck };
+        }),
+      judge: (pieceId, verdict, note) => {
+        const s = get();
+        const before = keptOwned(s.owned, s.fitCheck);
+        const fitCheck = { ...s.fitCheck, [pieceId]: { verdict, note: verdict === 'alter' ? note?.trim() || undefined : undefined } };
+        set({ fitCheck });
+        // Taking a piece off Replace can finish a level; celebrate it like buying the last piece.
+        if (wardrobeLevel(levelWardrobes(keptOwned(s.owned, fitCheck))).index > wardrobeLevel(levelWardrobes(before)).index) get().award('own', before);
+      },
       award: (action, prevOwned, amount) => {
         const s = get();
         if (action === 'measure' && s.measureRewarded) return;
@@ -132,7 +155,8 @@ export const useStore = create<State>()(
         const gain = Math.max(-s.xp, (amount ?? XP_FOR[action]) + bonus);
         const { streak, goalJustMet, freezeEarned, freezeUsed } = recordAction(s.streak, action, new Date());
         // The wardrobe track levels up by owning pieces; the learning track opens lessons by Style IQ.
-        const levelUp = wardrobeLevel(levelWardrobes(s.owned)).index > wardrobeLevel(levelWardrobes(prevOwned ?? s.owned)).index;
+        const levelUp =
+          wardrobeLevel(levelWardrobes(keptOwned(s.owned, s.fitCheck))).index > wardrobeLevel(levelWardrobes(keptOwned(prevOwned ?? s.owned, s.fitCheck))).index;
         const lessonsOpen = lessonLevel(s.xp + gain) > lessonLevel(s.xp);
         set({ xp: s.xp + gain, streak, measureRewarded: s.measureRewarded || action === 'measure' });
         pushFx({ action, xp: gain, bonus, before: s.xp, total: s.xp + gain, goalJustMet, levelUp, lessonsOpen, freezeEarned, freezeUsed });

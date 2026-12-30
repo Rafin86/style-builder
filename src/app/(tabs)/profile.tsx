@@ -4,7 +4,7 @@ import { TailorNote } from '@/components/TailorNote';
 import { Card, GradientBar, Label, Screen } from '@/components/ui';
 import { LEVEL_ONE } from '@/logic/catalog';
 import { wardrobeLevel } from '@/logic/game';
-import { foundationTotal, levelWardrobes, monthsToGoal } from '@/logic/logic';
+import { foundationTotal, keptOwned, levelWardrobes, monthsToGoal } from '@/logic/logic';
 import { colourName } from '@/logic/palette';
 import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
@@ -15,7 +15,7 @@ export default function Profile() {
   const t = useTheme();
   const s = useStore();
   const have = LEVEL_ONE.filter((p) => s.owned[p.id]).length;
-  const total = foundationTotal(s.topPrices, s.owned);
+  const total = foundationTotal(s.topPrices, keptOwned(s.owned, s.fitCheck));
   const months = monthsToGoal(total, s.monthly, s.saved);
   const m = s.measurements;
   const edit = (text: string, onPress: () => void) => (
@@ -43,7 +43,7 @@ export default function Profile() {
         <Card edge={t.a2} style={{ gap: 8 }}>
           {row('Points and path', edit('See your path', () => go.push('/path')))}
           <Text style={{ color: t.ink, fontSize: 14 }}>
-            {`Style IQ ${s.xp} · ${wardrobeLevel(levelWardrobes(s.owned)).level.name} wardrobe`}
+            {`Style IQ ${s.xp} · ${wardrobeLevel(levelWardrobes(keptOwned(s.owned, s.fitCheck))).level.name} wardrobe`}
           </Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ color: t.ink, fontSize: 14 }}>Sounds</Text>
