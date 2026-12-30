@@ -17,6 +17,13 @@ export const XP_FOR: Record<GameAction, number> = { swipe: 0, outfit: 30, measur
  * A practice answer is worth more the harder the level. A right answer adds it; a wrong one takes the same away
  * (Daniel: "right answer brings you up, wrong answer brings you down"). Style IQ never goes below 0.
  */
+/**
+ * Style IQ for sharing a logged outfit, once per outfit (Daniel left the number to us, Dec 30). Ten is one easy right
+ * answer and a quarter of wearing an outfit with a photo (40), so sharing never counts for more than wearing it.
+ * Not used yet: sharing ships with the outfit log.
+ */
+export const SHARE_IQ = 10;
+
 export const ANSWER_IQ: Record<'foundation' | 'range' | 'elevate' | 'signature', number> = { foundation: 10, range: 15, elevate: 20, signature: 25 };
 
 /** Swipes in the daily session's warm-up. Since 2.5.0 a day counts toward the streak only once the session is finished. */

@@ -57,6 +57,10 @@ export default function Outfits() {
   return (
     <Screen edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, gap: 14, paddingBottom: 30 }}>
+        <Tap onPress={() => go.push('/photo-guide')} accessibilityLabel="How to take a great outfit photo" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.surface, borderRadius: 3, paddingVertical: 12, paddingHorizontal: 14 }}>
+          <Text style={{ color: t.ink, fontSize: 15, fontWeight: '600' }}>How to take a great outfit photo</Text>
+          <Text style={{ color: t.mute, fontSize: 18 }}>›</Text>
+        </Tap>
         {outfitUnlocked(owned) ? (
           <Text onPress={() => go.push('/build')} style={{ alignSelf: 'flex-end', color: t.a1, fontSize: 14, fontWeight: '600' }}>
             + New
