@@ -14,7 +14,7 @@ import { SERIF, useTheme } from '@/state/theme';
 const CARD_RATIO = 0.64;
 
 /**
- * Step 1, the warm-up, as Fix it (Daniel, Dec 19: sorting cards felt like a preschooler's flash cards). A whole
+ * Step 2, Fix it, played once the lesson has taught the rule (Daniel, Dec 19 and 30). A whole
  * outfit with one piece that breaks today's rule, and two or three pieces to swap in. The right one snaps into the
  * outfit with a one-line reason; a wrong one shakes, stays out, and the hint shows. Cards carry no title or colour
  * names, so he has to look. The score counts the rounds fixed on the first try. The warm-up earns no Style IQ: it
@@ -81,9 +81,9 @@ export function FixIt({ fix, day, onDone }: { fix: Fix; day: number; onDone: () 
   const tall = round.part === 'bottom';
   return (
     <View style={{ flex: 1, gap: 10 }}>
-      <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textAlign: 'center' }}>WARM-UP · FIX IT</Text>
+      <Text style={{ color: t.a1, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textAlign: 'center' }}>FIX IT</Text>
       <Text style={{ fontFamily: SERIF, fontSize: 22, color: t.ink, textAlign: 'center' }}>
-        {finished ? 'Warm-up done' : (fix.prompt ?? 'One piece breaks the look. Swap it.')}
+        {finished ? 'Fix it done' : (fix.prompt ?? 'One piece breaks today\u2019s rule. Swap it.')}
       </Text>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         {finished ? (
@@ -140,9 +140,9 @@ export function FixIt({ fix, day, onDone }: { fix: Fix; day: number; onDone: () 
         )}
       </View>
       {finished ? (
-        <Button title="See today's rule" onPress={onDone} style={{ marginBottom: 8 }} />
+        <Button title="Next: practice" onPress={onDone} style={{ marginBottom: 8 }} />
       ) : fixed ? (
-        <Button title={i + 1 < rounds.length ? 'Next outfit' : 'Finish the warm-up'} outline onPress={next} style={{ marginBottom: 8 }} />
+        <Button title={i + 1 < rounds.length ? 'Next outfit' : 'Finish Fix it'} outline onPress={next} style={{ marginBottom: 8 }} />
       ) : (
         <Text style={{ color: t.mute, fontSize: 13, textAlign: 'center', fontWeight: '600', marginBottom: 14 }}>{`Outfit ${i + 1} of ${rounds.length}`}</Text>
       )}

@@ -21,10 +21,10 @@ import { useStore } from '@/state/store';
 import { SERIF, useTheme } from '@/state/theme';
 
 type Step = 'warmup' | 'lesson' | 'apply' | 'finish';
-// The warm-up comes first and previews the lesson's idea as Fix it (Daniel, Dec 19); the coach then explains the
-// rule in a chat bubble, and practice puts it to work: the rule check, then an outfit of his own.
-const STEPS: Step[] = ['warmup', 'lesson', 'apply', 'finish'];
-const STEP_NAMES: Record<Step, string> = { lesson: 'Lesson', warmup: 'Warm-up', apply: 'Practice', finish: 'Done' };
+// The lesson comes first, so he knows the rule before he plays (Daniel, Dec 30: a warm-up before the rule left people
+// asking what they were doing). Then the Fix it game, then practice: the rule check and an outfit of his own.
+const STEPS: Step[] = ['lesson', 'warmup', 'apply', 'finish'];
+const STEP_NAMES: Record<Step, string> = { lesson: 'Lesson', warmup: 'Fix it', apply: 'Practice', finish: 'Done' };
 
 
 /** One segment of the progress bar: it springs full and glows in the palette colour. */
@@ -80,7 +80,7 @@ export default function Session() {
     if (testing) return lessonAt(Number(params.lesson) - 1, s.picks);
     return lessonFor(s.lessonStep, s.picks, lessonLevel(s.xp), s.sessionsDone);
   });
-  const [step, setStep] = useState<Step>('warmup');
+  const [step, setStep] = useState<Step>('lesson');
   // The furthest step reached: the step bar can go back to any step up to it, and forward again.
   const [reached, setReached] = useState(0);
   const [pick, setPick] = useState<BuiltResult | null>(null);
@@ -93,7 +93,7 @@ export default function Session() {
   const times = useRef<Partial<Record<Step, number>>>({});
   const logged = useRef(false);
   const counted = useRef(false);
-  const stepRef = useRef<Step>('warmup');
+  const stepRef = useRef<Step>('lesson');
   stepRef.current = step;
 
   const writeLog = (left?: Step) => {
@@ -187,24 +187,26 @@ export default function Session() {
             {replay ? 'REPLAY · ' : lesson.review ? 'REVIEW · ' : ''}
             {LEVEL_NAME[lesson.level].toUpperCase()} · LESSON {lesson.n}: {lesson.title.toUpperCase()}
           </Text>
-          {step === 'apply' ? (
+          {step === 'apply' || step === 'warmup' ? (
             <Tap onPress={() => setReread(true)} accessibilityLabel="Read the lesson again" style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -4 }}>
               <CoachIcon size={22} />
               <Text style={{ color: t.a1, fontSize: 13, fontWeight: '700' }}>‹ Re-read the lesson</Text>
             </Tap>
           ) : null}
           {/* Steps stay mounted once reached, so going back and forward again keeps where he got to. */}
-          <View style={{ flex: 1, display: step === 'warmup' ? 'flex' : 'none' }}>
-            <FixIt fix={lesson.fix} day={lesson.day} onDone={() => goTo('lesson')} />
-          </View>
           {reached >= 1 ? (
-            <View style={{ flex: 1, display: step === 'apply' || step === 'lesson' ? 'flex' : 'none' }}>
+            <View style={{ flex: 1, display: step === 'warmup' ? 'flex' : 'none' }}>
+              <FixIt fix={lesson.fix} day={lesson.day} onDone={() => goTo('apply')} />
+            </View>
+          ) : null}
+          {reached >= 2 ? (
+            <View style={{ flex: 1, display: step === 'apply' ? 'flex' : 'none' }}>
               <Practice lesson={lesson} replay={replay} onDone={saveBuilt} />
             </View>
           ) : null}
           {step === 'finish' ? <Finish lesson={lesson} pick={pick} replay={replay} from={startIq} onDone={done} /> : null}
         </View>
-        {step === 'lesson' ? <CoachBubble lesson={lesson} onClose={() => goTo('apply')} /> : null}
+        {step === 'lesson' ? <CoachBubble lesson={lesson} onClose={() => goTo('warmup')} /> : null}
         {reread ? <CoachBubble lesson={lesson} again onClose={() => setReread(false)} /> : null}
       </View>
     </Screen>
